@@ -42,5 +42,11 @@ jobs:
       - name: Check types
         run: pnpm check
 
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
       - name: Build site
         run: pnpm build
