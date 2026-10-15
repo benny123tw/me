@@ -25,4 +25,4 @@ updates:
       include: scope
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
