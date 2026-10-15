@@ -1,0 +1,28 @@
+{
+  "name": "benny-personal-website",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@10.8.1",
+  "engines": {
+    "node": "24.x",
+    "pnpm": "10.x"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "check": "astro check && vue-tsc --noEmit",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/vue": "^7.0.3",
+    "astro": "^7.3.8",
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/node": "^24.19.2",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.13"
+  }
+}
