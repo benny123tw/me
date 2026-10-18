@@ -6,9 +6,11 @@ const work = [
     title: 'AI agent tooling',
     tools: 'Go, Cobra, Bubble Tea',
     summary:
-      'An internal CLI that makes installing AI coding agents easier across different platforms and network environments.',
-    detail:
-      'I took over an existing project and developed its command-line and terminal interfaces, release automation, and installation experience. As adoption expanded across the company, I introduced compatibility changes gradually and communicated them before migration.',
+      'A Go CLI that helps employees install AI coding agents and sign in consistently across platforms and network environments.',
+    detail: [
+      'I took over an existing project and improved its installation experience, Go tooling, and release workflows. I migrated its command interface to Cobra through staged compatibility changes.',
+      'I was the first team member to integrate a tool with our shared authentication service. I built the CLI integration and grouped authentication commands so new commands could be added consistently.',
+    ],
     takeaway:
       'Maintaining this tool taught me as much about listening to users and communicating change as it did about Go.',
   },
@@ -16,18 +18,21 @@ const work = [
     title: 'AI model gateway',
     tools: 'Provider integrations, model discovery',
     summary:
-      'Contributions to a team-built gateway that connects employees with cloud and on-premises AI models.',
-    detail:
-      'My work focuses on adding model support, integrating providers, and building model discovery features for coding tools. The gateway brings model access, costs, and observability together.',
-    takeaway: 'I contribute features and help maintain the service alongside the rest of the team.',
+      'A team-built AI gateway I help maintain, connecting employees with cloud and on-premises models.',
+    detail: [
+      'I add support for new models and providers, including model discovery features for coding tools. The shared platform centralizes model requests, cost controls, and observability.',
+    ],
+    takeaway:
+      'For model discovery, I researched coding-client behavior and existing gateway APIs to design the integration.',
   },
   {
     title: 'Test automation',
     tools: 'TypeScript, Playwright, pnpm',
     summary:
       'A testing framework designed to make end-to-end tests easier for teams to contribute to and maintain.',
-    detail:
+    detail: [
       'I built the project infrastructure around a pnpm monorepo and Playwright, with Prometheus and Grafana for observability. My team lead and I helped other teams learn the framework and maintain their own tests.',
+    ],
     takeaway: 'The goal was a shared testing practice, as well as a working test suite.',
   },
   {
@@ -35,8 +40,9 @@ const work = [
     tools: 'Kubernetes, access, storage',
     summary:
       'Helping our infrastructure team handle everyday requests and keep company systems running.',
-    detail:
+    detail: [
       'I help with namespace setup, permission changes, storage requests, and alert triage. This is a newer part of my work, building on my experience developing services that run on Kubernetes.',
+    ],
     takeaway:
       'I use AI tools to support investigation and routine work while continuing to learn the systems.',
   },
@@ -83,7 +89,9 @@ const work = [
             </summary>
             <div class="work-detail">
               <div>
-                <p>{item.detail}</p>
+                {item.detail.map((paragraph) => (
+                  <p>{paragraph}</p>
+                ))}
                 <p>{item.takeaway}</p>
               </div>
             </div>
