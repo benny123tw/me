@@ -1,20 +1,166 @@
 ---
-const title = 'Benny';
+import SiteLayout from '../layouts/SiteLayout.astro';
+
+const work = [
+  {
+    title: 'AI agent tooling',
+    tools: 'Go, Cobra, Bubble Tea',
+    summary:
+      'An internal CLI that makes installing AI coding agents easier across different platforms and network environments.',
+    detail:
+      'I took over an existing project and developed its command-line and terminal interfaces, release automation, and installation experience. As adoption expanded across the company, I introduced compatibility changes gradually and communicated them before migration.',
+    takeaway:
+      'Maintaining this tool taught me as much about listening to users and communicating change as it did about Go.',
+  },
+  {
+    title: 'AI model gateway',
+    tools: 'Provider integrations, model discovery',
+    summary:
+      'Contributions to a team-built gateway that connects employees with cloud and on-premises AI models.',
+    detail:
+      'My work focuses on adding model support, integrating providers, and building model discovery features for coding tools. The gateway brings model access, costs, and observability together.',
+    takeaway: 'I contribute features and help maintain the service alongside the rest of the team.',
+  },
+  {
+    title: 'Test automation',
+    tools: 'TypeScript, Playwright, pnpm',
+    summary:
+      'A testing framework designed to make end-to-end tests easier for teams to contribute to and maintain.',
+    detail:
+      'I built the project infrastructure around a pnpm monorepo and Playwright, with Prometheus and Grafana for observability. My team lead and I helped other teams learn the framework and maintain their own tests.',
+    takeaway: 'The goal was a shared testing practice, as well as a working test suite.',
+  },
+  {
+    title: 'Infrastructure operations',
+    tools: 'Kubernetes, access, storage',
+    summary:
+      'Helping our infrastructure team handle everyday requests and keep company systems running.',
+    detail:
+      'I help with namespace setup, permission changes, storage requests, and alert triage. This is a newer part of my work, building on my experience developing services that run on Kubernetes.',
+    takeaway:
+      'I use AI tools to support investigation and routine work while continuing to learn the systems.',
+  },
+];
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Benny’s personal website." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>My personal website is taking shape.</p>
-    </main>
-  </body>
-</html>
+<SiteLayout>
+  <main id="main-content" class="page-width" tabindex="-1">
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro-copy">
+        <p class="intro-role">Software engineer, based in Taiwan</p>
+        <h1 id="intro-title">
+          Benny Yen<span aria-hidden="true">.</span>
+        </h1>
+        <p class="intro-description">
+          I build tools and infrastructure that make everyday work easier.
+        </p>
+        <div class="intro-links">
+          <a class="text-link" href="https://github.com/benny123tw">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a class="text-link" href="#contact">
+            Email <span aria-hidden="true">↘</span>
+          </a>
+        </div>
+      </div>
+      <div class="portrait-frame">
+        <img
+          class="portrait"
+          src="/images/benny-yen.jpg"
+          alt="Benny Yen"
+          width="422"
+          height="422"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+    </section>
+
+    <section id="work" class="work-section" aria-labelledby="work-title">
+      <div class="section-intro">
+        <h2 id="work-title">Things I work on</h2>
+        <p>Developer tools, AI services, and the infrastructure around them.</p>
+      </div>
+      <div class="work-list">
+        {work.map((item) => (
+          <details class="work-item">
+            <summary>
+              <div class="work-heading">
+                <h3>{item.title}</h3>
+                <p class="work-tools">{item.tools}</p>
+              </div>
+              <p class="work-summary">{item.summary}</p>
+              <span class="expand-mark" aria-hidden="true" />
+            </summary>
+            <div class="work-detail">
+              <div>
+                <p>{item.detail}</p>
+                <p>{item.takeaway}</p>
+              </div>
+            </div>
+          </details>
+        ))}
+      </div>
+      <p class="work-hint">Open an entry to read more about my contribution.</p>
+    </section>
+
+    <section id="about" class="about-section" aria-labelledby="about-title">
+      <div class="about-copy">
+        <h2 id="about-title">A little about me</h2>
+        <p>
+          I enjoy building things that solve a real need, for myself, my team, or the people using
+          them. I’m especially interested in how a project is tested, released, maintained, and
+          adopted.
+        </p>
+        <p>
+          My path into backend engineering started in QA, where I built testing tools and helped
+          teams maintain their own automated tests. These days, I work on internal developer tools
+          and AI infrastructure.
+        </p>
+        <p>
+          This is my home for the things I build, learn, and enjoy. There’s room here for both
+          engineering and everything around it.
+        </p>
+      </div>
+      <aside class="personal-note" aria-label="Outside work">
+        <h3>Outside work</h3>
+        <p>Usually an FPS game. Often Overwatch or Apex Legends.</p>
+        <div class="community-note">
+          <p>I also volunteered at</p>
+          <a class="text-link" href="https://v-conf.vue.tw/team/benny">
+            v-conf Taiwan 2026 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+    </section>
+
+    <section id="contact" class="contact-section" aria-labelledby="contact-title">
+      <h2 id="contact-title">Say hello</h2>
+      <p>Email is the best way to reach me.</p>
+      <div class="contact-address">
+        <a class="email-link" href="mailto:benny123tw@gmail.com">
+          benny123tw@gmail.com <span aria-hidden="true">↗</span>
+        </a>
+        <button type="button" class="copy-button" data-copy-email hidden>
+          Copy
+        </button>
+      </div>
+      <p class="copy-status" role="status" aria-live="polite" data-copy-status></p>
+    </section>
+  </main>
+  <script>
+    const copyButton = document.querySelector<HTMLButtonElement>('[data-copy-email]');
+    const copyStatus = document.querySelector<HTMLElement>('[data-copy-status]');
+    if (copyButton && copyStatus && navigator.clipboard?.writeText) {
+      copyButton.hidden = false;
+      copyButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText('benny123tw@gmail.com');
+          copyStatus.textContent = 'Email address copied.';
+        } catch {
+          copyStatus.textContent = 'Copy is unavailable. You can use the email link instead.';
+        }
+      });
+    }
+  </script>
+</SiteLayout>

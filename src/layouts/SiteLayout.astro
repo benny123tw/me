@@ -1,0 +1,107 @@
+---
+import '../styles/site.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noIndex?: boolean;
+}
+
+const {
+  title = 'Benny Yen | Software Engineer',
+  description = 'Benny Yen is a software engineer in Taiwan building developer tools, AI services, and the infrastructure around them.',
+  noIndex = false,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+const portrait = new URL('/images/benny-yen.jpg', canonical);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f8f2" />
+    {noIndex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/manrope-latin-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={portrait} />
+    <meta property="og:image:alt" content="Benny Yen" />
+    <meta name="twitter:card" content="summary" />
+    <title>{title}</title>
+    <script is:inline>
+      try {
+        const preference = localStorage.getItem('benny-theme');
+        if (preference === 'light' || preference === 'dark') {
+          document.documentElement.dataset.theme = preference;
+        }
+      } catch {
+        // System appearance remains available when storage is disabled.
+      }
+    </script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">
+      Skip to content
+    </a>
+    <header class="site-header page-width">
+      <a class="wordmark" href="/" aria-label="Benny Yen, home">
+        benny yen<span aria-hidden="true">.</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/#work">Work</a>
+        <a href="/#about">About</a>
+        <button class="theme-toggle" type="button" data-theme-toggle hidden>
+          Dark mode
+        </button>
+      </nav>
+    </header>
+    <slot />
+    <footer class="site-footer page-width">
+      <span>© {new Date().getFullYear()} Benny Yen</span>
+      <a href="#top">
+        Back to top <span aria-hidden="true">↑</span>
+      </a>
+    </footer>
+    <script>
+      const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+      function updateThemeButton() {
+        if (!themeButton) return;
+        const preference = document.documentElement.dataset.theme;
+        const dark = preference === 'dark' || (!preference && systemTheme.matches);
+        themeButton.textContent = dark ? 'Light mode' : 'Dark mode';
+        themeButton.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
+      }
+      if (themeButton) {
+        updateThemeButton();
+        themeButton.hidden = false;
+        themeButton.addEventListener('click', () => {
+          const preference = document.documentElement.dataset.theme;
+          const dark = preference === 'dark' || (!preference && systemTheme.matches);
+          const next = dark ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          try {
+            localStorage.setItem('benny-theme', next);
+          } catch {
+            // The switch still works without persisting the preference.
+          }
+          updateThemeButton();
+        });
+        systemTheme.addEventListener('change', updateThemeButton);
+      }
+    </script>
+  </body>
+</html>

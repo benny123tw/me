@@ -1,17 +1,14 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Page not found | Benny</title>
-  </head>
-  <body>
-    <main>
-      <h1>Page not found</h1>
-      <p>The page you’re looking for doesn’t exist.</p>
-      <a href="/">Back to the homepage</a>
-    </main>
-  </body>
-</html>
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout title="Page not found | Benny Yen" noIndex>
+  <main id="main-content" class="page-width not-found" tabindex="-1">
+    <p class="intro-role">404</p>
+    <h1>Page not found</h1>
+    <p>The page you’re looking for doesn’t exist.</p>
+    <a class="text-link" href="/">
+      Back to the homepage <span aria-hidden="true">↗</span>
+    </a>
+  </main>
+</SiteLayout>
