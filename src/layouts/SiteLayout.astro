@@ -13,7 +13,6 @@ const {
   noIndex = false,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
-const portrait = new URL('/images/benny-yen.jpg', canonical);
 ---
 
 <!doctype html>
@@ -37,8 +36,6 @@ const portrait = new URL('/images/benny-yen.jpg', canonical);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={portrait} />
-    <meta property="og:image:alt" content="Benny Yen" />
     <meta name="twitter:card" content="summary" />
     <title>{title}</title>
     <script is:inline>

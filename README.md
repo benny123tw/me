@@ -35,7 +35,7 @@ Use `vp run dev`, `vp run build`, and `vp run preview` to invoke the Astro scrip
 
 Pages live in `src/pages/`. Use `.astro` components for layouts and static content. Add `.vue` components for interactive features and render them from an Astro page with a directive such as `client:visible` or `client:load`. Vue components without a client directive render HTML without shipping Vue to the browser.
 
-Homepage copy and work entries live in `src/pages/index.astro`. Shared navigation, metadata, appearance preferences, and the footer live in `src/layouts/SiteLayout.astro`; `src/styles/site.css` holds the responsive styles and light/dark tokens. Work entries use native HTML disclosures, so they remain usable without JavaScript. The theme switch and email-copy button progressively enhance the static page. Portrait and font sources are documented in `docs/assets.md`.
+Homepage copy and work entries live in `src/pages/index.astro`. Shared navigation, metadata, appearance preferences, and the footer live in `src/layouts/SiteLayout.astro`; `src/styles/site.css` holds the responsive styles and light/dark tokens. Work entries use native HTML disclosures, so they remain usable without JavaScript. The theme switch and email-copy button progressively enhance the static page. Font licensing is documented in `docs/assets.md`. The homepage uses typography and content without a personal photo.
 
 The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen. PR builds set `SITE_URL` to their preview address so metadata follows the deployment target.
 

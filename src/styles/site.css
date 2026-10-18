@@ -7,7 +7,7 @@
 }
 
 /* DESIGN_VARIANCE 6, MOTION_INTENSITY 3, VISUAL_DENSITY 3.
-   Soft corners for images/panels; pill shapes for small action controls. */
+   Soft corners for panels; pill shapes for small action controls. */
 :root {
   color-scheme: light;
   --background: #f7f8f2;
@@ -166,11 +166,8 @@ nav a:hover {
   color: var(--text);
 }
 .intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 216px;
-  align-items: center;
-  gap: 64px;
-  padding-block: 88px 110px;
+  max-width: 680px;
+  padding-block: 72px 88px;
 }
 .intro-role {
   color: var(--accent);
@@ -179,7 +176,7 @@ nav a:hover {
   margin-bottom: 14px;
 }
 h1 {
-  font-size: clamp(48px, 6.5vw, 76px);
+  font-size: clamp(48px, 6vw, 64px);
   line-height: 1.12;
   letter-spacing: -4px;
 }
@@ -212,20 +209,6 @@ h1 {
 .text-link span,
 .email-link span {
   display: inline-block;
-}
-.portrait-frame {
-  padding: 10px;
-  background: var(--panel);
-  border-radius: 30px;
-  transform: rotate(3deg);
-}
-.portrait {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 22px;
-  aspect-ratio: 1;
-  object-fit: cover;
 }
 .section-intro {
   margin-bottom: 30px;
@@ -471,19 +454,7 @@ h2 {
     font-size: 18px;
   }
   .intro {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 30px;
-    padding-block: 42px 76px;
-  }
-  .portrait-frame {
-    width: 96px;
-    padding: 5px;
-    border-radius: 19px;
-  }
-  .portrait {
-    border-radius: 14px;
+    padding-block: 42px 64px;
   }
   .intro-role {
     font-size: 12px;
