@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "@astrojs/vue": "^7.0.3",
+    "@iconify-json/tabler": "^1.2.42",
     "astro": "^7.3.8",
+    "astro-icon": "^1.2.0",
     "vue": "^3.5.44"
   },
   "devDependencies": {

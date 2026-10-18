@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import '../styles/site.css';
 
 interface Props {
@@ -61,7 +62,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
         <a href="/#work">Work</a>
         <a href="/#about">About</a>
         <button class="theme-toggle" type="button" data-theme-toggle hidden>
-          Dark mode
+          <span data-theme-moon aria-hidden="true">
+            <Icon name="tabler:moon" class="icon" />
+          </span>
+          <span data-theme-sun aria-hidden="true" hidden>
+            <Icon name="tabler:sun" class="icon" />
+          </span>
+          <span data-theme-label>Dark mode</span>
         </button>
       </nav>
     </header>
@@ -69,17 +76,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
     <footer class="site-footer page-width">
       <span>© {new Date().getFullYear()} Benny Yen</span>
       <a href="#top">
-        Back to top <span aria-hidden="true">↑</span>
+        Back to top <Icon name="tabler:arrow-up" class="icon" aria-hidden="true" />
       </a>
     </footer>
     <script>
       const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const themeLabel = document.querySelector<HTMLElement>('[data-theme-label]');
+      const moonIcon = document.querySelector<HTMLElement>('[data-theme-moon]');
+      const sunIcon = document.querySelector<HTMLElement>('[data-theme-sun]');
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
       function updateThemeButton() {
         if (!themeButton) return;
         const preference = document.documentElement.dataset.theme;
         const dark = preference === 'dark' || (!preference && systemTheme.matches);
-        themeButton.textContent = dark ? 'Light mode' : 'Dark mode';
+        if (themeLabel) themeLabel.textContent = dark ? 'Light mode' : 'Dark mode';
+        moonIcon?.toggleAttribute('hidden', dark);
+        sunIcon?.toggleAttribute('hidden', !dark);
         themeButton.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
       }
       if (themeButton) {

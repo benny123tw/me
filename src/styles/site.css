@@ -86,6 +86,13 @@ summary:focus-visible {
 [hidden] {
   display: none !important;
 }
+.icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
 h1,
 h2,
 h3,
@@ -165,6 +172,12 @@ nav a:hover {
   background: var(--hover);
   color: var(--text);
 }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .intro {
   max-width: 680px;
   padding-block: 72px 88px;
@@ -205,10 +218,6 @@ h1 {
 }
 .text-link:hover {
   text-decoration: underline;
-}
-.text-link span,
-.email-link span {
-  display: inline-block;
 }
 .section-intro {
   margin-bottom: 30px;
@@ -260,28 +269,25 @@ h2 {
   line-height: 1.85;
 }
 .expand-mark {
-  position: relative;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   border: 1px solid var(--line);
   border-radius: 50%;
   margin-top: 2px;
 }
-.expand-mark::before,
-.expand-mark::after {
-  content: '';
-  position: absolute;
-  background: var(--muted);
-  width: 8px;
-  height: 1px;
-  inset: 0;
-  margin: auto;
+.expand-mark .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
 }
-.expand-mark::after {
-  transform: rotate(90deg);
+.collapse-icon,
+.work-item[open] .expand-icon {
+  display: none;
 }
-.work-item[open] .expand-mark::after {
-  transform: rotate(0);
+.work-item[open] .collapse-icon {
+  display: inline-block;
 }
 .work-item[open] h3 {
   color: var(--accent);
@@ -373,7 +379,7 @@ h2 {
 .email-link:hover {
   text-decoration: underline;
 }
-.email-link span {
+.email-link .icon {
   margin-left: 8px;
 }
 .copy-status {
@@ -393,6 +399,9 @@ h2 {
   border-top: 1px solid var(--line);
 }
 .site-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: none;
 }
 .site-footer a:hover {
@@ -414,13 +423,12 @@ h2 {
   html {
     scroll-behavior: smooth;
   }
-  .text-link span,
-  .email-link span,
-  .expand-mark::after {
+  .text-link .icon,
+  .email-link .icon {
     transition: transform 180ms ease;
   }
-  .text-link:hover span,
-  .email-link:hover span {
+  .text-link:hover .icon,
+  .email-link:hover .icon {
     transform: translate(2px, -2px);
   }
   button:active {
@@ -443,15 +451,13 @@ h2 {
     font-size: 13px;
   }
   .theme-toggle {
-    font-size: 0;
     padding: 0;
     width: 44px;
     height: 44px;
     color: var(--accent);
   }
-  .theme-toggle::before {
-    content: '◐';
-    font-size: 18px;
+  .theme-toggle [data-theme-label] {
+    display: none;
   }
   .intro {
     padding-block: 42px 64px;

@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
@@ -8,7 +9,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     <h1>Page not found</h1>
     <p>The page you’re looking for doesn’t exist.</p>
     <a class="text-link" href="/">
-      Back to the homepage <span aria-hidden="true">↗</span>
+      Back to the homepage <Icon name="tabler:arrow-up-right" class="icon" aria-hidden="true" />
     </a>
   </main>
 </SiteLayout>
