@@ -46,7 +46,7 @@ pnpm lint:fix
 pnpm format
 ```
 
-Run `pnpm lint` or `pnpm format:check` for individual checks, or `pnpm exec vp toolchain` to inspect bundled tool versions. No test suite is configured yet; Vitest is available through `pnpm exec vp test` when tests are added.
+Run `pnpm lint` or `pnpm format:check` for individual checks, or `pnpm exec vp toolchain` to inspect bundled tool versions. `pnpm test:previews` runs the preview safety and artifact tests with Node’s built-in test runner. Vitest is also available through `pnpm exec vp test` when application tests are added.
 
 Oxlint checks JavaScript and TypeScript, including script sections in Astro and Vue files, and fails on warnings. It does not currently lint Astro or Vue templates; `pnpm check` continues to check Astro and Vue types. Oxfmt formats supported source and configuration files, including `.astro` and `.vue`. Astro formatting is enabled with `astro: true` and the `@astrojs/compiler-rs` development dependency. Generated files are excluded through `.gitignore`, and the generated pnpm lockfile is excluded from formatting.
 
@@ -65,7 +65,7 @@ build(deps): update Astro
 
 Squash merge finished pull requests into `main`. GitHub deletes merged branches automatically. Dependabot opens weekly updates for npm packages and GitHub Actions; action releases are pinned to full commit hashes.
 
-Pull requests only validate the project. After CI passes for a push to this repository’s `main`, the separate production workflow deploys that exact commit with Void. It skips superseded commits and serializes deployments without cancelling an active deployment. Manual deployment is available from the Actions tab on `main` and repeats the checks before publishing.
+Pull requests validate the project and upload a static preview build. After CI passes for a push to this repository’s `main`, the separate production workflow deploys that exact commit with Void. It skips superseded commits and serializes deployments without cancelling an active deployment. Manual deployment is available from the Actions tab on `main` and repeats the checks before publishing.
 
 ## Deployment
 
@@ -111,3 +111,33 @@ Run the deployment smoke check afterwards. A later successful `main` deployment 
 ### Costs and limits
 
 This setup does not upgrade the account or enable paid resources. It can use Workers Free within its quotas. Cloudflare currently documents 100,000 Worker requests per day, 10 ms CPU per invocation, up to 20,000 static files per version, and 25 MiB per file on Free. Static assets served without a Worker invocation are free and unlimited; Void’s static deployment uses a small routing Worker, so account for its invocations rather than assuming every request is exempt. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [limits](https://developers.cloudflare.com/workers/platform/limits/) before adding runtime features or large assets.
+
+## Pull request previews
+
+Opening a PR from a branch in this repository builds a preview without changing production. After CI succeeds, **PR previews** creates a separate Worker named `benny-personal-website-pr-<number>`. For example, PR 12 uses `https://benny-personal-website-pr-12.benny123tw.workers.dev`. A bot comment links to the preview and its commit. Push another commit to the PR and the same URL updates after its next successful CI build. A failed build leaves the last successful preview available; its comment still identifies the older commit.
+
+Closing or merging the PR removes its Worker and updates that same bot comment. Reopening the PR triggers CI and recreates its preview. Production deploys only from `main`; a PR preview never targets the production Worker. Same-repository Dependabot PRs use this artifact flow too. Fork PRs are validated but do not deploy previews.
+
+Preview deployment is skipped when every changed path is a root `README*.md` or a Markdown/text file under `docs/`. Any application content, `public/` asset, dependency, configuration, workflow, or mixed change counts as a preview change. Renames consider both paths. If a previously previewed PR becomes documentation-only, its old preview is removed. CI itself still validates documentation-only PRs.
+
+### How the two stages work
+
+1. **Build without credentials.** The ordinary PR CI checks the code, runs the preview guard tests, and builds Astro with that PR’s preview URL as `SITE_URL`. It uploads only `dist/`, retained for seven days. No Cloudflare token is available while PR code, plugins, or install scripts run.
+2. **Deploy from trusted main.** After successful CI, a separate [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) workflow checks out automation and locked dependencies from `main`. It validates the PR and build through GitHub’s API and downloads only that run’s static artifact into a separate directory. Void receives a generated preview configuration and `--dir` output; it never executes PR source or configuration with the Cloudflare token.
+
+The deployment controller rechecks that the PR is open and that the successful build matches its current head before publishing, then checks again afterwards. Jobs serialize by PR number and do not cancel an active deployment. If a PR closes mid-deployment, the controller removes its preview. The close event runs trusted default-branch cleanup only; `pull_request_target` never checks out or executes the PR branch. Deletion accepts only the exact generated preview name for a positive numeric PR number, and an already-missing Worker counts as a successful cleanup.
+
+Previews send `X-Robots-Tag: noindex, nofollow, noarchive` and generated HTML gets a matching robots meta tag. Preview artifact routing/control files (`_headers`, `_redirects`, `_routes.json`, `_worker.js`, `.assetsignore`) are stripped so they cannot replace this policy; keep that difference in mind when testing redirects. Symlinks and assets exceeding the Workers Free file limits are rejected.
+
+**Preview URLs are public, even though this GitHub repository is private.** Excluding a page from indexing does not restrict access. Publish only content suitable for anyone with the URL. Each open preview consumes a Worker and shares the account’s Workers quotas. The existing `CLOUDFLARE_API_TOKEN` must allow creation and deletion of preview Workers, not only editing the production Worker; no extra secret is introduced.
+
+### Retry a preview or cleanup
+
+From **Actions → PR previews → Run workflow**, select `main`, enter the PR number, and choose:
+
+- **refresh:** deploy the latest successful CI artifact matching an open PR’s current head. If no matching build exists or its seven-day artifact expired, rerun that PR’s CI first. For a closed PR, refresh performs cleanup.
+- **cleanup:** retry deletion for a closed or merged PR. A stale close event after reopening is ignored, so it cannot delete a newly recreated preview.
+
+Refresh and cleanup update one existing bot comment instead of adding a new comment on every push. A permissions failure appears in the workflow run; correct the account token permissions and rerun the failed operation. Neither retry action accepts a Worker name or production target.
+
+The preview workflow must first be merged into `main`, because GitHub only activates this `workflow_run` handler from the default branch. The PR introducing preview infrastructure cannot deploy its own preview before that bootstrap merge. Test the full open → update → close/reopen lifecycle with a temporary PR after merging.

@@ -1,0 +1,91 @@
+name: PR previews
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+      action:
+        description: Refresh from successful current CI, or retry cleanup of a closed PR
+        type: choice
+        options: [refresh, cleanup]
+        default: refresh
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success') ||
+      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.plan.outputs.number }}
+      mode: ${{ steps.plan.outputs.mode }}
+      run_id: ${{ steps.plan.outputs.run_id }}
+    steps:
+      - name: Check out trusted default-branch automation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Validate the PR, successful build, and changed files
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/preview-control.mjs plan
+
+  preview:
+    needs: plan
+    if: needs.plan.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    concurrency:
+      group: pr-preview-${{ needs.plan.outputs.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out trusted default-branch automation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Set up trusted Vite+ toolchain
+        if: needs.plan.outputs.mode == 'deploy'
+        uses: voidzero-dev/setup-vp@68f39c78aaf39be468cabd2afb09c162574c84af # v1.21.2
+        with:
+          node-version-file: .node-version
+          run-install: false
+          cache: false
+
+      - name: Install only trusted default-branch dependencies
+        if: needs.plan.outputs.mode == 'deploy'
+        run: vp install --frozen-lockfile
+
+      - name: Deploy static artifact or remove this PR preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_PR: ${{ needs.plan.outputs.number }}
+          PREVIEW_MODE: ${{ needs.plan.outputs.mode }}
+          PREVIEW_RUN: ${{ needs.plan.outputs.run_id }}
+        run: node scripts/preview-control.mjs manage

@@ -13,6 +13,7 @@
     "build": "astro build",
     "deploy": "void deploy --platform cloudflare",
     "check:deployment": "node scripts/check-deployment.mjs",
+    "test:previews": "node --test scripts/preview-*.test.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
