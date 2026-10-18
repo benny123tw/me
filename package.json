@@ -11,6 +11,8 @@
     "format": "vp fmt --write .",
     "format:check": "vp fmt --check .",
     "build": "astro build",
+    "deploy": "void deploy --platform cloudflare",
+    "check:deployment": "node scripts/check-deployment.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -24,10 +26,11 @@
     "@types/node": "^26.6.5",
     "typescript": "^6.0.3",
     "vite-plus": "catalog:",
+    "void": "1.1.11",
     "vue-tsc": "^3.3.13"
   },
   "engines": {
-    "node": ">=24.11.0 <25",
+    "node": ">=24.21.0 <25",
     "pnpm": "10.x"
   },
   "packageManager": "pnpm@10.8.1"

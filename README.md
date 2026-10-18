@@ -6,7 +6,7 @@ This repository currently contains project infrastructure and a placeholder home
 
 ## Development
 
-Use Node.js 24.11.0 or newer in the 24.x release line (`.node-version`) and pnpm 10.8.1 (`packageManager` in `package.json`). Install pnpm with `npm install --global pnpm@10.8.1` if it is not already available. Vite+ is installed locally with the project dependencies; a global installation is optional.
+Use Node.js 24.21.0 or newer in the 24.x release line (`.node-version`) and pnpm 10.8.1 (`packageManager` in `package.json`). Void requires this Node.js minimum. Install pnpm with `npm install --global pnpm@10.8.1` if it is not already available. Vite+ is installed locally with the project dependencies; a global installation is optional.
 
 ```sh
 pnpm install
@@ -35,7 +35,7 @@ Use `vp run dev`, `vp run build`, and `vp run preview` to invoke the Astro scrip
 
 Pages live in `src/pages/`. Use `.astro` components for layouts and static content. Add `.vue` components for interactive features and render them from an Astro page with a directive such as `client:visible` or `client:load`. Vue components without a client directive render HTML without shipping Vue to the browser.
 
-The starter intentionally contains only a placeholder homepage. Add your content and design next. Configure the production `site` URL in `astro.config.ts` once the domain is chosen.
+The starter intentionally contains only a placeholder homepage. Add your content and design next. The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
 
 ## Toolchain configuration
 
@@ -65,4 +65,49 @@ build(deps): update Astro
 
 Squash merge finished pull requests into `main`. GitHub deletes merged branches automatically. Dependabot opens weekly updates for npm packages and GitHub Actions; action releases are pinned to full commit hashes.
 
-The workflow only validates the project. Void deployment on Cloudflare is tracked separately in [issue #4](https://github.com/benny123tw/me/issues/4).
+Pull requests only validate the project. After CI passes for a push to this repository’s `main`, the separate production workflow deploys that exact commit with Void. It skips superseded commits and serializes deployments without cancelling an active deployment. Manual deployment is available from the Actions tab on `main` and repeats the checks before publishing.
+
+## Deployment
+
+The production address is configured as <https://benny-personal-website.benny123tw.workers.dev>. This is the intended URL; adding configuration does not itself publish the site. The first deployment happens after the deployment workflow is merged into `main` and its CI succeeds.
+
+Astro generates `dist/`; Void deploys these files to Cloudflare Workers with Workers Assets. `void.config.ts` explicitly selects static mode and disables backend bindings and ISR. Astro and Vue continue to own application development. A Cloudflare adapter or Void Vite plugin is only needed if we later introduce server features. Unknown URLs serve Astro’s generated `404.html` with HTTP 404 instead of falling back to the homepage. The favicon provides a static asset for deployment verification.
+
+### GitHub authentication
+
+Add `CLOUDFLARE_API_TOKEN` as a repository Actions secret. The account ID and Workers subdomain are nonsecret, pinned in the deployment workflow; the Worker name and account ID are pinned in `void.config.ts`. No `VOID_TOKEN` is required for this direct Cloudflare target. The Cloudflare MCP login is separate from GitHub Actions authentication.
+
+Scope the token to the selected Cloudflare account with Workers deployment permissions. [Void documents Workers Scripts: Edit](https://void.cloud/integrations/cloudflare#deploying-from-ci). Under Cloudflare’s [granular Workers roles](https://developers.cloudflare.com/workers/authorization/workers/), creating the initial Worker requires Workers product Admin; subsequent deployments can use Editor scoped to the existing Worker. There are no database, storage, AI, or zone resources in this deployment. Never put token values in source, command arguments, issues, or pull requests.
+
+The deploy step is the only step receiving the Cloudflare token. PR builds do not receive it. Token presence can be checked without reading its value; its validity and permissions are confirmed by the first production workflow run.
+
+### Local deployment and verification
+
+For an intentional local production deployment, authenticate through Void and run the same project checks first:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+pnpm exec void cloudflare login
+pnpm deploy
+pnpm check:deployment https://benny-personal-website.benny123tw.workers.dev
+```
+
+With global Vite+, use `vp run deploy` and `vp run check:deployment <url>`. The local `deploy` script builds with Astro before uploading. CI builds and checks first, then uses `void deploy --platform cloudflare --dir dist` to upload that output. The smoke check verifies homepage HTML, the favicon, and a missing page. An HTTPS URL also verifies TLS through the normal certificate validation performed by Node.js. It can run against `pnpm preview` at `http://localhost:4321` before deployment.
+
+Void generates local state under `.void/` and `.void-wrangler.jsonc`; both are ignored. Keep `void.lock.json` tracked when generated. The production workflow saves this file as a `void-lock-<run-id>` artifact for 14 days, including after a failed deployment if it exists. After the first successful deployment, download and review that artifact, commit its lockfile, and synchronize it before deploying from other machines. No resource IDs or migration history should be invented in advance.
+
+### Rollback
+
+For a persistent fix, revert the problematic change through a PR; the resulting `main` commit automatically deploys. For an immediate rollback, use the Cloudflare dashboard’s Worker deployment history, or authenticate locally and inspect/select a retained version:
+
+```sh
+pnpm exec void project status --platform cloudflare
+pnpm exec void project rollback --platform cloudflare
+```
+
+Run the deployment smoke check afterwards. A later successful `main` deployment will replace a manual rollback, so also revert or correct the source change. There are no database migrations in this project.
+
+### Costs and limits
+
+This setup does not upgrade the account or enable paid resources. It can use Workers Free within its quotas. Cloudflare currently documents 100,000 Worker requests per day, 10 ms CPU per invocation, up to 20,000 static files per version, and 25 MiB per file on Free. Static assets served without a Worker invocation are free and unlimited; Void’s static deployment uses a small routing Worker, so account for its invocations rather than assuming every request is exempt. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [limits](https://developers.cloudflare.com/workers/platform/limits/) before adding runtime features or large assets.
