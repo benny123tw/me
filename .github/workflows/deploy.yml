@@ -1,0 +1,94 @@
+name: Deploy production
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the validated commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Skip superseded commits
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          checked_out_sha="$(git rev-parse HEAD)"
+          if [ "$main_sha" = "$checked_out_sha" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+            echo 'A newer main commit exists; its CI run will trigger deployment.'
+          fi
+
+      - name: Set up Vite+
+        if: steps.current.outputs.deploy == 'true'
+        uses: voidzero-dev/setup-vp@68f39c78aaf39be468cabd2afb09c162574c84af # v1.21.2
+        with:
+          node-version-file: .node-version
+          run-install: false
+          cache: true
+
+      - name: Install dependencies
+        if: steps.current.outputs.deploy == 'true'
+        run: vp install --frozen-lockfile
+
+      - name: Check formatting, lint, and types
+        if: steps.current.outputs.deploy == 'true'
+        run: vp run check
+
+      - name: Build site
+        if: steps.current.outputs.deploy == 'true'
+        run: vp run build
+
+      - name: Deploy static output through Void
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 2a719a7d66c90eb43044dd9cde62b948
+          CLOUDFLARE_WORKERS_SUBDOMAIN: benny123tw
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo '::error::Add the CLOUDFLARE_API_TOKEN repository secret before deploying.'
+            exit 1
+          fi
+          vp exec void deploy --platform cloudflare --dir dist
+
+      - name: Save Void resource metadata
+        if: always() && steps.current.outputs.deploy == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: void-lock-${{ github.run_id }}
+          path: void.lock.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Verify homepage, assets, and missing pages over HTTPS
+        if: steps.current.outputs.deploy == 'true'
+        run: vp run check:deployment https://benny-personal-website.benny123tw.workers.dev

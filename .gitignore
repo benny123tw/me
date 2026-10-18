@@ -2,6 +2,9 @@ node_modules/
 dist/
 .astro/
 .vite/
+.void/
+.void-wrangler.jsonc
+.wrangler/
 .env
 .env.*
 !.env.example
