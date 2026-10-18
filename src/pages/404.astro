@@ -1,17 +1,16 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Page not found | Benny</title>
-  </head>
-  <body>
-    <main>
-      <h1>Page not found</h1>
-      <p>The page you’re looking for doesn’t exist.</p>
-      <a href="/">Back to the homepage</a>
-    </main>
-  </body>
-</html>
+---
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found · Benny Yen" noIndex>
+  <main id="main" class="shell not-found" tabindex="-1">
+    <p class="section-label mono">404</p>
+    <h1>This page doesn’t exist.</h1>
+    <p>The link may be old, or the page hasn’t been written yet.</p>
+    <a class="button button-primary" href="/">
+      <Icon name="lucide:arrow-left" aria-hidden="true" />
+      Back home
+    </a>
+  </main>
+</BaseLayout>

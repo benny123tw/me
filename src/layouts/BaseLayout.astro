@@ -1,0 +1,87 @@
+---
+import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import { Icon } from 'astro-icon/components';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noIndex?: boolean;
+}
+
+const {
+  title = 'Benny Yen · Software Engineer',
+  description = 'Benny Yen is a software engineer in Taiwan who builds and maintains developer tools, AI infrastructure, and the systems teams rely on.',
+  noIndex = false,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+const year = new Date().getFullYear();
+
+const nav = [
+  { href: '/#work', label: 'Work' },
+  { href: '/#path', label: 'Path' },
+  { href: '/#outside', label: 'Outside work' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)" />
+    {noIndex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="wordmark" href="/" aria-label="Benny Yen, home">
+          <span class="wordmark-prompt" aria-hidden="true">
+            ~/
+          </span>
+          benny
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-list">
+            {nav.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+            <li>
+              <a class="nav-icon" href="https://github.com/benny123tw" aria-label="GitHub profile">
+                <Icon name="simple-icons:github" aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <p>&copy; {year} Benny Yen</p>
+        <p class="mono">Built with Astro, deployed on Cloudflare Workers.</p>
+      </div>
+    </footer>
+  </body>
+</html>
