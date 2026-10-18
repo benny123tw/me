@@ -37,5 +37,19 @@ jobs:
       - name: Check formatting, lint, and types
         run: vp run check
 
+      - name: Test preview deployment guards
+        run: vp run test:previews
+
       - name: Build site
+        env:
+          SITE_URL: ${{ github.event_name == 'pull_request' && format('https://benny-personal-website-pr-{0}.benny123tw.workers.dev', github.event.pull_request.number) || '' }}
         run: vp run build
+
+      - name: Save static PR build for the trusted preview workflow
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-dist-${{ github.run_id }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
