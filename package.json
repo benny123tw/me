@@ -17,8 +17,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/vue": "^7.0.3",
-    "astro": "^7.3.8",
+    "@astrojs/vue": "^7.1.0",
+    "astro": "^7.4.0",
     "vue": "^3.5.44"
   },
   "devDependencies": {
