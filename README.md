@@ -35,6 +35,13 @@ Use `vp run dev`, `vp run build`, and `vp run preview` to invoke the Astro scrip
 
 Pages live in `src/pages/`. Use `.astro` components for layouts and static content. Add `.vue` components for interactive features and render them from an Astro page with a directive such as `client:visible` or `client:load`. Vue components without a client directive render HTML without shipping Vue to the browser.
 
+Work and career entries are Markdown files, one per entry:
+
+- `src/content/work/*.md`: the Work section. Frontmatter holds `order`, `title`, `role`, `stack`, `summary`, and optional `featured`, `stat`, and `lesson`; the body holds the details (a bullet list for regular entries, prose and a numbered list of steps for the featured one).
+- `src/content/path/*.md`: the Path timeline, with `order` and `stage` in frontmatter and the paragraph as the body.
+
+The schema lives in `src/content.config.ts`, so a missing or misspelled field fails `pnpm check` and `pnpm build`.
+
 The starter intentionally contains only a placeholder homepage. Add your content and design next. The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
 
 ## Toolchain configuration
