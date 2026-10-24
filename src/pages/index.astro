@@ -1,20 +1,275 @@
 ---
-const title = 'Benny';
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const email = 'benny123tw@gmail.com';
+
+const migrationSteps = [
+  {
+    title: 'Accept both styles',
+    body: 'Taught the existing parser to understand double-dash flags, so nothing broke for anyone.',
+  },
+  {
+    title: 'Talk before switching',
+    body: 'Shared the change early and nudged people toward the new style in docs, help text, and conversations.',
+  },
+  {
+    title: 'Swap the engine quietly',
+    body: 'Moved commands onto Cobra once people were ready. Most users never noticed the migration happened.',
+  },
+];
+
+const otherWork = [
+  {
+    id: 'gateway',
+    index: '02',
+    title: 'AI model gateway',
+    role: 'Maintainer',
+    stack: ['Go', 'AWS', 'OpenAI', 'Observability'],
+    summary:
+      'Our team’s gateway sits between every AI request in the company and the cloud or on-prem providers behind it. It controls cost, routes traffic, and gives us visibility into usage.',
+    points: [
+      'Added support for new models from our existing AWS provider as they were released.',
+      'Built a model discovery API for Codex, designed by reading the Codex codebase and studying how OpenRouter approaches the same problem.',
+      'Onboarded OpenAI as a new cloud provider.',
+    ],
+  },
+  {
+    id: 'testing',
+    index: '03',
+    title: 'End-to-end testing framework',
+    role: 'Designer and builder',
+    stack: ['TypeScript', 'Playwright', 'pnpm', 'Prometheus', 'Grafana'],
+    summary:
+      'More than a test suite: a framework for how a team writes, runs, and maintains end-to-end tests together.',
+    points: [
+      'Designed the project as a pnpm monorepo on a modern Playwright stack, after earlier projects with Cypress.',
+      'Added observability with Prometheus and Grafana so test health is visible, not guessed.',
+      'Helped other teams adopt it with my team lead, lowering the TypeScript and Playwright learning curve until they could own their tests.',
+    ],
+  },
+  {
+    id: 'kubernetes',
+    index: '04',
+    title: 'Kubernetes operations',
+    role: 'Supporting the infra team',
+    stack: ['Kubernetes', 'Codex'],
+    summary:
+      'Day-to-day platform requests: new namespaces, permission changes, storage, and alert triage.',
+    points: [
+      'Runs scheduled Codex jobs to triage alerts before a human picks them up.',
+      'Uses Codex to handle routine requests, such as creating namespaces, faster and more consistently.',
+    ],
+  },
+];
+
+const path = [
+  {
+    stage: 'QA engineer',
+    body: 'Built end-to-end test projects with Cypress, then Playwright. The last one became a shared framework other teams could maintain on their own, which made a dedicated QA-only role unnecessary.',
+  },
+  {
+    stage: 'Backend engineer',
+    body: 'Took over the company’s AI agent installer, maintain the AI model gateway, and help the infrastructure team keep Kubernetes running. Go became my main language along the way.',
+  },
+  {
+    stage: 'Now',
+    body: 'Still learning every day: deeper Go, platform work, and using AI to take routine work off people’s plates. Whatever the stack, I like solving the problem behind the ticket.',
+  },
+];
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Benny’s personal website." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>My personal website is taking shape.</p>
-    </main>
-  </body>
-</html>
+<BaseLayout>
+  <main id="main" tabindex="-1">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <p class="eyebrow mono">
+        <Icon name="lucide:map-pin" aria-hidden="true" />
+        Taiwan
+      </p>
+      <h1 id="hero-title">
+        Benny Yen
+        <span class="hero-role">Software Engineer</span>
+      </h1>
+      <p class="hero-lede">
+        I build tools that meet real needs, for me, my team, and the people around us. Most of all,
+        I like owning the infrastructure a project stands on: the builds, releases, and workflows
+        that keep it healthy as it grows.
+      </p>
+      <ul class="hero-links" aria-label="Links">
+        <li>
+          <a class="button button-primary" href="#work">
+            See my work
+            <Icon name="lucide:arrow-down" aria-hidden="true" />
+          </a>
+        </li>
+        <li>
+          <a class="button" href="https://github.com/benny123tw">
+            <Icon name="simple-icons:github" aria-hidden="true" />
+            GitHub
+          </a>
+        </li>
+        <li>
+          <a class="button" href={`mailto:${email}`}>
+            <Icon name="lucide:mail" aria-hidden="true" />
+            Email
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section id="work" class="section shell" aria-labelledby="work-title">
+      <header class="section-head">
+        <p class="section-label mono">Work</p>
+        <h2 id="work-title">What I build and maintain</h2>
+      </header>
+
+      <article class="feature" aria-labelledby="cli-title">
+        <div class="feature-meta">
+          <p class="entry-index mono">01</p>
+          <h3 id="cli-title">AI agent installer CLI</h3>
+          <p class="entry-role">Took over as maintainer</p>
+          <ul class="tags" aria-label="Tools">
+            <li>Go</li>
+            <li>Cobra</li>
+            <li>Bubble Tea</li>
+            <li>GoReleaser</li>
+            <li>golangci-lint</li>
+            <li>Gitea Actions</li>
+          </ul>
+          <dl class="feature-stat">
+            <dt class="mono">Adoption</dt>
+            <dd>Required install for every employee</dd>
+          </dl>
+        </div>
+
+        <div class="feature-body">
+          <p class="entry-summary">
+            A command-line tool that installs AI coding agents like Claude Code and Codex with one
+            command or an interactive TUI, across all the network environments and platforms our
+            people work on.
+          </p>
+          <p>
+            I inherited it as an early-stage project used by a few teams after its original author
+            moved on. My first move was to rebuild its foundation without breaking a single feature:
+            idiomatic Go project structure, linting with golangci-lint, and automated releases with
+            GoReleaser, wired into our self-hosted Gitea workflows.
+          </p>
+          <p>
+            When it outgrew its hand-written command and flag parser, I replaced it with Cobra,
+            keeping Bubble Tea for the TUI. The refactor took about a sprint. Moving users to the
+            new double-dash flags took far more care:
+          </p>
+
+          <ol class="steps">
+            {migrationSteps.map((step, i) => (
+              <li>
+                <span class="step-num mono" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <h4>{step.title}</h4>
+                  <p>{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p>
+            I also built its sign-in flow, the first integration with our team’s OAuth service, and
+            grouped the auth commands under one namespace so new ones slot in cleanly. The tool is
+            now adopted across the whole company, which means every breaking change has to be
+            earned.
+          </p>
+        </div>
+      </article>
+
+      <blockquote class="lesson">
+        <Icon name="lucide:quote" class="lesson-mark" aria-hidden="true" />
+        <p>
+          This was my first Go project, and it taught me that code is rarely the hard part. How you
+          frame the problem, meet people’s needs, and communicate change matters far more.
+        </p>
+      </blockquote>
+
+      <div class="entries">
+        {otherWork.map((item) => (
+          <article class="entry" aria-labelledby={`${item.id}-title`}>
+            <div class="entry-meta">
+              <p class="entry-index mono">{item.index}</p>
+              <h3 id={`${item.id}-title`}>{item.title}</h3>
+              <p class="entry-role">{item.role}</p>
+            </div>
+            <div class="entry-body">
+              <p class="entry-summary">{item.summary}</p>
+              <ul class="points">
+                {item.points.map((point) => (
+                  <li>
+                    <Icon name="lucide:chevron-right" aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <ul class="tags" aria-label="Tools">
+                {item.stack.map((tool) => (
+                  <li>{tool}</li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="path" class="section shell" aria-labelledby="path-title">
+      <header class="section-head">
+        <p class="section-label mono">Path</p>
+        <h2 id="path-title">From testing software to building it</h2>
+      </header>
+      <ol class="timeline">
+        {path.map((item) => (
+          <li>
+            <h3>{item.stage}</h3>
+            <p>{item.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section id="outside" class="section shell" aria-labelledby="outside-title">
+      <header class="section-head">
+        <p class="section-label mono">Outside work</p>
+        <h2 id="outside-title">When I’m not shipping</h2>
+      </header>
+      <div class="cards">
+        <article class="card">
+          <Icon name="lucide:gamepad-2" class="card-icon" aria-hidden="true" />
+          <h3>Gaming</h3>
+          <p>FPS games, mostly Overwatch and Apex Legends.</p>
+        </article>
+        <article class="card">
+          <Icon name="lucide:users" class="card-icon" aria-hidden="true" />
+          <h3>Community</h3>
+          <p>
+            Volunteering at <a href="https://v-conf.vue.tw/team">v-conf Taiwan 2026</a>, the Vue
+            conference in Taiwan.
+          </p>
+        </article>
+        <article class="card">
+          <Icon name="lucide:pen-line" class="card-icon" aria-hidden="true" />
+          <h3>Writing</h3>
+          <p>Notes on life and tech, starting here soon.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="section shell contact" aria-labelledby="contact-title">
+      <p class="section-label mono">Contact</p>
+      <h2 id="contact-title">Say hello</h2>
+      <p class="contact-lede">Email is the best way to reach me.</p>
+      <a class="contact-email" href={`mailto:${email}`}>
+        <Icon name="lucide:mail" aria-hidden="true" />
+        {email}
+      </a>
+    </section>
+  </main>
+</BaseLayout>
