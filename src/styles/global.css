@@ -294,6 +294,12 @@ svg {
   margin-bottom: clamp(2rem, 5vw, 3.5rem);
 }
 
+.section-note {
+  max-width: 42rem;
+  margin-top: 1rem;
+  color: var(--muted);
+}
+
 .section-label {
   color: var(--accent);
   font-size: 0.8rem;
@@ -488,6 +494,12 @@ svg {
 .points svg {
   margin-top: 0.4em;
   color: var(--accent);
+}
+
+.entry-lesson {
+  padding-left: 1rem;
+  color: var(--ink);
+  border-left: 2px solid var(--accent);
 }
 
 .entry-body .tags {
