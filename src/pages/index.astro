@@ -21,8 +21,24 @@ const migrationSteps = [
 
 const otherWork = [
   {
-    id: 'gateway',
+    id: 'sdks',
     index: '02',
+    title: 'OAuth SDKs',
+    role: 'Built from scratch',
+    stack: ['Node.js', 'Go', 'Python', 'Java', 'OAuth 2.0'],
+    summary:
+      'Client SDKs in four languages for our team’s new OAuth service, so other teams could move their services onto it.',
+    points: [
+      'Started from zero on a tight deadline, beginning with a user-delegation API that teams needed to migrate.',
+      'Learned how OAuth really works by implementing its flows in Node.js, Go, Python, and Java.',
+      'Now working with the team on an API review flow and SemVer versioning for every SDK release.',
+    ],
+    lesson:
+      'In the rush to ship, I focused on the feature and missed the overall design. When we needed more authorization flows, they were hard to add without breaking the API. Urgent requests still need the right process, or the cost comes back later.',
+  },
+  {
+    id: 'gateway',
+    index: '03',
     title: 'AI model gateway',
     role: 'Maintainer',
     stack: ['Go', 'AWS', 'OpenAI', 'Observability'],
@@ -36,7 +52,7 @@ const otherWork = [
   },
   {
     id: 'testing',
-    index: '03',
+    index: '04',
     title: 'End-to-end testing framework',
     role: 'Designer and builder',
     stack: ['TypeScript', 'Playwright', 'pnpm', 'Prometheus', 'Grafana'],
@@ -50,7 +66,7 @@ const otherWork = [
   },
   {
     id: 'kubernetes',
-    index: '04',
+    index: '05',
     title: 'Kubernetes operations',
     role: 'Supporting the infra team',
     stack: ['Kubernetes', 'Codex'],
@@ -70,7 +86,7 @@ const path = [
   },
   {
     stage: 'Backend engineer',
-    body: 'Took over the company’s AI agent installer, maintain the AI model gateway, and help the infrastructure team keep Kubernetes running. Go became my main language along the way.',
+    body: 'Took over the company’s AI agent installer, built SDKs for our OAuth service, maintain the AI model gateway, and help the infrastructure team keep Kubernetes running. Go became my main language along the way.',
   },
   {
     stage: 'Now',
@@ -121,6 +137,14 @@ const path = [
       <header class="section-head">
         <p class="section-label mono">Work</p>
         <h2 id="work-title">What I build and maintain</h2>
+        <p class="section-note">
+          How my team runs AI across the company, from sign-in to the model gateway, is covered in
+          my manager’s{' '}
+          <a href="https://appleboy.github.io/slides/2026/1014-hwdc-talk/slides-zh.html">
+            talk at Hello World Dev Conference 2026
+          </a>{' '}
+          (in Chinese).
+        </p>
       </header>
 
       <article class="feature" aria-labelledby="cli-title">
@@ -209,6 +233,7 @@ const path = [
                   </li>
                 ))}
               </ul>
+              {item.lesson && <p class="entry-lesson">{item.lesson}</p>}
               <ul class="tags" aria-label="Tools">
                 {item.stack.map((tool) => (
                   <li>{tool}</li>
