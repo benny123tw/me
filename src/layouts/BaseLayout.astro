@@ -21,8 +21,8 @@ const year = new Date().getFullYear();
 
 const nav = [
   { href: '/#work', label: 'Work' },
-  { href: '/#path', label: 'Path' },
-  { href: '/#outside', label: 'Outside work' },
+  { href: '/#path', label: 'Path', secondary: true },
+  { href: '/#outside', label: 'Outside work', secondary: true },
   { href: '/#contact', label: 'Contact' },
 ];
 ---
@@ -61,7 +61,7 @@ const nav = [
         <nav aria-label="Primary">
           <ul class="nav-list">
             {nav.map((item) => (
-              <li>
+              <li class:list={{ 'nav-secondary': item.secondary }}>
                 <a href={item.href}>{item.label}</a>
               </li>
             ))}

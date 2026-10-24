@@ -188,7 +188,7 @@ svg {
 }
 
 @media (max-width: 40rem) {
-  .nav-list li:not(:last-child):not(:first-child) {
+  .nav-secondary {
     display: none;
   }
 }
@@ -265,9 +265,7 @@ svg {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  transition:
-    border-color 120ms,
-    transform 120ms;
+  transition: border-color 120ms;
 }
 
 .button:hover {
@@ -411,7 +409,6 @@ svg {
   display: grid;
   gap: 0.75rem;
   margin-block: 0.5rem;
-  counter-reset: step;
 }
 
 .steps li {
@@ -502,7 +499,10 @@ svg {
   .entry {
     grid-template-columns: 1fr;
   }
+}
 
+/* The mark hangs outside the quote; hide it before it reaches the viewport edge. */
+@media (max-width: 60rem) {
   .lesson-mark {
     display: none;
   }
