@@ -1,98 +1,30 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const email = 'benny123tw@gmail.com';
 
-const migrationSteps = [
-  {
-    title: 'Accept both styles',
-    body: 'Taught the existing parser to understand double-dash flags, so nothing broke for anyone.',
-  },
-  {
-    title: 'Talk before switching',
-    body: 'Shared the change early and nudged people toward the new style in docs, help text, and conversations.',
-  },
-  {
-    title: 'Swap the engine quietly',
-    body: 'Moved commands onto Cobra once people were ready. Most users never noticed the migration happened.',
-  },
-];
+const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
+  a.data.order - b.data.order;
+const indexOf = (order: number) => String(order).padStart(2, '0');
 
-const otherWork = [
-  {
-    id: 'sdks',
-    index: '02',
-    title: 'OAuth SDKs',
-    role: 'Built from scratch',
-    stack: ['Node.js', 'Go', 'Python', 'Java', 'OAuth 2.0'],
-    summary:
-      'Client SDKs in four languages for our team’s new OAuth service, so other teams could move their services onto it.',
-    points: [
-      'Started from zero on a tight deadline, beginning with a user-delegation API that teams needed to migrate.',
-      'Learned how OAuth really works by implementing its flows in Node.js, Go, Python, and Java.',
-      'Now working with the team on an API review flow and SemVer versioning for every SDK release.',
-    ],
-    lesson:
-      'In the rush to ship, I focused on the feature and missed the overall design. When we needed more authorization flows, they were hard to add without breaking the API. Urgent requests still need the right process, or the cost comes back later.',
-  },
-  {
-    id: 'gateway',
-    index: '03',
-    title: 'AI model gateway',
-    role: 'Maintainer',
-    stack: ['Go', 'AWS', 'OpenAI', 'Observability'],
-    summary:
-      'Our team’s gateway sits between every AI request in the company and the cloud or on-prem providers behind it. It controls cost, routes traffic, and gives us visibility into usage.',
-    points: [
-      'Added support for new models from our existing AWS provider as they were released.',
-      'Built a model discovery API for Codex, designed by reading the Codex codebase and studying how OpenRouter approaches the same problem.',
-      'Onboarded OpenAI as a new cloud provider.',
-    ],
-  },
-  {
-    id: 'testing',
-    index: '04',
-    title: 'End-to-end testing framework',
-    role: 'Designer and builder',
-    stack: ['TypeScript', 'Playwright', 'pnpm', 'Prometheus', 'Grafana'],
-    summary:
-      'More than a test suite: a framework for how a team writes, runs, and maintains end-to-end tests together.',
-    points: [
-      'Designed the project as a pnpm monorepo on a modern Playwright stack, after earlier projects with Cypress.',
-      'Added observability with Prometheus and Grafana so test health is visible, not guessed.',
-      'Helped other teams adopt it with my team lead, lowering the TypeScript and Playwright learning curve until they could own their tests.',
-    ],
-  },
-  {
-    id: 'kubernetes',
-    index: '05',
-    title: 'Kubernetes operations',
-    role: 'Supporting the infra team',
-    stack: ['Kubernetes', 'Codex'],
-    summary:
-      'Day-to-day platform requests: new namespaces, permission changes, storage, and alert triage.',
-    points: [
-      'Runs scheduled Codex jobs to triage alerts before a human picks them up.',
-      'Uses Codex to handle routine requests, such as creating namespaces, faster and more consistently.',
-    ],
-  },
-];
+const work = await Promise.all(
+  (await getCollection('work')).sort(byOrder).map(async (entry) => ({
+    ...entry.data,
+    id: entry.id,
+    Content: (await render(entry)).Content,
+  })),
+);
+const featured = work.filter((item) => item.featured);
+const otherWork = work.filter((item) => !item.featured);
 
-const path = [
-  {
-    stage: 'QA engineer',
-    body: 'Built end-to-end test projects with Cypress, then Playwright. The last one became a shared framework other teams could maintain on their own, which made a dedicated QA-only role unnecessary.',
-  },
-  {
-    stage: 'Backend engineer',
-    body: 'Took over the company’s AI agent installer, built SDKs for our OAuth service, maintain the AI model gateway, and help the infrastructure team keep Kubernetes running. Go became my main language along the way.',
-  },
-  {
-    stage: 'Now',
-    body: 'Still learning every day: deeper Go, platform work, and using AI to take routine work off people’s plates. Whatever the stack, I like solving the problem behind the ticket.',
-  },
-];
+const path = await Promise.all(
+  (await getCollection('path')).sort(byOrder).map(async (entry) => ({
+    ...entry.data,
+    Content: (await render(entry)).Content,
+  })),
+);
 ---
 
 <BaseLayout>
@@ -147,92 +79,54 @@ const path = [
         </p>
       </header>
 
-      <article class="feature" aria-labelledby="cli-title">
-        <div class="feature-meta">
-          <p class="entry-index mono">01</p>
-          <h3 id="cli-title">AI agent installer CLI</h3>
-          <p class="entry-role">Took over as maintainer</p>
-          <ul class="tags" aria-label="Tools">
-            <li>Go</li>
-            <li>Cobra</li>
-            <li>Bubble Tea</li>
-            <li>GoReleaser</li>
-            <li>golangci-lint</li>
-            <li>Gitea Actions</li>
-          </ul>
-          <dl class="feature-stat">
-            <dt class="mono">Adoption</dt>
-            <dd>Required install for every employee</dd>
-          </dl>
-        </div>
+      {featured.map((item) => (
+        <>
+          <article class="feature" aria-labelledby={`${item.id}-title`}>
+            <div class="feature-meta">
+              <p class="entry-index mono">{indexOf(item.order)}</p>
+              <h3 id={`${item.id}-title`}>{item.title}</h3>
+              <p class="entry-role">{item.role}</p>
+              <ul class="tags" aria-label="Tools">
+                {item.stack.map((tool) => (
+                  <li>{tool}</li>
+                ))}
+              </ul>
+              {item.stat && (
+                <dl class="feature-stat">
+                  <dt class="mono">{item.stat.label}</dt>
+                  <dd>{item.stat.value}</dd>
+                </dl>
+              )}
+            </div>
 
-        <div class="feature-body">
-          <p class="entry-summary">
-            A command-line tool that installs AI coding agents like Claude Code and Codex with one
-            command or an interactive TUI, across all the network environments and platforms our
-            people work on.
-          </p>
-          <p>
-            I inherited it as an early-stage project used by a few teams after its original author
-            moved on. My first move was to rebuild its foundation without breaking a single feature:
-            idiomatic Go project structure, linting with golangci-lint, and automated releases with
-            GoReleaser, wired into our self-hosted Gitea workflows.
-          </p>
-          <p>
-            When it outgrew its hand-written command and flag parser, I replaced it with Cobra,
-            keeping Bubble Tea for the TUI. The refactor took about a sprint. Moving users to the
-            new double-dash flags took far more care:
-          </p>
+            <div class="feature-body">
+              <p class="entry-summary">{item.summary}</p>
+              <item.Content />
+            </div>
+          </article>
 
-          <ol class="steps">
-            {migrationSteps.map((step, i) => (
-              <li>
-                <span class="step-num mono" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h4>{step.title}</h4>
-                  <p>{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <p>
-            I also built its sign-in flow, the first integration with our team’s OAuth service, and
-            grouped the auth commands under one namespace so new ones slot in cleanly. The tool is
-            now adopted across the whole company, which means every breaking change has to be
-            earned.
-          </p>
-        </div>
-      </article>
-
-      <blockquote class="lesson">
-        <Icon name="lucide:quote" class="lesson-mark" aria-hidden="true" />
-        <p>
-          This was my first Go project, and it taught me that code is rarely the hard part. How you
-          frame the problem, meet people’s needs, and communicate change matters far more.
-        </p>
-      </blockquote>
+          {item.lesson && (
+            <blockquote class="lesson">
+              <Icon name="lucide:quote" class="lesson-mark" aria-hidden="true" />
+              <p>{item.lesson}</p>
+            </blockquote>
+          )}
+        </>
+      ))}
 
       <div class="entries">
         {otherWork.map((item) => (
           <article class="entry" aria-labelledby={`${item.id}-title`}>
             <div class="entry-meta">
-              <p class="entry-index mono">{item.index}</p>
+              <p class="entry-index mono">{indexOf(item.order)}</p>
               <h3 id={`${item.id}-title`}>{item.title}</h3>
               <p class="entry-role">{item.role}</p>
             </div>
             <div class="entry-body">
               <p class="entry-summary">{item.summary}</p>
-              <ul class="points">
-                {item.points.map((point) => (
-                  <li>
-                    <Icon name="lucide:chevron-right" aria-hidden="true" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
+              <div class="points">
+                <item.Content />
+              </div>
               {item.lesson && <p class="entry-lesson">{item.lesson}</p>}
               <ul class="tags" aria-label="Tools">
                 {item.stack.map((tool) => (
@@ -254,7 +148,7 @@ const path = [
         {path.map((item) => (
           <li>
             <h3>{item.stage}</h3>
-            <p>{item.body}</p>
+            <item.Content />
           </li>
         ))}
       </ol>
