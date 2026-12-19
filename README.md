@@ -44,7 +44,7 @@ The schema lives in `src/content.config.ts`, so a missing or misspelled field fa
 
 Profile details (email, GitHub, the introduction, outside-work items, the talk link) live in `src/data/profile.ts`. `src/lib/terminal.ts` turns the collections and that file into the terminal's files at build time (`README.md`, `about.md`, `contact.md`, and `work/<entry id>.md`), and `src/scripts/terminal.ts` runs the shell and vim in the browser. Without JavaScript, the homepage shows a static summary of the work, the path, and contact details. The site uses JetBrains Mono and Space Grotesk, self-hosted through Fontsource.
 
-The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
+The production `site` URL in `astro.config.ts` is <https://bennyyen.com>, so canonical and Open Graph URLs use the custom domain. PR builds override it with their preview address through `SITE_URL`.
 
 ## Toolchain configuration
 
@@ -78,7 +78,9 @@ Pull requests validate the project and upload a static preview build. After CI p
 
 ## Deployment
 
-The production address is configured as <https://benny-personal-website.benny123tw.workers.dev>. This is the intended URL; adding configuration does not itself publish the site. The first deployment happens after the deployment workflow is merged into `main` and its CI succeeds.
+The production address is <https://bennyyen.com>. <https://www.bennyyen.com> serves the same pages with canonical URLs pointing to the root domain. <https://benny-personal-website.benny123tw.workers.dev> stays available as a fallback. The production workflow checks all three addresses after each deployment.
+
+Manage the two [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) in the Cloudflare dashboard under **Workers & Pages → benny-personal-website → Domains → Add Domain**. Select `bennyyen.com` and **Production** for both entries. Leave the subdomain blank for the root and enter `www` for the second entry. Cloudflare manages DNS and certificates. Omit `routes` from `void.config.ts` so deployments preserve the dashboard settings and need no zone write access.
 
 Astro generates `dist/`; Void deploys these files to Cloudflare Workers with Workers Assets. `void.config.ts` explicitly selects static mode and disables backend bindings and ISR. Astro and Vue continue to own application development. A Cloudflare adapter or Void Vite plugin is only needed if we later introduce server features. Unknown URLs serve Astro’s generated `404.html` with HTTP 404 instead of falling back to the homepage. The favicon provides a static asset for deployment verification.
 
@@ -86,7 +88,7 @@ Astro generates `dist/`; Void deploys these files to Cloudflare Workers with Wor
 
 Add `CLOUDFLARE_API_TOKEN` as a repository Actions secret. The account ID and Workers subdomain are nonsecret, pinned in the deployment workflow; the Worker name and account ID are pinned in `void.config.ts`. No `VOID_TOKEN` is required for this direct Cloudflare target. The Cloudflare MCP login is separate from GitHub Actions authentication.
 
-Scope the token to the selected Cloudflare account with Workers deployment permissions. [Void documents Workers Scripts: Edit](https://void.cloud/integrations/cloudflare#deploying-from-ci). Under Cloudflare’s [granular Workers roles](https://developers.cloudflare.com/workers/authorization/workers/), creating the initial Worker requires Workers product Admin; subsequent deployments can use Editor scoped to the existing Worker. There are no database, storage, AI, or zone resources in this deployment. Never put token values in source, command arguments, issues, or pull requests.
+Scope the token to the selected Cloudflare account with Workers deployment permissions. [Void documents Workers Scripts: Edit](https://void.cloud/integrations/cloudflare#deploying-from-ci). Under Cloudflare’s [granular Workers roles](https://developers.cloudflare.com/workers/authorization/workers/), creating a Worker requires Workers product Admin. Subsequent deployments can use Editor scoped to the existing Worker. The preview workflow also creates and deletes separate Workers. Never put token values in source, command arguments, issues, or pull requests.
 
 The deploy step is the only step receiving the Cloudflare token. PR builds do not receive it. Token presence can be checked without reading its value; its validity and permissions are confirmed by the first production workflow run.
 
@@ -99,7 +101,7 @@ pnpm install --frozen-lockfile
 pnpm check
 pnpm exec void cloudflare login
 pnpm deploy
-pnpm check:deployment https://benny-personal-website.benny123tw.workers.dev
+pnpm check:deployment https://bennyyen.com
 ```
 
 With global Vite+, use `vp run deploy` and `vp run check:deployment <url>`. The local `deploy` script builds with Astro before uploading. CI builds and checks first, then uses `void deploy --platform cloudflare --dir dist` to upload that output. The smoke check verifies homepage HTML, the favicon, and a missing page. An HTTPS URL also verifies TLS through the normal certificate validation performed by Node.js. It can run against `pnpm preview` at `http://localhost:4321` before deployment.
