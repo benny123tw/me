@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  noIndex?: boolean;
+  themeLight: string;
+  themeDark: string;
+}
+
+const { title, description, noIndex = false, themeLight, themeDark } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+---
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content={description} />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content={themeLight} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={themeDark} media="(prefers-color-scheme: dark)" />
+{noIndex && <meta name="robots" content="noindex" />}
+<link rel="canonical" href={canonical} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta name="twitter:card" content="summary" />
+<title>{title}</title>

@@ -1,194 +1,195 @@
 ---
-import { Icon } from 'astro-icon/components';
-import { getCollection, render } from 'astro:content';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-400-italic.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import { getCollection } from 'astro:content';
+import SiteHead from '../components/SiteHead.astro';
+import { email, github, lede, location, name, role } from '../data/profile';
+import { terminalData } from '../lib/terminal';
+import '../styles/terminal.css';
 
-const email = 'benny123tw@gmail.com';
-
-const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
-  a.data.order - b.data.order;
-const indexOf = (order: number) => String(order).padStart(2, '0');
-
-const work = await Promise.all(
-  (await getCollection('work')).sort(byOrder).map(async (entry) => ({
-    ...entry.data,
-    id: entry.id,
-    Content: (await render(entry)).Content,
-  })),
-);
-const featured = work.filter((item) => item.featured);
-const otherWork = work.filter((item) => !item.featured);
-
-const path = await Promise.all(
-  (await getCollection('path')).sort(byOrder).map(async (entry) => ({
-    ...entry.data,
-    Content: (await render(entry)).Content,
-  })),
-);
+const data = await terminalData();
+// Escape "<" so the JSON can never close its <script> element early.
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
+const who = `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`;
+const year = new Date().getFullYear();
 ---
 
-<BaseLayout>
-  <main id="main" tabindex="-1">
-    <section class="hero shell" aria-labelledby="hero-title">
-      <p class="eyebrow mono">
-        <Icon name="lucide:map-pin" aria-hidden="true" />
-        Taiwan
-      </p>
-      <h1 id="hero-title">
-        Benny Yen
-        <span class="hero-role">Software Engineer</span>
-      </h1>
-      <p class="hero-lede">
-        I build tools that meet real needs, for me, my team, and the people around us. Most of all,
-        I like owning the infrastructure a project stands on: the builds, releases, and workflows
-        that keep it healthy as it grows.
-      </p>
-      <ul class="hero-links" aria-label="Links">
-        <li>
-          <a class="button button-primary" href="#work">
-            See my work
-            <Icon name="lucide:arrow-down" aria-hidden="true" />
-          </a>
-        </li>
-        <li>
-          <a class="button" href="https://github.com/benny123tw">
-            <Icon name="simple-icons:github" aria-hidden="true" />
-            GitHub
-          </a>
-        </li>
-        <li>
-          <a class="button" href={`mailto:${email}`}>
-            <Icon name="lucide:mail" aria-hidden="true" />
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title="Benny Yen · Software Engineer"
+      description="Benny Yen is a software engineer in Taiwan who builds and maintains developer tools, AI infrastructure, and the systems teams rely on."
+      themeLight="#e4dcff"
+      themeDark="#0e0b18"
+    />
+  </head>
+  <body>
+    <div class="desk">
+      <header class="top">
+        <div>
+          <b>{name}</b>{' '}
+          <span>
+            {role}, based in {location}
+          </span>
+        </div>
+        <nav aria-label="Links">
+          <a href={github}>GitHub ↗</a>
+          <a href={`mailto:${email}`} data-run="mail">
             Email
           </a>
-        </li>
-      </ul>
-    </section>
-
-    <section id="work" class="section shell" aria-labelledby="work-title">
-      <header class="section-head">
-        <p class="section-label mono">Work</p>
-        <h2 id="work-title">What I build and maintain</h2>
-        <p class="section-note">
-          How my team runs AI across the company, from sign-in to the model gateway, is covered in
-          my manager’s{' '}
-          <a href="https://appleboy.github.io/slides/2026/1014-hwdc-talk/slides-zh.html">
-            talk at Hello World Dev Conference 2026
-          </a>{' '}
-          (in Chinese).
-        </p>
+        </nav>
       </header>
 
-      {featured.map((item) => (
-        <>
-          <article class="feature" aria-labelledby={`${item.id}-title`}>
-            <div class="feature-meta">
-              <p class="entry-index mono">{indexOf(item.order)}</p>
-              <h3 id={`${item.id}-title`}>{item.title}</h3>
-              <p class="entry-role">{item.role}</p>
-              <ul class="tags" aria-label="Tools">
-                {item.stack.map((tool) => (
-                  <li>{tool}</li>
-                ))}
-              </ul>
-              {item.stat && (
-                <dl class="feature-stat">
-                  <dt class="mono">{item.stat.label}</dt>
-                  <dd>{item.stat.value}</dd>
-                </dl>
-              )}
-            </div>
-
-            <div class="feature-body">
-              <p class="entry-summary">{item.summary}</p>
-              <item.Content />
-            </div>
-          </article>
-
-          {item.lesson && (
-            <blockquote class="lesson">
-              <Icon name="lucide:quote" class="lesson-mark" aria-hidden="true" />
-              <p>{item.lesson}</p>
-            </blockquote>
-          )}
-        </>
-      ))}
-
-      <div class="entries">
-        {otherWork.map((item) => (
-          <article class="entry" aria-labelledby={`${item.id}-title`}>
-            <div class="entry-meta">
-              <p class="entry-index mono">{indexOf(item.order)}</p>
-              <h3 id={`${item.id}-title`}>{item.title}</h3>
-              <p class="entry-role">{item.role}</p>
-            </div>
-            <div class="entry-body">
-              <p class="entry-summary">{item.summary}</p>
-              <div class="points">
-                <item.Content />
+      <main class="win" aria-label="Benny's homepage as a terminal">
+        <div class="chrome" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <span id="title">benny@bennyyen.com: ~</span>
+        </div>
+        <div class="screen">
+          <div class="sh" id="sh" aria-live="polite">
+            <div id="hist">
+              <div class="ssr">
+                <h1>{name}.</h1>
+                <p>
+                  {role}, based in {location}.
+                </p>
+                <p>{lede}</p>
+                <h2>## Work</h2>
+                <ul>
+                  {work.map((entry) => (
+                    <li>
+                      <b>{entry.data.title}</b> — {entry.data.summary}
+                    </li>
+                  ))}
+                </ul>
+                <h2>## Path</h2>
+                <ul>
+                  {path.map((stage) => (
+                    <li>
+                      <b>{stage.data.stage}</b> — {stage.body}
+                    </li>
+                  ))}
+                </ul>
+                <h2>## Contact</h2>
+                <p>
+                  Say hello at <a href={`mailto:${email}`}>{email}</a>, or find me on{' '}
+                  <a href={github}>GitHub</a>.
+                </p>
               </div>
-              {item.lesson && <p class="entry-lesson">{item.lesson}</p>}
-              <ul class="tags" aria-label="Tools">
-                {item.stack.map((tool) => (
-                  <li>{tool}</li>
-                ))}
-              </ul>
             </div>
-          </article>
-        ))}
-      </div>
-    </section>
+            <form class="pf" id="pf" autocomplete="off">
+              <span class="ps" id="ps">
+                <b>benny</b> <em>~</em> ❯
+              </span>
+              <div class="inw">
+                <div class="ghost" id="ghost" aria-hidden="true"></div>
+                <input
+                  id="pin"
+                  aria-label="Shell command"
+                  spellcheck="false"
+                  autocapitalize="off"
+                />
+              </div>
+            </form>
+          </div>
 
-    <section id="path" class="section shell" aria-labelledby="path-title">
-      <header class="section-head">
-        <p class="section-label mono">Path</p>
-        <h2 id="path-title">From testing software to building it</h2>
-      </header>
-      <ol class="timeline">
-        {path.map((item) => (
-          <li>
-            <h3>{item.stage}</h3>
-            <item.Content />
-          </li>
-        ))}
-      </ol>
-    </section>
+          <div class="vim" id="vim" data-who={who} hidden>
+            <div class="tabline" id="tabline"></div>
+            <div class="wins" id="wins">
+              <section class="pnl" id="tree" aria-label="File tree">
+                <div class="wbar">
+                  <b>~/</b>
+                  <span>files</span>
+                </div>
+                <ul class="trl" id="trl"></ul>
+              </section>
+              <section class="pnl active" id="buf" aria-label="Editor">
+                <div class="wbar">
+                  <b id="bname">README.md</b>
+                  <span>[readonly]</span>
+                </div>
+                <div class="lines" id="lines" role="document"></div>
+              </section>
+              <section class="pnl" id="split" aria-label="Split window" aria-live="polite">
+                <div class="wbar">
+                  <b id="sname"></b>
+                  <button type="button" id="sclose">
+                    :q close
+                  </button>
+                </div>
+                <div class="pane" id="pane"></div>
+              </section>
+              <div class="fz" id="fz" hidden role="dialog" aria-label="Find files and headings">
+                <div class="fzh">
+                  <b>Find ›</b>
+                  <input
+                    id="fzi"
+                    aria-label="Find files and headings"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                  />
+                  <span>↑↓ move · Enter open · Esc close</span>
+                </div>
+                <div class="fzb">
+                  <ul class="fzl" id="fzl"></ul>
+                  <div class="fzp" id="fzp"></div>
+                </div>
+              </div>
+              <div class="wk" id="wk" hidden role="dialog" aria-label="Leader menu">
+                <h4>␣ leader · ␣␣ find</h4>
+                <div id="wkl"></div>
+              </div>
+            </div>
+            <div class="status" aria-hidden="true">
+              <span class="mode" id="mode">
+                NORMAL
+              </span>
+              <span class="f" id="sfile">
+                README.md
+              </span>
+              <span class="s2" id="sec"></span>
+              <span class="pos" id="pos">
+                1:1
+              </span>
+              <span class="clk" id="clk">
+                Taipei
+              </span>
+            </div>
+            <form class="cmd" id="cmdf" autocomplete="off">
+              <div class="wild" id="wild" hidden></div>
+              <span class="pre" id="pre"></span>
+              <input
+                id="cmd"
+                aria-label="Vim command line"
+                spellcheck="false"
+                autocapitalize="off"
+                hidden
+              />
+              <span class="echo" id="echo" role="status" aria-live="polite"></span>
+            </form>
+          </div>
+        </div>
+      </main>
 
-    <section id="outside" class="section shell" aria-labelledby="outside-title">
-      <header class="section-head">
-        <p class="section-label mono">Outside work</p>
-        <h2 id="outside-title">When I’m not shipping</h2>
-      </header>
-      <div class="cards">
-        <article class="card">
-          <Icon name="lucide:gamepad-2" class="card-icon" aria-hidden="true" />
-          <h3>Gaming</h3>
-          <p>FPS games, mostly Overwatch and Apex Legends.</p>
-        </article>
-        <article class="card">
-          <Icon name="lucide:users" class="card-icon" aria-hidden="true" />
-          <h3>Community</h3>
-          <p>
-            Volunteering at <a href="https://v-conf.vue.tw/team">v-conf Taiwan 2026</a>, the Vue
-            conference in Taiwan.
-          </p>
-        </article>
-        <article class="card">
-          <Icon name="lucide:pen-line" class="card-icon" aria-hidden="true" />
-          <h3>Writing</h3>
-          <p>Notes on life and tech, starting here soon.</p>
-        </article>
-      </div>
-    </section>
+      <div class="chips" id="chips" aria-label="Quick commands"></div>
+      <footer>
+        <span>&copy; {year} Benny Yen</span>
+        <span>Type in the terminal, or click any command.</span>
+      </footer>
+    </div>
 
-    <section id="contact" class="section shell contact" aria-labelledby="contact-title">
-      <p class="section-label mono">Contact</p>
-      <h2 id="contact-title">Say hello</h2>
-      <p class="contact-lede">Email is the best way to reach me.</p>
-      <a class="contact-email" href={`mailto:${email}`}>
-        <Icon name="lucide:mail" aria-hidden="true" />
-        {email}
-      </a>
-    </section>
-  </main>
-</BaseLayout>
+    <script id="terminal-data" type="application/json" is:inline set:html={json} />
+    <script>
+      import '../scripts/terminal';
+    </script>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 
 Astro with Vue 3, strict TypeScript, and the Vite+ toolchain. Pages are generated as static HTML by default.
 
-This repository currently contains project infrastructure and a placeholder homepage. Website content and design will be added later.
+The homepage (`/`) is a terminal. Visitors type or click shell commands (`whoami`, `ls`, `cat`, `git log`, `help`), and `vim .` opens a read-only, keyboard-driven vim view of the content; `:q` returns to the shell. Each file has a shareable link, such as `/#oauth-sdks`. The 404 page uses the same terminal style.
 
 ## Development
 
@@ -19,7 +19,7 @@ pnpm build
 pnpm preview
 ```
 
-`pnpm check` runs Vite+ formatting, linting, and TypeScript checks, followed by `astro check` and `vue-tsc --noEmit` for framework-specific checking. These framework checks remain necessary for Astro and Vue files.
+`pnpm check` first runs `astro sync` to generate the content collection types (the type-aware lint in `src/lib/terminal.ts` needs them on a fresh checkout), then runs Vite+ formatting, linting, and TypeScript checks, followed by `astro check` and `vue-tsc --noEmit` for framework-specific checking. These framework checks remain necessary for Astro and Vue files.
 
 If you have the [global Vite+ CLI](https://viteplus.dev/guide/) installed, the equivalent workflow is:
 
@@ -37,12 +37,14 @@ Pages live in `src/pages/`. Use `.astro` components for layouts and static conte
 
 Work and career entries are Markdown files, one per entry:
 
-- `src/content/work/*.md`: the Work section. Frontmatter holds `order`, `title`, `role`, `stack`, `summary`, and optional `featured`, `stat`, and `lesson`; the body holds the details (a bullet list for regular entries, prose and a numbered list of steps for the featured one).
-- `src/content/path/*.md`: the Path timeline, with `order` and `stage` in frontmatter and the paragraph as the body.
+- `src/content/work/*.md`: one `work/<entry id>.md` file each in the terminal, listed under Work in its `README.md`. Frontmatter holds `order`, `title`, `role`, `stack`, `summary`, and optional `featured`, `stat`, and `lesson`; the body holds the details (a bullet list for regular entries, prose and a numbered list of steps for the featured one).
+- `src/content/path/*.md`: the Path section of the terminal's `about.md` and the `git log` output, with `order` and `stage` in frontmatter and the paragraph as the body.
 
 The schema lives in `src/content.config.ts`, so a missing or misspelled field fails `pnpm check` and `pnpm build`.
 
-The starter intentionally contains only a placeholder homepage. Add your content and design next. The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
+Profile details (email, GitHub, the introduction, outside-work items, the talk link) live in `src/data/profile.ts`. `src/lib/terminal.ts` turns the collections and that file into the terminal's files at build time (`README.md`, `about.md`, `contact.md`, and `work/<entry id>.md`), and `src/scripts/terminal.ts` runs the shell and vim in the browser. Without JavaScript, the homepage shows a static summary of the work, the path, and contact details. The site uses JetBrains Mono and Space Grotesk, self-hosted through Fontsource.
+
+The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
 
 ## Toolchain configuration
 
