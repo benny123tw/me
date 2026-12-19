@@ -434,6 +434,7 @@ form.pf input {
     inset: 0;
     border: 0;
     z-index: 4;
+    background: var(--bg);
   }
 }
 .trl {

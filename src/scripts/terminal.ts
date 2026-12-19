@@ -401,7 +401,10 @@ pin.addEventListener('keydown', (e) => {
     e.preventDefault();
     shI = Math.min(shHist.length, shI + 1);
     pin.value = shHist[shI] ?? '';
-  } else if (e.key === 'Tab') {
+  } else if (e.key === 'Escape') {
+    // Let keyboard users leave the prompt; Tab then moves on through the page.
+    pin.blur();
+  } else if (e.key === 'Tab' && !e.shiftKey && pin.value) {
     e.preventDefault();
     const v = pin.value;
     const m = complete(v);
@@ -607,6 +610,10 @@ document.addEventListener('click', (e) => {
 
 function openFile(f: string, line?: number) {
   if (L.length) pos[file] = cur;
+  // Search hits are line numbers in the old buffer.
+  term = '';
+  hits = [];
+  clearHl();
   file = f;
   L = [
     ...FILES[f],
@@ -1277,6 +1284,8 @@ addEventListener('keydown', (e) => {
     pin.focus({ preventScroll: true });
   if (!vimOn || target === cmd || target === fzi || e.altKey || e.metaKey) return;
   const k = e.key;
+  // Enter and Space belong to a focused link or button, not to vim.
+  if ((k === 'Enter' || k === ' ') && target.closest('a[href],button')) return;
   if (wkOn) {
     e.preventDefault();
     if (k === 'Escape') {
@@ -1414,6 +1423,8 @@ linesEl.addEventListener('click', (e) => {
 });
 treeEl.addEventListener('mousedown', () => focusWin('tree'));
 splitEl.addEventListener('click', (e) => {
+  // The close button has already closed the split and focused the buffer.
+  if ((e.target as Element).closest('#sclose')) return;
   focusWin('split');
   if ((e.target as Element).closest('[data-copy]')) vimRun('cp email');
 });
@@ -1508,7 +1519,7 @@ addEventListener('hashchange', () => {
 
 function playIntro(i: number) {
   if (skip || reduce) {
-    for (const c of intro) shell(c);
+    for (const c of intro.slice(i)) shell(c);
     finishIntro();
     return;
   }
@@ -1535,8 +1546,15 @@ function playIntro(i: number) {
       return;
     }
     setTimeout(() => {
-      pin.value = '';
       busy = false;
+      if (skip) {
+        // The visitor took over during the pause: keep what they typed.
+        renderGhost();
+        for (const rest of intro.slice(i)) shell(rest);
+        finishIntro();
+        return;
+      }
+      pin.value = '';
       renderGhost();
       shell(c);
       setTimeout(() => playIntro(i + 1), 350);
