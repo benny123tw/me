@@ -536,6 +536,12 @@ const pos: Record<string, number> = {};
 let tcur = 0;
 let splitName = '';
 const narrow = () => innerWidth < 900;
+// When vim last scrolled the buffer or the split, or resized them so they may scroll;
+// see "keys taken by an extension".
+let lastOwnScroll = 0;
+function ownScroll() {
+  lastOwnScroll = performance.now();
+}
 
 function echo(t: string, kind: '' | 'ok' | 'err' = '') {
   echoEl.textContent = t;
@@ -591,6 +597,7 @@ trl.addEventListener('click', (e) => {
   if (narrow()) toggleTree(false);
 });
 function toggleTree(show?: boolean) {
+  ownScroll();
   wins.classList.toggle(
     'no-tree',
     show === undefined ? !wins.classList.contains('no-tree') : !show,
@@ -659,6 +666,7 @@ function beacon() {
   restartAnimation(r, 'beacon');
 }
 function move(target: number, smooth = false, flash = false) {
+  ownScroll();
   const i = Math.max(0, Math.min(real - 1, target));
   const jump = Math.abs(i - cur) > 1;
   const prev = rows[cur];
@@ -691,6 +699,7 @@ function openSplit(name: string, html: string) {
   splitName = name;
   byId('sname').textContent = name;
   wins.classList.add('has-split');
+  ownScroll();
   splitEl.scrollTop = 0;
   focusWin('split');
   tabs();
@@ -698,6 +707,7 @@ function openSplit(name: string, html: string) {
 function closeSplit(): boolean {
   if (!wins.classList.contains('has-split')) return false;
   wins.classList.remove('has-split');
+  ownScroll();
   splitName = '';
   focusWin('buf');
   tabs();
@@ -1428,6 +1438,32 @@ splitEl.addEventListener('click', (e) => {
   focusWin('split');
   if ((e.target as Element).closest('[data-copy]')) vimRun('cp email');
 });
+
+/* keys taken by an extension */
+// Vimium and similar extensions take j/k before the page sees them and scroll the buffer
+// themselves, so the cursor never moves. The page can't see their keys, only scrolls it
+// didn't cause: no input reached the page and vim didn't scroll. A burst of scroll events
+// (a smooth scroll, momentum after a flick) belongs to whatever started it. The windows
+// are generous because a busy or throttled page can fire its first scroll event late.
+let lastInput = 0;
+let burstAt = 0;
+let oddBursts = 0;
+let hinted = false;
+for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart', 'resize'])
+  addEventListener(ev, () => (lastInput = performance.now()), { capture: true, passive: true });
+function onScroll() {
+  const now = performance.now();
+  const fresh = now - burstAt > 400;
+  burstAt = now;
+  if (!fresh || hinted || !vimOn) return;
+  if (now - lastInput < 1500 || now - lastOwnScroll < 1500) return;
+  // Two, so one stray scroll (fonts loading and reflowing the buffer) doesn't count.
+  if (++oddBursts < 2) return;
+  hinted = true;
+  echo('j/k scrolling instead of moving? Exclude this site in Vimium or a similar extension.');
+}
+bufEl.addEventListener('scroll', onScroll, { passive: true });
+splitEl.addEventListener('scroll', onScroll, { passive: true });
 
 /* touch chips */
 const chipsEl = byId('chips');
