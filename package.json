@@ -24,13 +24,13 @@
     "vue": "^3.5.44"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@astrojs/compiler-rs": "^0.5.2",
-    "@types/node": "^26.6.5",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/compiler-rs": "^0.6.0",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vite-plus": "catalog:",
-    "void": "1.1.12",
-    "vue-tsc": "^3.3.13"
+    "void": "1.17.1",
+    "vue-tsc": "^3.4.2"
   },
   "engines": {
     "node": ">=24.21.0 <25",
