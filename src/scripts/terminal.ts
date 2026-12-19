@@ -72,7 +72,6 @@ async function copyMail(): Promise<boolean> {
 const sh = byId('sh');
 const hist = byId('hist');
 const pin = byId<HTMLInputElement>('pin');
-const pf = byId<HTMLFormElement>('pf');
 const ghost = byId('ghost');
 const ps = byId('ps');
 const title = byId('title');
@@ -383,17 +382,19 @@ function shell(raw: string) {
   print(c, `<span class="err">zsh: command not found: ${esc(h)}</span>  ${runBtn('help')}`);
 }
 
-pf.addEventListener('submit', (e) => {
-  e.preventDefault();
+function submitPrompt() {
   const v = pin.value;
   pin.value = '';
   renderGhost();
   shell(v);
-});
+}
 for (const ev of ['input', 'keyup', 'click']) pin.addEventListener(ev, renderGhost);
 
 pin.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowUp' && shHist.length) {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    submitPrompt();
+  } else if (e.key === 'ArrowUp' && shHist.length) {
     e.preventDefault();
     shI = Math.max(0, shI - 1);
     pin.value = shHist[shI];
@@ -925,16 +926,15 @@ wild.addEventListener('mousedown', (e) => {
   if (t === 'e') suggest();
   else finish();
 });
-byId('cmdf').addEventListener('submit', (e) => {
-  e.preventDefault();
-  finish();
-});
 cmd.addEventListener('input', () => {
   suggest();
   if (cm === '/') search(cmd.value, false);
 });
 cmd.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    finish();
+  } else if (e.key === 'Escape') {
     e.preventDefault();
     if (cm === '/') move(saved);
     closeLine();
@@ -1160,7 +1160,7 @@ fzi.addEventListener('keydown', (e) => {
     e.preventDefault();
     fzSel = Math.max(0, fzSel - 1);
     fzRender();
-  } else if (e.key === 'Enter') {
+  } else if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
     fzGo();
   } else if (e.key === 'Escape') {

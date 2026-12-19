@@ -274,13 +274,13 @@ input {
   color: var(--cy);
   font-weight: 700;
 }
-form.pf {
+.pf {
   display: flex;
   align-items: center;
   gap: 1ch;
   margin: 0;
 }
-form.pf input {
+.pf input {
   flex: 1;
   background: none;
   border: 0;
@@ -982,7 +982,7 @@ form.pf input {
 .c-sg {
   color: var(--faint);
 }
-form.pf input {
+.pf input {
   color: transparent;
   -webkit-text-fill-color: transparent;
   position: relative;

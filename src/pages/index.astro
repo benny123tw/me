@@ -85,7 +85,8 @@ const year = new Date().getFullYear();
                 </p>
               </div>
             </div>
-            <form class="pf" id="pf" autocomplete="off">
+            {/* Not forms: a focused text field in a form looks like a login to password managers. */}
+            <div class="pf" id="pf">
               <span class="ps" id="ps">
                 <b>benny</b> <em>~</em> ❯
               </span>
@@ -96,9 +97,16 @@ const year = new Date().getFullYear();
                   aria-label="Shell command"
                   spellcheck="false"
                   autocapitalize="off"
+                  autocomplete="off"
+                  autocorrect="off"
+                  enterkeyhint="go"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  data-bwignore
+                  data-form-type="other"
                 />
               </div>
-            </form>
+            </div>
           </div>
 
           <div class="vim" id="vim" data-who={who} hidden>
@@ -134,8 +142,14 @@ const year = new Date().getFullYear();
                     id="fzi"
                     aria-label="Find files and headings"
                     spellcheck="false"
-                    autocomplete="off"
                     autocapitalize="off"
+                    autocomplete="off"
+                    autocorrect="off"
+                    enterkeyhint="go"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    data-bwignore
+                    data-form-type="other"
                   />
                   <span>↑↓ move · Enter open · Esc close</span>
                 </div>
@@ -164,7 +178,7 @@ const year = new Date().getFullYear();
                 Taipei
               </span>
             </div>
-            <form class="cmd" id="cmdf" autocomplete="off">
+            <div class="cmd" id="cmdf">
               <div class="wild" id="wild" hidden></div>
               <span class="pre" id="pre"></span>
               <input
@@ -172,10 +186,17 @@ const year = new Date().getFullYear();
                 aria-label="Vim command line"
                 spellcheck="false"
                 autocapitalize="off"
+                autocomplete="off"
+                autocorrect="off"
+                enterkeyhint="go"
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore
+                data-form-type="other"
                 hidden
               />
               <span class="echo" id="echo" role="status" aria-live="polite"></span>
-            </form>
+            </div>
           </div>
         </div>
       </main>
