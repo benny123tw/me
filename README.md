@@ -22,7 +22,7 @@ pnpm build
 pnpm preview
 ```
 
-`pnpm check` runs Vite+ formatting, linting, and TypeScript checks, followed by `astro check` and `vue-tsc --noEmit` for framework-specific checking. These framework checks remain necessary for Astro and Vue files.
+`pnpm check` first runs `astro sync` to generate the content collection types (the type-aware lint in `src/lib/terminal.ts` needs them on a fresh checkout), then runs Vite+ formatting, linting, and TypeScript checks, followed by `astro check` and `vue-tsc --noEmit` for framework-specific checking. These framework checks remain necessary for Astro and Vue files.
 
 If you have the [global Vite+ CLI](https://viteplus.dev/guide/) installed, the equivalent workflow is:
 

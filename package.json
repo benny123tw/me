@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "check": "vp check && astro check && vue-tsc --noEmit",
+    "check": "astro sync && vp check && astro check && vue-tsc --noEmit",
     "lint": "vp lint .",
     "lint:fix": "vp lint --fix .",
     "format": "vp fmt --write .",
