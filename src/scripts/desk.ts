@@ -1,8 +1,9 @@
 /*
  * The desk behind the terminal: the dot grid swells like a sea, and a soft light
  * follows the pointer (or drifts on its own when the pointer is still). Moving the
- * pointer over the desk leaves a faint wake, and any click drops a ripple. Without JavaScript, or with reduced motion, the static CSS
- * dot grid stays as it is.
+ * pointer over the desk leaves a faint wake, and any click drops a ripple. Without
+ * JavaScript, or with reduced motion (also when it is switched on later), the
+ * static CSS dot grid stays as it is.
  *
  * The hidden `rain` command in the terminal starts a shower through the
  * `desk:rain` window event.
@@ -60,7 +61,6 @@ function swell(x: number, y: number, t: number) {
 }
 
 export function startDesk() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -70,7 +70,8 @@ export function startDesk() {
   canvas.setAttribute('aria-hidden', 'true');
   glow.setAttribute('aria-hidden', 'true');
   document.body.prepend(canvas, glow);
-  document.documentElement.classList.add('live-desk');
+  // Reduced motion can be switched on or off while the page is open.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const win = document.querySelector<HTMLElement>('.win');
   const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -82,6 +83,7 @@ export function startDesk() {
   const light = { x: 0, y: 0, tx: 0, ty: 0, moved: -Infinity };
   const ripples: Ripple[] = [];
   function drop(r: Partial<Ripple> & { x: number; y: number }, delay = 0) {
+    if (calm.matches) return;
     const ripple = {
       amp: 1.4,
       speed: 260,
@@ -252,14 +254,22 @@ export function startDesk() {
     frame = requestAnimationFrame(draw);
   }
 
-  function start() {
+  // Runs only while the tab is visible and motion is allowed. Otherwise the canvas
+  // and glow are hidden and the static CSS dot grid shows again.
+  function update() {
     cancelAnimationFrame(frame);
+    const live = !calm.matches;
+    document.documentElement.classList.toggle('live-desk', live);
+    canvas.hidden = glow.hidden = !live;
+    if (!live) {
+      ripples.length = 0;
+      return;
+    }
+    if (document.hidden) return;
     last = performance.now();
     frame = requestAnimationFrame(draw);
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelAnimationFrame(frame);
-    else start();
-  });
-  start();
+  calm.addEventListener('change', update);
+  document.addEventListener('visibilitychange', update);
+  update();
 }

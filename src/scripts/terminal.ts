@@ -376,7 +376,7 @@ function shell(raw: string) {
     case 'rain':
       print(
         c,
-        reduce
+        matchMedia('(prefers-reduced-motion: reduce)').matches
           ? '<span class="dim">rain: reduced motion is on, so the desk stays calm.</span>'
           : '<span class="dim">Rain on the desk. Look outside the window.</span>',
       );
