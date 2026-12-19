@@ -1442,16 +1442,19 @@ splitEl.addEventListener('click', (e) => {
 /* keys taken by an extension */
 // Vimium and similar extensions take j/k before the page sees them and scroll the buffer
 // themselves, so the cursor never moves. The page can't see their keys, only scrolls it
-// didn't cause: no input reached the page and vim didn't scroll. A burst of scroll events
-// (a smooth scroll, momentum after a flick) belongs to whatever started it. The windows
-// are generous because a busy or throttled page can fire its first scroll event late.
+// didn't cause: no input reached the page and vim didn't scroll in the last 1.5 s. Each
+// such scroll adds its distance, and the hint shows once that passes about three of
+// Vimium's 60px steps. Counting distance, not separate scrolls, still works when the keys
+// are pressed without a pause. The window is generous because a busy or throttled page can
+// fire its scroll events late.
 let lastInput = 0;
-// A finger or mouse button held down can scroll the page long after it went down
-// (dragging the scrollbar, a slow swipe), so nothing counts until it is let go.
+// A mouse button held down can scroll the page long after it went down (dragging the
+// scrollbar), so nothing counts until it is let go.
 let mouseHeld = false;
-let fingers = 0;
-let burstAt = 0;
-let oddBursts = 0;
+// Touch scrolling coasts on after the finger lifts, and Vimium doesn't run on phones or
+// tablets, so a touch turns the check off.
+let touched = false;
+let oddPx = 0;
 let hinted = false;
 const opts = { capture: true, passive: true };
 for (const ev of ['keydown', 'wheel', 'resize', 'pointerdown', 'pointerup', 'pointercancel'])
@@ -1459,30 +1462,31 @@ for (const ev of ['keydown', 'wheel', 'resize', 'pointerdown', 'pointerup', 'poi
 addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && (mouseHeld = true), opts);
 // No pointerup when the button is let go outside the window: the next move tells.
 addEventListener('pointermove', (e) => e.buttons || (mouseHeld = false), opts);
-addEventListener('pointerup', (e) => e.pointerType === 'mouse' && (mouseHeld = false), opts);
-for (const ev of ['touchstart', 'touchend', 'touchcancel'])
-  addEventListener(
-    ev,
-    (e) => {
-      fingers = (e as TouchEvent).touches.length;
-      lastInput = performance.now();
+addEventListener('pointerup', () => (mouseHeld = false), opts);
+addEventListener('touchstart', () => (touched = true), opts);
+// Fonts arriving late reflow the buffer, which can move its scroll position.
+document.fonts.addEventListener('loadingdone', ownScroll);
+function watchScroll(el: HTMLElement) {
+  let top = el.scrollTop;
+  el.addEventListener(
+    'scroll',
+    () => {
+      const moved = Math.abs(el.scrollTop - top);
+      top = el.scrollTop;
+      const now = performance.now();
+      if (hinted || touched || mouseHeld || !vimOn) return;
+      if (now - lastInput < 1500 || now - lastOwnScroll < 1500) return;
+      oddPx += moved;
+      if (oddPx < 180) return;
+      hinted = true;
+      // The echo line doesn't wrap, so the fix comes first.
+      echo('Using Vimium? Exclude this site so j/k move the cursor.');
     },
-    opts,
+    { passive: true },
   );
-function onScroll() {
-  const now = performance.now();
-  const fresh = now - burstAt > 400;
-  burstAt = now;
-  if (!fresh || hinted || !vimOn || mouseHeld || fingers) return;
-  if (now - lastInput < 1500 || now - lastOwnScroll < 1500) return;
-  // Two, so one stray scroll (fonts loading and reflowing the buffer) doesn't count.
-  if (++oddBursts < 2) return;
-  hinted = true;
-  // The echo line doesn't wrap, so the fix comes first.
-  echo('Using Vimium? Exclude this site so j/k move the cursor.');
 }
-bufEl.addEventListener('scroll', onScroll, { passive: true });
-splitEl.addEventListener('scroll', onScroll, { passive: true });
+watchScroll(bufEl);
+watchScroll(splitEl);
 
 /* touch chips */
 const chipsEl = byId('chips');
