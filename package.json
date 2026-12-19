@@ -17,11 +17,11 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/vue": "^7.1.1",
+    "@astrojs/vue": "^7.1.7",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "astro": "^7.4.1",
-    "vue": "^3.5.44"
+    "astro": "^7.5.2",
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
