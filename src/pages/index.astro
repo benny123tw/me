@@ -1,0 +1,190 @@
+---
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-400-italic.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import { getCollection } from 'astro:content';
+import SiteHead from '../components/SiteHead.astro';
+import { email, github, lede, location, name, role } from '../data/profile';
+import { terminalData } from '../lib/terminal';
+import '../styles/terminal.css';
+
+const data = await terminalData();
+// Escape "<" so the JSON can never close its <script> element early.
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const who = `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title="Benny Yen · Software Engineer"
+      description="Benny Yen is a software engineer in Taiwan who builds and maintains developer tools, AI infrastructure, and the systems teams rely on."
+      themeLight="#e4dcff"
+      themeDark="#0e0b18"
+    />
+  </head>
+  <body>
+    <a class="skip" href="/about">
+      Skip the terminal and read the regular page
+    </a>
+    <div class="desk">
+      <header class="top">
+        <div>
+          <b>{name}</b>{' '}
+          <span>
+            {role}, based in {location}
+          </span>
+        </div>
+        <nav aria-label="Links">
+          <a href="/about">Regular page</a>
+          <a href={github}>GitHub ↗</a>
+          <a href={`mailto:${email}`} data-run="mail">
+            Email
+          </a>
+        </nav>
+      </header>
+
+      <main class="win" aria-label="Benny's homepage as a terminal">
+        <div class="chrome" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <span id="title">benny@bennyyen.com: ~</span>
+        </div>
+        <div class="screen">
+          <div class="sh" id="sh" aria-live="polite">
+            <div id="hist">
+              <div class="ssr">
+                <h1>{name}.</h1>
+                <p>
+                  {role}, based in {location}.
+                </p>
+                <p>{lede}</p>
+                <h2>## Work</h2>
+                <ul>
+                  {work.map((entry) => (
+                    <li>
+                      <b>{entry.data.title}</b> — {entry.data.summary}
+                    </li>
+                  ))}
+                </ul>
+                <h2>## More</h2>
+                <p>
+                  Everything is on the <a href="/about">regular page</a>. Say hello at{' '}
+                  <a href={`mailto:${email}`}>{email}</a>.
+                </p>
+              </div>
+            </div>
+            <form class="pf" id="pf" autocomplete="off">
+              <span class="ps" id="ps">
+                <b>benny</b> <em>~</em> ❯
+              </span>
+              <div class="inw">
+                <div class="ghost" id="ghost" aria-hidden="true"></div>
+                <input
+                  id="pin"
+                  aria-label="Shell command"
+                  spellcheck="false"
+                  autocapitalize="off"
+                />
+              </div>
+            </form>
+          </div>
+
+          <div class="vim" id="vim" data-who={who} hidden>
+            <div class="tabline" id="tabline"></div>
+            <div class="wins" id="wins">
+              <section class="pnl" id="tree" aria-label="File tree">
+                <div class="wbar">
+                  <b>~/</b>
+                  <span>files</span>
+                </div>
+                <ul class="trl" id="trl"></ul>
+              </section>
+              <section class="pnl active" id="buf" aria-label="Editor">
+                <div class="wbar">
+                  <b id="bname">README.md</b>
+                  <span>[readonly]</span>
+                </div>
+                <div class="lines" id="lines" role="document"></div>
+              </section>
+              <section class="pnl" id="split" aria-label="Split window" aria-live="polite">
+                <div class="wbar">
+                  <b id="sname"></b>
+                  <button type="button" id="sclose">
+                    :q close
+                  </button>
+                </div>
+                <div class="pane" id="pane"></div>
+              </section>
+              <div class="fz" id="fz" hidden role="dialog" aria-label="Find files and headings">
+                <div class="fzh">
+                  <b>Find ›</b>
+                  <input
+                    id="fzi"
+                    aria-label="Find files and headings"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                  />
+                  <span>↑↓ move · Enter open · Esc close</span>
+                </div>
+                <div class="fzb">
+                  <ul class="fzl" id="fzl"></ul>
+                  <div class="fzp" id="fzp"></div>
+                </div>
+              </div>
+              <div class="wk" id="wk" hidden role="dialog" aria-label="Leader menu">
+                <h4>␣ leader · ␣␣ find</h4>
+                <div id="wkl"></div>
+              </div>
+            </div>
+            <div class="status" aria-hidden="true">
+              <span class="mode" id="mode">
+                NORMAL
+              </span>
+              <span class="f" id="sfile">
+                README.md
+              </span>
+              <span class="s2" id="sec"></span>
+              <span class="pos" id="pos">
+                1:1
+              </span>
+              <span class="clk" id="clk">
+                Taipei
+              </span>
+            </div>
+            <form class="cmd" id="cmdf" autocomplete="off">
+              <div class="wild" id="wild" hidden></div>
+              <span class="pre" id="pre"></span>
+              <input
+                id="cmd"
+                aria-label="Vim command line"
+                spellcheck="false"
+                autocapitalize="off"
+                hidden
+              />
+              <span class="echo" id="echo" role="status" aria-live="polite"></span>
+            </form>
+          </div>
+        </div>
+      </main>
+
+      <div class="chips" id="chips" aria-label="Quick commands"></div>
+      <footer>
+        <span>&copy; {year} Benny Yen</span>
+        <span>Type in the terminal, or click any command.</span>
+      </footer>
+    </div>
+
+    <script id="terminal-data" type="application/json" is:inline set:html={json} />
+    <script>
+      import '../scripts/terminal';
+    </script>
+  </body>
+</html>
