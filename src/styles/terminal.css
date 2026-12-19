@@ -448,7 +448,7 @@ form.pf input {
   box-sizing: border-box;
   width: 100%;
   padding: 3px 12px;
-  padding-left: calc(12px + var(--d)*2ch);
+  padding-left: calc(12px + var(--d) * 2ch);
   cursor: pointer;
   white-space: nowrap;
   color: var(--tx);

@@ -647,12 +647,16 @@ function numbers() {
     if (nr) nr.textContent = L[i].tilde ? '' : String(i === cur ? i + 1 : Math.abs(i - cur));
   });
 }
+function restartAnimation(node: HTMLElement, className: string) {
+  node.classList.remove(className);
+  // Flush layout so the browser sees the class removal before restarting the animation.
+  node.getBoundingClientRect();
+  node.classList.add(className);
+}
 function beacon() {
   const r = rows[cur];
   if (!r || reduce) return;
-  r.classList.remove('beacon');
-  void r.offsetWidth;
-  r.classList.add('beacon');
+  restartAnimation(r, 'beacon');
 }
 function move(target: number, smooth = false, flash = false) {
   const i = Math.max(0, Math.min(real - 1, target));
@@ -705,17 +709,12 @@ byId('sclose').addEventListener('click', () => {
 });
 
 /* enter / exit */
-function swapIn(node: HTMLElement) {
-  node.classList.remove('alt');
-  void node.offsetWidth;
-  node.classList.add('alt');
-}
 function enterVim(f: string, showTree: boolean) {
   vimOn = true;
   sh.hidden = true;
   vimEl.hidden = false;
   promptIn.blur();
-  swapIn(vimEl);
+  restartAnimation(vimEl, 'alt');
   wins.classList.toggle('no-tree', !(showTree && !narrow()));
   openFile(f);
   echo(
@@ -732,7 +731,7 @@ function exitVim() {
   closeWk();
   vimEl.hidden = true;
   sh.hidden = false;
-  swapIn(sh);
+  restartAnimation(sh, 'alt');
   setHash('');
   title.textContent = 'benny@bennyyen.com: ~';
   chips();
