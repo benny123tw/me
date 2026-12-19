@@ -2,7 +2,10 @@
 
 Astro with Vue 3, strict TypeScript, and the Vite+ toolchain. Pages are generated as static HTML by default.
 
-This repository currently contains project infrastructure and a placeholder homepage. Website content and design will be added later.
+The site has two pages built from the same content:
+
+- `/`: the homepage, a terminal. Visitors type or click shell commands (`whoami`, `ls`, `cat`, `git log`, `help`), and `vim .` opens a read-only, keyboard-driven vim view of the content; `:q` returns to the shell. Each file has a shareable link, such as `/#oauth-sdks`.
+- `/about`: the same content as a regular page, for readers who prefer one. The terminal links to it, and `startx` opens it.
 
 ## Development
 
@@ -42,7 +45,9 @@ Work and career entries are Markdown files, one per entry:
 
 The schema lives in `src/content.config.ts`, so a missing or misspelled field fails `pnpm check` and `pnpm build`.
 
-The starter intentionally contains only a placeholder homepage. Add your content and design next. The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
+Details shared by both pages (email, GitHub, the introduction, outside-work items, the talk link) live in `src/data/profile.ts`. `src/lib/terminal.ts` turns the collections and that file into the terminal's files at build time (`README.md`, `about.md`, `contact.md`, and `work/<entry id>.md`), and `src/scripts/terminal.ts` runs the shell and vim in the browser. Without JavaScript, the homepage shows a static summary that links to `/about`. The terminal uses JetBrains Mono and Space Grotesk, self-hosted through Fontsource; `/about` keeps IBM Plex.
+
+The production `site` URL in `astro.config.ts` currently points to the configured `workers.dev` address; update it when a custom domain is chosen.
 
 ## Toolchain configuration
 
