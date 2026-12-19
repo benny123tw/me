@@ -89,17 +89,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Verify homepage, assets, and missing pages over HTTPS
+      - name: Verify production domains and workers.dev fallback over HTTPS
         if: steps.current.outputs.deploy == 'true'
-        # A new custom domain can take a few minutes to get its DNS record and certificate.
         run: |
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if vp run check:deployment https://bennyyen.com; then exit 0; fi
-            echo "Attempt $attempt failed; retrying in 30 seconds."
-            sleep 30
-          done
-          exit 1
-
-      - name: Verify the workers.dev fallback
-        if: steps.current.outputs.deploy == 'true'
-        run: vp run check:deployment https://benny-personal-website.benny123tw.workers.dev
+          vp run check:deployment https://bennyyen.com
+          vp run check:deployment https://www.bennyyen.com
+          vp run check:deployment https://benny-personal-website.benny123tw.workers.dev
