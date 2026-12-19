@@ -5,6 +5,7 @@ import {
   canDeploy,
   cleanupAllowed,
   isDocsOnly,
+  previewNumbers,
   previewTarget,
 } from './preview-policy.mjs';
 
@@ -43,6 +44,23 @@ await test('preview targets accept only canonical positive numbers and cannot ta
   assert.doesNotThrow(() => assertPreviewName('benny-personal-website-pr-12', 12));
   for (const name of ['benny-personal-website', 'other-pr-12', 'benny-personal-website-pr-13'])
     assert.throws(() => assertPreviewName(name, 12));
+});
+
+await test('the sweep finds only canonical preview Worker names', () => {
+  assert.deepEqual(
+    previewNumbers([
+      'benny-personal-website',
+      'benny-personal-website-pr-12',
+      'benny-personal-website-pr-3',
+      'benny-personal-website-pr-012',
+      'benny-personal-website-pr-0',
+      'benny-personal-website-pr-12x',
+      'benny-personal-website-pr-99999999999999999999',
+      'other-site-pr-4',
+      'xbenny-personal-website-pr-5',
+    ]),
+    [3, 12],
+  );
 });
 
 await test('docs-only classification accounts for renames, mixed changes, and truncated file lists', () => {

@@ -18,6 +18,7 @@ import {
   isDocsOnly,
   isSameRepoPr,
   prNumber,
+  previewNumbers,
   previewTarget,
   workersSubdomain,
 } from './preview-policy.mjs';
@@ -71,16 +72,7 @@ async function comment(pr, message) {
 async function removePreview(pr, reason) {
   const target = previewTarget(pr.number);
   assertPreviewName(target.name, pr.number);
-  assert.ok(process.env.CLOUDFLARE_API_TOKEN, 'Cloudflare token is missing.');
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${target.name}`,
-    {
-      method: 'DELETE',
-      headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
-      signal: AbortSignal.timeout(30_000),
-    },
-  );
-  const body = await response.json();
+  const { response, body } = await cloudflare(`/workers/scripts/${target.name}`, 'DELETE');
   if (
     !(response.ok && body.success) &&
     !(response.status === 404 && body.errors?.some((error) => error.code === 10007))
@@ -95,12 +87,42 @@ async function removePreview(pr, reason) {
   );
 }
 
+async function cloudflare(path, method = 'GET') {
+  assert.ok(process.env.CLOUDFLARE_API_TOKEN, 'Cloudflare token is missing.');
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}${path}`,
+    {
+      method,
+      headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
+      signal: AbortSignal.timeout(30_000),
+    },
+  );
+  return { response, body: await response.json() };
+}
+
+const sweepOutput = () =>
+  appendFileSync(process.env.GITHUB_OUTPUT, 'number=\nmode=sweep\nrun_id=\n');
+
 async function plan() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   let number;
   let run;
+  if (process.env.GITHUB_EVENT_NAME === 'schedule' || event.inputs?.action === 'sweep') {
+    sweepOutput();
+    return;
+  }
   if (process.env.GITHUB_EVENT_NAME === 'workflow_run') {
     run = await github(`/actions/runs/${prNumber(event.workflow_run.id)}`);
+    // A successful build of main follows every merge: sweep previews of closed PRs.
+    if (run.event === 'push') {
+      if (
+        run.head_branch === 'main' &&
+        run.conclusion === 'success' &&
+        run.head_repository?.full_name === repository
+      )
+        sweepOutput();
+      return;
+    }
     if (
       run.event !== 'pull_request' ||
       run.conclusion !== 'success' ||
@@ -120,8 +142,6 @@ async function plan() {
       return;
     }
     number = candidates[0].number;
-  } else if (process.env.GITHUB_EVENT_NAME === 'pull_request_target') {
-    number = event.pull_request.number;
   } else if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
     number = event.inputs.pr;
   } else throw new Error('Unsupported preview event.');
@@ -129,10 +149,7 @@ async function plan() {
   const pr = await github(`/pulls/${number}`);
   if (!isSameRepoPr(pr, repository)) return;
   let mode = 'deploy';
-  if (
-    process.env.GITHUB_EVENT_NAME === 'pull_request_target' ||
-    event.inputs?.action === 'cleanup'
-  ) {
+  if (event.inputs?.action === 'cleanup') {
     if (!cleanupAllowed(pr, repository)) {
       console.log('PR is open; ignoring stale or premature cleanup.');
       return;
@@ -276,9 +293,34 @@ async function manage() {
   );
 }
 
+/* Remove the preview Worker of every closed same-repository PR. This replaces cleanup on
+   the close event, which GitHub restricts for public repositories, and also catches any
+   cleanup that failed. Only existing preview Workers are touched. */
+async function sweep() {
+  const { response, body } = await cloudflare('/workers/scripts');
+  if (!(response.ok && body.success))
+    throw new Error(
+      `Listing Workers failed: HTTP ${response.status}; Cloudflare codes ${body.errors?.map((error) => error.code).join(',') ?? 'unknown'}.`,
+    );
+  const numbers = previewNumbers(body.result.map((script) => script.id));
+  console.log(`Preview Workers: ${numbers.length ? numbers.join(', ') : 'none'}.`);
+  let failed = 0;
+  for (const number of numbers) {
+    try {
+      const pr = await github(`/pulls/${number}`);
+      if (cleanupAllowed(pr, repository)) await removePreview(pr, 'PR closed or merged');
+      else console.log(`PR ${number} is open; keeping its preview.`);
+    } catch (error) {
+      failed++;
+      console.error(`PR ${number}: ${error.message}`);
+    }
+  }
+  if (failed) throw new Error(`${failed} preview cleanup(s) failed.`);
+}
+
 await (
-  { plan, manage }[process.argv[2]] ??
+  { plan, manage, sweep }[process.argv[2]] ??
   (() => {
-    throw new Error('Use plan or manage.');
+    throw new Error('Use plan, manage or sweep.');
   })
 )();

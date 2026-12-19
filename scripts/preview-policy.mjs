@@ -48,6 +48,17 @@ export function canDeploy(pr, run, repository) {
   );
 }
 
+/** PR numbers of the preview Workers among an account's Worker names; anything else is ignored. */
+export function previewNumbers(names) {
+  const pattern = new RegExp(`^${previewPrefix}([1-9]\\d*)$`);
+  return names
+    .flatMap((name) => {
+      const match = pattern.exec(name);
+      return match && Number.isSafeInteger(Number(match[1])) ? [Number(match[1])] : [];
+    })
+    .sort((a, b) => a - b);
+}
+
 export function cleanupAllowed(pr, repository, docsOnly = false) {
   return isSameRepoPr(pr, repository) && (pr.state === 'closed' || docsOnly);
 }
