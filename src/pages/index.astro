@@ -196,6 +196,8 @@ const year = new Date().getFullYear();
     <script id="terminal-data" type="application/json" is:inline set:html={json} />
     <script>
       import '../scripts/terminal';
+      import { startDesk } from '../scripts/desk';
+      startDesk();
     </script>
   </body>
 </html>

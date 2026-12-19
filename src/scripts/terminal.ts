@@ -118,6 +118,7 @@ const NAMES = [
   'rm',
   'emacs',
   'nano',
+  'rain',
 ];
 const PATHCMDS = ['cat', 'less', 'bat', 'vim', 'nvim', 'vi', 'ls', 'll', 'cd'];
 const SHCMDS = [
@@ -233,7 +234,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -371,6 +372,15 @@ function shell(raw: string) {
     case 'exit':
     case 'logout':
       print(c, `<span class="dim">There's no leaving. But you can ${runBtn('mail')}</span>`);
+      return;
+    case 'rain':
+      print(
+        c,
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? '<span class="dim">rain: reduced motion is on, so the desk stays calm.</span>'
+          : '<span class="dim">Rain on the desk. Look outside the window.</span>',
+      );
+      dispatchEvent(new Event('desk:rain'));
       return;
     case 'emacs':
     case 'nano':
