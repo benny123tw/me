@@ -89,6 +89,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Verify homepage, assets, and missing pages over HTTPS
+      - name: Verify production domains and workers.dev fallback over HTTPS
         if: steps.current.outputs.deploy == 'true'
-        run: vp run check:deployment https://benny-personal-website.benny123tw.workers.dev
+        run: |
+          vp run check:deployment https://bennyyen.com
+          vp run check:deployment https://www.bennyyen.com
+          vp run check:deployment https://benny-personal-website.benny123tw.workers.dev

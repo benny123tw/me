@@ -1,16 +1,76 @@
 ---
-import { Icon } from 'astro-icon/components';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import SiteHead from '../components/SiteHead.astro';
+import { location, name, role } from '../data/profile';
+import '../styles/terminal.css';
 ---
 
-<BaseLayout title="Page not found · Benny Yen" noIndex>
-  <main id="main" class="shell not-found" tabindex="-1">
-    <p class="section-label mono">404</p>
-    <h1>This page doesn’t exist.</h1>
-    <p>The link may be old, or the page hasn’t been written yet.</p>
-    <a class="button button-primary" href="/">
-      <Icon name="lucide:arrow-left" aria-hidden="true" />
-      Back home
-    </a>
-  </main>
-</BaseLayout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title="Page not found · Benny Yen"
+      description="This page doesn’t exist."
+      noIndex
+      themeLight="#e4dcff"
+      themeDark="#0e0b18"
+    />
+  </head>
+  <body>
+    <div class="desk">
+      <header class="top">
+        <div>
+          <a class="home" href="/">
+            <b>{name}</b>
+          </a>{' '}
+          <span>
+            {role}, based in {location}
+          </span>
+        </div>
+      </header>
+
+      <main class="win not-found">
+        <div class="chrome" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <span>benny@bennyyen.com: ~</span>
+        </div>
+        <div class="screen">
+          <div class="sh">
+            <div class="blk">
+              <div class="pl">
+                <span class="ps">
+                  <b>benny</b> <em>~</em> ❯
+                </span>
+                <span>
+                  <span class="c-ok">cd</span>{' '}
+                  <span class="c-arg" id="path">
+                    this-page
+                  </span>
+                </span>
+              </div>
+              <div class="out">
+                <h1 class="big">
+                  404<i>.</i>
+                </h1>
+                <span class="err">cd: no such file or directory</span>
+                <span class="dim">The link may be old, or the page hasn’t been written yet.</span>
+                <p>
+                  <a class="btn" href="/">
+                    cd ~
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script is:inline>
+      document.getElementById('path').textContent = location.pathname;
+    </script>
+  </body>
+</html>
