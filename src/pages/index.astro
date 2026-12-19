@@ -91,11 +91,17 @@ const year = new Date().getFullYear();
               </span>
               <div class="inw">
                 <div class="ghost" id="ghost" aria-hidden="true"></div>
+                {/* Not id="pin": iCloud Passwords reads it as a PIN field and offers AutoFill (#37). */}
                 <input
-                  id="pin"
+                  id="prompt"
                   aria-label="Shell command"
                   spellcheck="false"
                   autocapitalize="off"
+                  autocomplete="off"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  data-bwignore
+                  data-form-type="other"
                 />
               </div>
             </form>

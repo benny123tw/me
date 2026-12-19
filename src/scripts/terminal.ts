@@ -71,7 +71,7 @@ async function copyMail(): Promise<boolean> {
 
 const sh = byId('sh');
 const hist = byId('hist');
-const pin = byId<HTMLInputElement>('pin');
+const promptIn = byId<HTMLInputElement>('prompt');
 const pf = byId<HTMLFormElement>('pf');
 const ghost = byId('ghost');
 const ps = byId('ps');
@@ -191,8 +191,8 @@ function suggestion(v: string): string {
 }
 
 function renderGhost() {
-  const v = pin.value;
-  ghost.innerHTML = hiCmd(v, pin.selectionStart === v.length ? suggestion(v) : '');
+  const v = promptIn.value;
+  ghost.innerHTML = hiCmd(v, promptIn.selectionStart === v.length ? suggestion(v) : '');
 }
 
 function print(cmdText: string | null, html = '') {
@@ -385,34 +385,34 @@ function shell(raw: string) {
 
 pf.addEventListener('submit', (e) => {
   e.preventDefault();
-  const v = pin.value;
-  pin.value = '';
+  const v = promptIn.value;
+  promptIn.value = '';
   renderGhost();
   shell(v);
 });
-for (const ev of ['input', 'keyup', 'click']) pin.addEventListener(ev, renderGhost);
+for (const ev of ['input', 'keyup', 'click']) promptIn.addEventListener(ev, renderGhost);
 
-pin.addEventListener('keydown', (e) => {
+promptIn.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp' && shHist.length) {
     e.preventDefault();
     shI = Math.max(0, shI - 1);
-    pin.value = shHist[shI];
+    promptIn.value = shHist[shI];
   } else if (e.key === 'ArrowDown' && shHist.length) {
     e.preventDefault();
     shI = Math.min(shHist.length, shI + 1);
-    pin.value = shHist[shI] ?? '';
+    promptIn.value = shHist[shI] ?? '';
   } else if (e.key === 'Escape') {
     // Let keyboard users leave the prompt; Tab then moves on through the page.
-    pin.blur();
-  } else if (e.key === 'Tab' && !e.shiftKey && pin.value) {
+    promptIn.blur();
+  } else if (e.key === 'Tab' && !e.shiftKey && promptIn.value) {
     e.preventDefault();
-    const v = pin.value;
+    const v = promptIn.value;
     const m = complete(v);
-    if (m.length === 1) pin.value = m[0] + (m[0].endsWith('/') ? '' : ' ');
+    if (m.length === 1) promptIn.value = m[0] + (m[0].endsWith('/') ? '' : ' ');
     else if (m.length > 1) {
       let p = m[0];
       for (const x of m) while (!x.startsWith(p)) p = p.slice(0, -1);
-      if (p.length > v.length) pin.value = p;
+      if (p.length > v.length) promptIn.value = p;
       else
         print(
           v,
@@ -422,17 +422,17 @@ pin.addEventListener('keydown', (e) => {
         );
     } else {
       const sg = suggestion(v);
-      if (sg) pin.value = v + sg;
+      if (sg) promptIn.value = v + sg;
     }
     renderGhost();
   } else if (
     (e.key === 'ArrowRight' || e.key === 'End') &&
-    pin.selectionStart === pin.value.length
+    promptIn.selectionStart === promptIn.value.length
   ) {
-    const sg = suggestion(pin.value);
+    const sg = suggestion(promptIn.value);
     if (sg) {
       e.preventDefault();
-      pin.value += sg;
+      promptIn.value += sg;
       renderGhost();
     }
   } else if (e.key === 'l' && e.ctrlKey) {
@@ -440,8 +440,8 @@ pin.addEventListener('keydown', (e) => {
     hist.innerHTML = '';
   } else if (e.key === 'c' && e.ctrlKey && !getSelection()?.toString()) {
     e.preventDefault();
-    print(`${pin.value}^C`);
-    pin.value = '';
+    print(`${promptIn.value}^C`);
+    promptIn.value = '';
     renderGhost();
   }
 });
@@ -449,22 +449,22 @@ pin.addEventListener('keydown', (e) => {
 function typeRun(c: string) {
   if (busy) return;
   busy = true;
-  pin.value = '';
+  promptIn.value = '';
   let i = 0;
   const tick = () => {
     if (i < c.length) {
-      pin.value += c[i++];
+      promptIn.value += c[i++];
       renderGhost();
       setTimeout(tick, reduce ? 0 : 28);
       return;
     }
     setTimeout(
       () => {
-        pin.value = '';
+        promptIn.value = '';
         busy = false;
         renderGhost();
         shell(c);
-        if (!vimOn) pin.focus({ preventScroll: true });
+        if (!vimOn) promptIn.focus({ preventScroll: true });
       },
       reduce ? 0 : 120,
     );
@@ -508,7 +508,8 @@ sh.addEventListener('click', (e) => {
     );
     return;
   }
-  if (!t.closest('button,a') && !getSelection()?.toString()) pin.focus({ preventScroll: true });
+  if (!t.closest('button,a') && !getSelection()?.toString())
+    promptIn.focus({ preventScroll: true });
 });
 
 /* ================= vim ================= */
@@ -712,7 +713,7 @@ function enterVim(f: string, showTree: boolean) {
   vimOn = true;
   sh.hidden = true;
   vimEl.hidden = false;
-  pin.blur();
+  promptIn.blur();
   restartAnimation(vimEl, 'alt');
   wins.classList.toggle('no-tree', !(showTree && !narrow()));
   openFile(f);
@@ -735,7 +736,7 @@ function exitVim() {
   title.textContent = 'benny@bennyyen.com: ~';
   chips();
   sh.scrollTop = sh.scrollHeight;
-  pin.focus({ preventScroll: true });
+  promptIn.focus({ preventScroll: true });
 }
 
 /* commands */
@@ -1273,14 +1274,14 @@ addEventListener('keydown', (e) => {
   const target = e.target as Element;
   if (
     !vimOn &&
-    document.activeElement !== pin &&
+    document.activeElement !== promptIn &&
     e.key.length === 1 &&
     !e.ctrlKey &&
     !e.metaKey &&
     !e.altKey &&
     !target.closest('input,textarea')
   )
-    pin.focus({ preventScroll: true });
+    promptIn.focus({ preventScroll: true });
   if (!vimOn || target === cmd || target === fzi || e.altKey || e.metaKey) return;
   const k = e.key;
   // Enter and Space belong to a focused link or button, not to vim.
@@ -1486,12 +1487,12 @@ chips();
 const intro = ['whoami', 'ls'];
 const deep = hashToFile(location.hash.slice(1));
 let skip = Boolean(deep);
-pin.addEventListener(
+promptIn.addEventListener(
   'keydown',
   () => {
     // The visitor started typing during the intro: drop the half-typed intro command so their
     // first key lands in an empty prompt.
-    if (!skip && busy) pin.value = '';
+    if (!skip && busy) promptIn.value = '';
     skip = true;
   },
   { once: true },
@@ -1528,7 +1529,7 @@ function playIntro(i: number) {
   }
   const c = intro[i];
   busy = true;
-  pin.value = '';
+  promptIn.value = '';
   let j = 0;
   const tick = () => {
     if (skip) {
@@ -1539,7 +1540,7 @@ function playIntro(i: number) {
       return;
     }
     if (j < c.length) {
-      pin.value += c[j++];
+      promptIn.value += c[j++];
       renderGhost();
       setTimeout(tick, 55);
       return;
@@ -1553,7 +1554,7 @@ function playIntro(i: number) {
         finishIntro();
         return;
       }
-      pin.value = '';
+      promptIn.value = '';
       renderGhost();
       shell(c);
       setTimeout(() => playIntro(i + 1), 350);
@@ -1562,4 +1563,4 @@ function playIntro(i: number) {
   setTimeout(tick, i ? 0 : 450);
 }
 playIntro(0);
-pin.focus({ preventScroll: true });
+promptIn.focus({ preventScroll: true });
