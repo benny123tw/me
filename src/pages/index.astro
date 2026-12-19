@@ -85,28 +85,26 @@ const year = new Date().getFullYear();
                 </p>
               </div>
             </div>
-            {/* Not forms: a focused text field in a form looks like a login to password managers. */}
-            <div class="pf" id="pf">
+            <form class="pf" id="pf" autocomplete="off">
               <span class="ps" id="ps">
                 <b>benny</b> <em>~</em> ❯
               </span>
               <div class="inw">
                 <div class="ghost" id="ghost" aria-hidden="true"></div>
+                {/* Not id="pin": iCloud Passwords reads it as a PIN field and offers AutoFill (#37). */}
                 <input
-                  id="pin"
+                  id="prompt"
                   aria-label="Shell command"
                   spellcheck="false"
                   autocapitalize="off"
                   autocomplete="off"
-                  autocorrect="off"
-                  enterkeyhint="go"
                   data-1p-ignore
                   data-lpignore="true"
                   data-bwignore
                   data-form-type="other"
                 />
               </div>
-            </div>
+            </form>
           </div>
 
           <div class="vim" id="vim" data-who={who} hidden>
@@ -142,14 +140,8 @@ const year = new Date().getFullYear();
                     id="fzi"
                     aria-label="Find files and headings"
                     spellcheck="false"
-                    autocapitalize="off"
                     autocomplete="off"
-                    autocorrect="off"
-                    enterkeyhint="go"
-                    data-1p-ignore
-                    data-lpignore="true"
-                    data-bwignore
-                    data-form-type="other"
+                    autocapitalize="off"
                   />
                   <span>↑↓ move · Enter open · Esc close</span>
                 </div>
@@ -178,7 +170,7 @@ const year = new Date().getFullYear();
                 Taipei
               </span>
             </div>
-            <div class="cmd" id="cmdf">
+            <form class="cmd" id="cmdf" autocomplete="off">
               <div class="wild" id="wild" hidden></div>
               <span class="pre" id="pre"></span>
               <input
@@ -186,17 +178,10 @@ const year = new Date().getFullYear();
                 aria-label="Vim command line"
                 spellcheck="false"
                 autocapitalize="off"
-                autocomplete="off"
-                autocorrect="off"
-                enterkeyhint="go"
-                data-1p-ignore
-                data-lpignore="true"
-                data-bwignore
-                data-form-type="other"
                 hidden
               />
               <span class="echo" id="echo" role="status" aria-live="polite"></span>
-            </div>
+            </form>
           </div>
         </div>
       </main>
