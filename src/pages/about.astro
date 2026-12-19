@@ -1,9 +1,8 @@
 ---
 import { Icon } from 'astro-icon/components';
 import { getCollection, render } from 'astro:content';
+import { email, github, lede, outside, talk } from '../data/profile';
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const email = 'benny123tw@gmail.com';
 
 const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
   a.data.order - b.data.order;
@@ -27,7 +26,10 @@ const path = await Promise.all(
 );
 ---
 
-<BaseLayout>
+<BaseLayout
+  title="About · Benny Yen"
+  description="Benny Yen, a software engineer in Taiwan: work, career path, and how to get in touch, on one regular page."
+>
   <main id="main" tabindex="-1">
     <section class="hero shell" aria-labelledby="hero-title">
       <p class="eyebrow mono">
@@ -38,11 +40,7 @@ const path = await Promise.all(
         Benny Yen
         <span class="hero-role">Software Engineer</span>
       </h1>
-      <p class="hero-lede">
-        I build tools that meet real needs, for me, my team, and the people around us. Most of all,
-        I like owning the infrastructure a project stands on: the builds, releases, and workflows
-        that keep it healthy as it grows.
-      </p>
+      <p class="hero-lede">{lede}</p>
       <ul class="hero-links" aria-label="Links">
         <li>
           <a class="button button-primary" href="#work">
@@ -51,7 +49,7 @@ const path = await Promise.all(
           </a>
         </li>
         <li>
-          <a class="button" href="https://github.com/benny123tw">
+          <a class="button" href={github}>
             <Icon name="simple-icons:github" aria-hidden="true" />
             GitHub
           </a>
@@ -70,12 +68,9 @@ const path = await Promise.all(
         <p class="section-label mono">Work</p>
         <h2 id="work-title">What I build and maintain</h2>
         <p class="section-note">
-          How my team runs AI across the company, from sign-in to the model gateway, is covered in
-          my manager’s{' '}
-          <a href="https://appleboy.github.io/slides/2026/1014-hwdc-talk/slides-zh.html">
-            talk at Hello World Dev Conference 2026
-          </a>{' '}
-          (in Chinese).
+          {talk.before}
+          <a href={talk.href}>{talk.label}</a>
+          {talk.after}
         </p>
       </header>
 
@@ -160,24 +155,17 @@ const path = await Promise.all(
         <h2 id="outside-title">When I’m not shipping</h2>
       </header>
       <div class="cards">
-        <article class="card">
-          <Icon name="lucide:gamepad-2" class="card-icon" aria-hidden="true" />
-          <h3>Gaming</h3>
-          <p>FPS games, mostly Overwatch and Apex Legends.</p>
-        </article>
-        <article class="card">
-          <Icon name="lucide:users" class="card-icon" aria-hidden="true" />
-          <h3>Community</h3>
-          <p>
-            Volunteering at <a href="https://v-conf.vue.tw/team">v-conf Taiwan 2026</a>, the Vue
-            conference in Taiwan.
-          </p>
-        </article>
-        <article class="card">
-          <Icon name="lucide:pen-line" class="card-icon" aria-hidden="true" />
-          <h3>Writing</h3>
-          <p>Notes on life and tech, starting here soon.</p>
-        </article>
+        {outside.map(({ icon, title, text: [before, link, after] }) => (
+          <article class="card">
+            <Icon name={icon} class="card-icon" aria-hidden="true" />
+            <h3>{title}</h3>
+            <p>
+              {before}
+              {link && <a href={link.href}>{link.label}</a>}
+              {after}
+            </p>
+          </article>
+        ))}
       </div>
     </section>
 
