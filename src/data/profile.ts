@@ -1,4 +1,4 @@
-// Shared by the terminal homepage (/) and the regular page (/about).
+// Profile details the terminal homepage shows next to the content collections.
 
 export const name = 'Benny Yen';
 export const role = 'Software Engineer';
@@ -23,7 +23,6 @@ export interface Link {
 }
 
 export interface OutsideItem {
-  icon: string;
   title: string;
   /** Plain text, with an optional link in the middle. */
   text: [string, Link?, string?];
@@ -31,12 +30,10 @@ export interface OutsideItem {
 
 export const outside: OutsideItem[] = [
   {
-    icon: 'lucide:gamepad-2',
     title: 'Gaming',
     text: ['FPS games, mostly Overwatch and Apex Legends.'],
   },
   {
-    icon: 'lucide:users',
     title: 'Community',
     text: [
       'Volunteering at ',
@@ -45,7 +42,6 @@ export const outside: OutsideItem[] = [
     ],
   },
   {
-    icon: 'lucide:pen-line',
     title: 'Writing',
     text: ['Notes on life and tech, starting here soon.'],
   },

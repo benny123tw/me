@@ -139,7 +139,6 @@ const SHCMDS = [
   'clear',
   'history',
   'pwd',
-  'startx',
 ];
 
 const psHtml = () => `<b>benny</b> <em>${cwd}</em> ❯`;
@@ -234,7 +233,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nPrefer a regular page? ${runBtn('startx')} or <a href="/about">/about</a>. A few commands are not listed here.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here.</span>`,
       );
       return;
     case 'whoami':
@@ -350,8 +349,10 @@ function shell(raw: string) {
       return;
     }
     case 'startx':
-      print(c, '<span class="dim">Starting a graphical session…</span>');
-      setTimeout(() => location.assign('/about'), reduce ? 0 : 500);
+      print(
+        c,
+        `<span class="err">startx: no screens found.</span> <span class="dim">This machine is terminal-only. Try ${runBtn('vim .', true)}</span>`,
+      );
       return;
     case 'sudo':
       print(
@@ -596,7 +597,7 @@ function toggleTree(show?: boolean) {
 /* buffer */
 function tabs() {
   byId('tabline').innerHTML =
-    `<button type="button" id="tgl" aria-label="Toggle file tree">☰ files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<a class="r" href="/about">/about</a>`;
+    `<button type="button" id="tgl" aria-label="Toggle file tree">☰ files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<span class="r">bennyyen.com</span>`;
 }
 document.addEventListener('click', (e) => {
   if (!(e.target as Element).closest('#tgl')) return;

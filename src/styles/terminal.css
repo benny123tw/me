@@ -1132,6 +1132,18 @@ footer {
 }
 
 /* added in the Astro port */
+.not-found .blk {
+  white-space: normal;
+}
+.not-found .out > span {
+  display: block;
+}
+.not-found .big {
+  font-weight: 600;
+}
+.not-found .out p {
+  margin: 16px 0 0;
+}
 .ok {
   color: var(--mint);
 }

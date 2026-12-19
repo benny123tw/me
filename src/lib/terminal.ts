@@ -1,6 +1,6 @@
 // Builds the read-only file system the terminal homepage shows: README.md, about.md, contact.md
 // and one work/<id>.md per work entry. Everything comes from the content collections and
-// src/data/profile.ts, so the terminal and /about never disagree.
+// src/data/profile.ts.
 
 import { getCollection } from 'astro:content';
 import { email, github, lede, location, name, outside, role, talk } from '../data/profile';
@@ -130,13 +130,6 @@ export async function terminalData(): Promise<TerminalData> {
     cmd: 'mail',
     vt: 'Enter → :mail',
   });
-  readme.line(
-    `${dim('→ ')}<a data-href="/about">/about</a>  ${dim('the same, as a regular page')}`,
-    {
-      href: '/about',
-      vt: 'Enter to open',
-    },
-  );
   readme.line(
     '<span class="cm">&lt;!-- j/k to move · Enter to open · : for commands · Space for menu --&gt;</span>',
   );
@@ -284,7 +277,7 @@ export async function terminalData(): Promise<TerminalData> {
        ${esc(lede)}
 
 <b>SEE ALSO</b>
-       <u>${esc(email)}</u>, <u>${esc(ghLabel)}</u>, <u>/about</u>
+       <u>${esc(email)}</u>, <u>${esc(ghLabel)}</u>
 
 <b>BUGS</b>
        Will start a match of Overwatch if left idle.</div>`,
