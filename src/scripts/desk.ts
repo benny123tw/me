@@ -3,11 +3,25 @@
  * follows the pointer (or drifts on its own when the pointer is still). Clicking the
  * desk drops a ripple. Without JavaScript, or with reduced motion, the static CSS
  * dot grid stays as it is.
+ *
+ * The hidden `rain` command in the terminal starts a shower through the
+ * `desk:rain` window event.
  */
 
 const GAP = 20;
 const IDLE_MS = 3500;
 const RIPPLE_MS = 3500;
+const MAX_RIPPLES = 60;
+
+/* A ripple spreads from a point at `speed` px/s, fading by `decay` per second. */
+interface Ripple {
+  x: number;
+  y: number;
+  t: number;
+  amp: number;
+  speed: number;
+  decay: number;
+}
 
 interface Rgb {
   r: number;
@@ -65,7 +79,19 @@ export function startDesk() {
   let w = 0;
   let h = 0;
   const light = { x: 0, y: 0, tx: 0, ty: 0, moved: -Infinity };
-  const ripples: { x: number; y: number; t: number }[] = [];
+  const ripples: Ripple[] = [];
+  function drop(r: Partial<Ripple> & { x: number; y: number }, delay = 0) {
+    const ripple = {
+      amp: 1.4,
+      speed: 260,
+      decay: 1.1,
+      ...r,
+      t: performance.now() + delay,
+    };
+    ripples.push(ripple);
+    ripples.sort((a, b) => a.t - b.t);
+    if (ripples.length > MAX_RIPPLES) ripples.shift();
+  }
 
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -95,18 +121,38 @@ export function startDesk() {
     (e) => {
       const t = e.target;
       if (t instanceof Element && t.closest('.win, a, button, input')) return;
-      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      drop({ x: e.clientX, y: e.clientY });
     },
     { passive: true },
   );
 
+  // `rain`: a shower of small drops on the visible desk for a few seconds.
+  addEventListener('desk:rain', () => {
+    const box = win?.getBoundingClientRect();
+    for (let i = 0; i < 46; i++) {
+      let x = 0;
+      let y = 0;
+      for (let tries = 0; tries < 8; tries++) {
+        x = Math.random() * w;
+        y = Math.random() * h;
+        if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) break;
+      }
+      drop(
+        { x, y, amp: 0.6 + Math.random() * 0.6, speed: 170, decay: 1.7 },
+        i * 110 + Math.random() * 90,
+      );
+    }
+  });
+
   function ripple(x: number, y: number, now: number) {
     let sum = 0;
     for (const r of ripples) {
+      if (r.t > now) break;
       const age = (now - r.t) / 1000;
-      const off = Math.hypot(x - r.x, y - r.y) - age * 260;
+      const off = Math.hypot(x - r.x, y - r.y) - age * r.speed;
       if (off > 60 || off < -220) continue;
-      sum += Math.cos(off * 0.06) * Math.exp(-(off * off) / 5000) * Math.exp(-age * 1.1) * 1.4;
+      sum +=
+        Math.cos(off * 0.06) * Math.exp(-(off * off) / 5000) * Math.exp(-age * r.decay) * r.amp;
     }
     return sum;
   }

@@ -280,7 +280,8 @@ export async function terminalData(): Promise<TerminalData> {
        <u>${esc(email)}</u>, <u>${esc(ghLabel)}</u>
 
 <b>BUGS</b>
-       Will start a match of Overwatch if left idle.</div>`,
+       Will start a match of Overwatch if left idle.
+       The desk is not waterproof. Do not run <b>rain</b>.</div>`,
   };
 
   return {
