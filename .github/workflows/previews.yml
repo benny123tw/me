@@ -4,18 +4,20 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-  pull_request_target:
-    types: [closed]
+  # Closed PRs are cleaned up by a sweep after each successful build of main and daily,
+  # because GitHub restricts pull_request_target on public repositories.
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       pr:
-        description: Pull request number
-        required: true
+        description: Pull request number (not needed for sweep)
+        required: false
         type: string
       action:
-        description: Refresh from successful current CI, or retry cleanup of a closed PR
+        description: Refresh from successful current CI, retry cleanup of a closed PR, or sweep all closed PRs
         type: choice
-        options: [refresh, cleanup]
+        options: [refresh, cleanup, sweep]
         default: refresh
 
 permissions:
@@ -24,8 +26,10 @@ permissions:
 jobs:
   plan:
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success') ||
-      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        (github.event.workflow_run.event == 'pull_request' ||
+          (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))) ||
+      github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -89,3 +93,27 @@ jobs:
           PREVIEW_MODE: ${{ needs.plan.outputs.mode }}
           PREVIEW_RUN: ${{ needs.plan.outputs.run_id }}
         run: node scripts/preview-control.mjs manage
+
+  sweep:
+    needs: plan
+    if: needs.plan.outputs.mode == 'sweep'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: pr-preview-sweep
+      cancel-in-progress: false
+    steps:
+      - name: Check out trusted default-branch automation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Remove previews of closed PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/preview-control.mjs sweep
