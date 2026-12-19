@@ -1,0 +1,185 @@
+/*
+ * The desk behind the terminal: the dot grid swells like a sea, and a soft light
+ * follows the pointer (or drifts on its own when the pointer is still). Clicking the
+ * desk drops a ripple. Without JavaScript, or with reduced motion, the static CSS
+ * dot grid stays as it is.
+ */
+
+const GAP = 20;
+const IDLE_MS = 3500;
+const RIPPLE_MS = 3500;
+
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+interface Palette {
+  base: Rgb;
+  alpha: number;
+  crest: Rgb;
+  light: Rgb;
+}
+
+// Base dots match --dots in terminal.css for each colour scheme.
+const DARK: Palette = {
+  base: { r: 255, g: 255, b: 255 },
+  alpha: 0.07,
+  crest: { r: 185, g: 165, b: 255 },
+  light: { r: 255, g: 165, b: 195 },
+};
+const LIGHT: Palette = {
+  base: { r: 70, g: 40, b: 170 },
+  alpha: 0.16,
+  crest: { r: 110, g: 70, b: 240 },
+  light: { r: 220, g: 60, b: 130 },
+};
+
+/* Height of the sea at (x, y): three travelling waves with different directions
+   and wavelengths, so the pattern never visibly repeats. Roughly -1..1. */
+function swell(x: number, y: number, t: number) {
+  const a = Math.sin(x * 0.0062 + y * 0.0031 - t * 0.55);
+  const b = Math.sin(x * -0.0024 + y * 0.0071 - t * 0.38 + 1.7);
+  const c = Math.sin(x * 0.0113 - y * 0.0045 - t * 0.9 + 4.1) * 0.35;
+  return (a * 0.55 + b * 0.45 + c) / 1.35;
+}
+
+export function startDesk() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const glow = document.createElement('div');
+  canvas.className = 'desk-bg';
+  glow.className = 'desk-glow';
+  canvas.setAttribute('aria-hidden', 'true');
+  glow.setAttribute('aria-hidden', 'true');
+  document.body.prepend(canvas, glow);
+  document.documentElement.classList.add('live-desk');
+
+  const win = document.querySelector<HTMLElement>('.win');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let palette = dark.matches ? DARK : LIGHT;
+  dark.addEventListener('change', () => (palette = dark.matches ? DARK : LIGHT));
+
+  let w = 0;
+  let h = 0;
+  const light = { x: 0, y: 0, tx: 0, ty: 0, moved: -Infinity };
+  const ripples: { x: number; y: number; t: number }[] = [];
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth;
+    h = innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  light.x = light.tx = w * 0.72;
+  light.y = light.ty = h * 0.2;
+  addEventListener('resize', resize);
+
+  addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch') return;
+      light.tx = e.clientX;
+      light.ty = e.clientY;
+      light.moved = performance.now();
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      const t = e.target;
+      if (t instanceof Element && t.closest('.win, a, button, input')) return;
+      ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    },
+    { passive: true },
+  );
+
+  function ripple(x: number, y: number, now: number) {
+    let sum = 0;
+    for (const r of ripples) {
+      const age = (now - r.t) / 1000;
+      const off = Math.hypot(x - r.x, y - r.y) - age * 260;
+      if (off > 60 || off < -220) continue;
+      sum += Math.cos(off * 0.06) * Math.exp(-(off * off) / 5000) * Math.exp(-age * 1.1) * 1.4;
+    }
+    return sum;
+  }
+
+  let last = performance.now();
+  let time = 0;
+  let frame = 0;
+
+  function draw(now: number) {
+    if (!ctx) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    time += dt;
+    while (ripples.length && now - ripples[0].t > RIPPLE_MS) ripples.shift();
+
+    // The light eases toward the pointer, and wanders once the pointer has been still.
+    if (now - light.moved > IDLE_MS) {
+      light.tx = w * (0.5 + 0.38 * Math.sin(time * 0.21));
+      light.ty = h * (0.42 + 0.3 * Math.sin(time * 0.29 + 1));
+    }
+    const ease = 1 - Math.pow(0.0015, dt);
+    light.x += (light.tx - light.x) * ease;
+    light.y += (light.ty - light.y) * ease;
+    glow.style.setProperty('--lx', `${light.x}px`);
+    glow.style.setProperty('--ly', `${light.y}px`);
+
+    // The window is opaque, so skip the dots behind it, and light its rim.
+    const box = win?.getBoundingClientRect();
+    if (win && box) {
+      win.style.setProperty('--rx', `${light.x - box.left}px`);
+      win.style.setProperty('--ry', `${light.y - box.top}px`);
+    }
+
+    const { base, alpha, crest: cc, light: lc } = palette;
+    const radius = 300;
+    ctx.clearRect(0, 0, w, h);
+    for (let y = GAP / 2; y < h + GAP; y += GAP) {
+      for (let x = GAP / 2; x < w + GAP; x += GAP) {
+        if (box && x > box.left + 4 && x < box.right - 4 && y > box.top + 4 && y < box.bottom - 4)
+          continue;
+        const height = swell(x, y, time) + ripple(x, y, now);
+        const crest = Math.max(0, height);
+        const dx = x - light.x;
+        const dy = y - light.y;
+        const lit = Math.exp(-(dx * dx + dy * dy) / (radius * radius));
+
+        // Crests and the light brighten the dot; crests under the light glint.
+        let a = alpha + crest * crest * 0.3 + lit * 0.32 + crest * lit * 0.35;
+        if (height < 0) a *= 1 + height * 0.45;
+        a = Math.min(0.9, Math.max(0.02, a));
+        const c = Math.min(1, crest);
+        const r = base.r + (cc.r - base.r) * c * 0.6 + (lc.r - base.r) * lit * 0.5;
+        const g = base.g + (cc.g - base.g) * c * 0.6 + (lc.g - base.g) * lit * 0.5;
+        const b = base.b + (cc.b - base.b) * c * 0.6 + (lc.b - base.b) * lit * 0.5;
+
+        ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`;
+        ctx.beginPath();
+        // The surface heaves: crests rise, troughs sink.
+        ctx.arc(x, y - height * 4, 1.2 + crest * 0.9 + lit * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    frame = requestAnimationFrame(draw);
+  }
+
+  function start() {
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    frame = requestAnimationFrame(draw);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelAnimationFrame(frame);
+    else start();
+  });
+  start();
+}
