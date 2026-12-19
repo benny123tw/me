@@ -1446,21 +1446,40 @@ splitEl.addEventListener('click', (e) => {
 // (a smooth scroll, momentum after a flick) belongs to whatever started it. The windows
 // are generous because a busy or throttled page can fire its first scroll event late.
 let lastInput = 0;
+// A finger or mouse button held down can scroll the page long after it went down
+// (dragging the scrollbar, a slow swipe), so nothing counts until it is let go.
+let mouseHeld = false;
+let fingers = 0;
 let burstAt = 0;
 let oddBursts = 0;
 let hinted = false;
-for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart', 'resize'])
-  addEventListener(ev, () => (lastInput = performance.now()), { capture: true, passive: true });
+const opts = { capture: true, passive: true };
+for (const ev of ['keydown', 'wheel', 'resize', 'pointerdown', 'pointerup', 'pointercancel'])
+  addEventListener(ev, () => (lastInput = performance.now()), opts);
+addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && (mouseHeld = true), opts);
+// No pointerup when the button is let go outside the window: the next move tells.
+addEventListener('pointermove', (e) => e.buttons || (mouseHeld = false), opts);
+addEventListener('pointerup', (e) => e.pointerType === 'mouse' && (mouseHeld = false), opts);
+for (const ev of ['touchstart', 'touchend', 'touchcancel'])
+  addEventListener(
+    ev,
+    (e) => {
+      fingers = (e as TouchEvent).touches.length;
+      lastInput = performance.now();
+    },
+    opts,
+  );
 function onScroll() {
   const now = performance.now();
   const fresh = now - burstAt > 400;
   burstAt = now;
-  if (!fresh || hinted || !vimOn) return;
+  if (!fresh || hinted || !vimOn || mouseHeld || fingers) return;
   if (now - lastInput < 1500 || now - lastOwnScroll < 1500) return;
   // Two, so one stray scroll (fonts loading and reflowing the buffer) doesn't count.
   if (++oddBursts < 2) return;
   hinted = true;
-  echo('j/k scrolling instead of moving? Exclude this site in Vimium or a similar extension.');
+  // The echo line doesn't wrap, so the fix comes first.
+  echo('Using Vimium? Exclude this site so j/k move the cursor.');
 }
 bufEl.addEventListener('scroll', onScroll, { passive: true });
 splitEl.addEventListener('scroll', onScroll, { passive: true });
