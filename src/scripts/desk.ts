@@ -1,7 +1,7 @@
 /*
  * The desk behind the terminal: the dot grid swells like a sea, and a soft light
- * follows the pointer (or drifts on its own when the pointer is still). Clicking the
- * desk drops a ripple. Without JavaScript, or with reduced motion, the static CSS
+ * follows the pointer (or drifts on its own when the pointer is still). Moving the
+ * pointer over the desk leaves a faint wake, and any click drops a ripple. Without JavaScript, or with reduced motion, the static CSS
  * dot grid stays as it is.
  *
  * The hidden `rain` command in the terminal starts a shower through the
@@ -12,6 +12,7 @@ const GAP = 20;
 const IDLE_MS = 3500;
 const RIPPLE_MS = 3500;
 const MAX_RIPPLES = 60;
+const WAKE_STEP = 22; // px of pointer travel between wake drops
 
 /* A ripple spreads from a point at `speed` px/s, fading by `decay` per second. */
 interface Ripple {
@@ -106,22 +107,49 @@ export function startDesk() {
   light.y = light.ty = h * 0.2;
   addEventListener('resize', resize);
 
+  const inWindow = (x: number, y: number) => {
+    const box = win?.getBoundingClientRect();
+    return !!box && x > box.left && x < box.right && y > box.top && y < box.bottom;
+  };
+
+  // A faint wake trails the pointer across the desk: the faster it moves, the
+  // stronger the wake. This is how visitors find out the desk reacts to them.
+  const wake = { x: NaN, y: NaN, t: 0 };
   addEventListener(
     'pointermove',
     (e) => {
       if (e.pointerType === 'touch') return;
+      const now = performance.now();
       light.tx = e.clientX;
       light.ty = e.clientY;
-      light.moved = performance.now();
+      light.moved = now;
+      const dist = Math.hypot(e.clientX - wake.x, e.clientY - wake.y);
+      if (!(dist < WAKE_STEP * 4)) {
+        // First move, or the pointer jumped (it left and re-entered the page).
+        Object.assign(wake, { x: e.clientX, y: e.clientY, t: now });
+        return;
+      }
+      if (dist < WAKE_STEP || now - wake.t < 40) return;
+      const pace = dist / (now - wake.t); // px per ms
+      Object.assign(wake, { x: e.clientX, y: e.clientY, t: now });
+      if (inWindow(e.clientX, e.clientY)) return;
+      drop({
+        x: e.clientX,
+        y: e.clientY,
+        amp: Math.min(0.55, 0.08 + pace * 0.18),
+        speed: 190,
+        decay: 2.2,
+      });
     },
     { passive: true },
   );
+  // Clicks inside the window ripple too. The ring travels hidden until it leaves the
+  // window, so it fades more slowly to still be seen when it does.
   addEventListener(
     'pointerdown',
     (e) => {
-      const t = e.target;
-      if (t instanceof Element && t.closest('.win, a, button, input')) return;
-      drop({ x: e.clientX, y: e.clientY });
+      const inside = inWindow(e.clientX, e.clientY);
+      drop({ x: e.clientX, y: e.clientY, amp: inside ? 1.2 : 1.4, decay: inside ? 0.6 : 1.1 });
     },
     { passive: true },
   );
@@ -166,7 +194,13 @@ export function startDesk() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
-    while (ripples.length && now - ripples[0].t > RIPPLE_MS) ripples.shift();
+    // Drop ripples that have faded out or grown old.
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      const age = (now - r.t) / 1000;
+      if (age > RIPPLE_MS / 1000 || (age > 0 && r.amp * Math.exp(-age * r.decay) < 0.03))
+        ripples.splice(i, 1);
+    }
 
     // The light eases toward the pointer, and wanders once the pointer has been still.
     if (now - light.moved > IDLE_MS) {

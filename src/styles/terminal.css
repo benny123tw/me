@@ -730,6 +730,36 @@ form.pf input {
   color: var(--cy);
   text-decoration: none;
 }
+/* The hidden `rain` command, with a rainbow running through it. */
+.man .run.rain {
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px;
+  font-weight: 700;
+}
+.rain span {
+  /* A rainbow from the site's own palette; it starts and ends on the same colour so the loop is seamless. */
+  background: linear-gradient(
+      90deg,
+      var(--pink),
+      var(--org),
+      var(--yel),
+      var(--mint),
+      var(--cy),
+      var(--pur),
+      var(--pink)
+    )
+    0 0 / 6ch 100% repeat-x;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: rain-shimmer 3s linear infinite;
+}
+@keyframes rain-shimmer {
+  to {
+    background-position: -6ch 0;
+  }
+}
 .glog div {
   display: grid;
   grid-template-columns: 3ch 1fr;
