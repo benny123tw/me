@@ -1443,7 +1443,7 @@ splitEl.addEventListener('click', (e) => {
 // Vimium and similar extensions take j/k before the page sees them and scroll the buffer
 // themselves, so the cursor never moves. The page can't see their keys, only scrolls it
 // didn't cause: no input reached the page and vim didn't scroll in the last 1.5 s. Each
-// such scroll adds its distance, and the hint shows once that passes about three of
+// such scroll adds its distance, and a notice shows once that passes about three of
 // Vimium's 60px steps. Counting distance, not separate scrolls, still works when the keys
 // are pressed without a pause. The window is generous because a busy or throttled page can
 // fire its scroll events late.
@@ -1466,6 +1466,10 @@ addEventListener('pointerup', () => (mouseHeld = false), opts);
 addEventListener('touchstart', () => (touched = true), opts);
 // Fonts arriving late reflow the buffer, which can move its scroll position.
 document.fonts.addEventListener('loadingdone', ownScroll);
+const ntf = byId('ntf');
+byId('ntfx').addEventListener('click', () => (ntf.hidden = true));
+// A key that reaches the page means the extension let it through: the notice has done its job.
+addEventListener('keydown', () => (ntf.hidden = true), opts);
 function watchScroll(el: HTMLElement) {
   let top = el.scrollTop;
   el.addEventListener(
@@ -1479,8 +1483,7 @@ function watchScroll(el: HTMLElement) {
       oddPx += moved;
       if (oddPx < 180) return;
       hinted = true;
-      // The echo line doesn't wrap, so the fix comes first.
-      echo('Using Vimium? Exclude this site so j/k move the cursor.');
+      ntf.hidden = false;
     },
     { passive: true },
   );
