@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- Source of public/og.png, the social preview image. Rebuild it with `pnpm og` after changing this file. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 400;
+        src: url('../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 700;
+        src: url('../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Space Grotesk';
+        font-weight: 600;
+        src: url('../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2');
+      }
+      :root {
+        --bg: #14121c;
+        --bg2: #1b1826;
+        --bg3: #24203a;
+        --line: #2e2944;
+        --tx: #e6e2f2;
+        --dim: #8f89a8;
+        --faint: #4b4563;
+        --pink: #ff5f87;
+        --org: #ff9e64;
+        --yel: #ffd866;
+        --mint: #3ddc97;
+        --cy: #78dcff;
+        --pur: #8b6cf7;
+        --lav: #b9a5ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      /* The lilac desk with its dot grid, and the pointer light resting near the top left. */
+      body {
+        font:
+          26px/1.5 'JetBrains Mono',
+          monospace;
+        color: var(--tx);
+        background:
+          radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55), transparent 32%),
+          radial-gradient(rgba(70, 40, 170, 0.2) 1.6px, transparent 2px) 0 0 / 24px 24px,
+          #e4dcff;
+        display: grid;
+        place-items: center;
+      }
+      .win {
+        width: 1080px;
+        height: 520px;
+        background: var(--bg);
+        border: 1px solid #2c2640;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 50px 90px -30px rgba(40, 10, 110, 0.55);
+        display: flex;
+        flex-direction: column;
+      }
+      .chrome {
+        height: 58px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 24px;
+        background: var(--bg2);
+        border-bottom: 1px solid var(--line);
+      }
+      .chrome i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+      }
+      .chrome span {
+        flex: 1;
+        text-align: center;
+        color: var(--dim);
+        font-size: 20px;
+        margin-right: 76px;
+      }
+      .screen {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 56px;
+        padding: 0 64px;
+      }
+      .text {
+        flex: 1;
+      }
+      .p b {
+        color: var(--mint);
+        font-weight: 400;
+      }
+      .p em {
+        color: var(--lav);
+        font-style: normal;
+      }
+      .p s {
+        color: var(--pink);
+        text-decoration: none;
+      }
+      h1 {
+        font:
+          600 104px/1 'Space Grotesk',
+          sans-serif;
+        color: #fff;
+        margin: 18px 0 14px;
+        letter-spacing: -1px;
+      }
+      h1 i {
+        color: var(--pink);
+        font-style: normal;
+      }
+      .role {
+        font-size: 30px;
+      }
+      .chips {
+        display: flex;
+        gap: 12px;
+        margin-top: 34px;
+      }
+      .chips span {
+        font-size: 22px;
+        padding: 4px 16px;
+        border-radius: 8px;
+        background: var(--bg3);
+        border: 1px solid var(--faint);
+      }
+      .chips span:first-child {
+        background: var(--pink);
+        border-color: var(--pink);
+        color: var(--bg);
+        font-weight: 700;
+      }
+      svg {
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="win">
+      <div class="chrome">
+        <i style="background: #ff5f57"></i><i style="background: #febc2e"></i
+        ><i style="background: #28c840"></i><span>benny@bennyyen.com: ~</span>
+      </div>
+      <div class="screen">
+        <div class="text">
+          <div class="p"><b>benny</b> <em>~</em> <s>❯</s> whoami</div>
+          <h1>Benny Yen<i>.</i></h1>
+          <div class="role">Software Engineer, based in Taiwan</div>
+          <div class="chips">
+            <span>vim .</span><span>fetch</span><span>git log</span><span>man benny</span>
+          </div>
+        </div>
+        <svg id="b" width="252" height="288" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <script>
+      // The fetch B in the desk's dots, caught mid-sweep: palette colours run left to right.
+      const rows = [
+        '######.',
+        '##..##.',
+        '##..##.',
+        '#####..',
+        '##...##',
+        '##...##',
+        '##...##',
+        '######.',
+      ];
+      const colours = ['pink', 'org', 'yel', 'mint', 'cy', 'pur', 'lav'];
+      const gap = 36;
+      document.getElementById('b').innerHTML = rows
+        .flatMap((row, y) =>
+          row
+            .split('')
+            .map((ch, x) =>
+              ch === '#'
+                ? `<circle cx="${x * gap + 18}" cy="${y * gap + 18}" r="13" fill="var(--${colours[x]})"/>`
+                : '',
+            ),
+        )
+        .join('');
+    </script>
+  </body>
+</html>
