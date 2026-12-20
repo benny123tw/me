@@ -160,8 +160,8 @@ export async function terminalData(): Promise<TerminalData> {
     readme.blank();
   }
   readme.line(
-    `${dim('<!-- ')}${esc(talk.before)}<a data-href="${talk.href}">${esc(talk.label)}</a>${esc(talk.after)}${dim(' -->')}`,
-    { href: talk.href, vt: 'Enter to open the talk' },
+    `${dim('<!-- ')}${esc(talk.before)}${talk.links.map((l) => `<a data-href="${l.href}">${esc(l.label)}</a>`).join(' and ')}${esc(talk.after)}${dim(' -->')}`,
+    { href: talk.links[0].href, vt: 'Enter to open the newer talk' },
   );
   readme.blank();
   readme.heading(2, 'More');

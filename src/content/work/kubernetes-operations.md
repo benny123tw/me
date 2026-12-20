@@ -1,5 +1,5 @@
 ---
-order: 5
+order: 6
 title: Kubernetes operations
 role: Supporting the infra team
 stack: [Kubernetes]

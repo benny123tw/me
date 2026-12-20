@@ -31,10 +31,11 @@ const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
 // Ability keys, in work order. Entries past the fifth are listed without a key.
-const KEYS = ['Q', 'E', 'R', 'F', 'C'];
+const KEYS = ['Q', 'E', 'R', 'F', 'C', 'X'];
 // Small illustrative animations for each entry; a new entry gets the generic one.
 const PREVIEW: Record<string, string> = {
   'agent-installer-cli': 'term',
+  'ci-quality-gates': 'ci',
   'oauth-sdks': 'sdk',
   'model-gateway': 'gw',
   'testing-framework': 'tests',
@@ -296,6 +297,21 @@ const year = new Date().getFullYear();
                       ))}
                     </div>
                   )}
+                  {kind === 'ci' && (
+                    <>
+                      <div class="ci">
+                        {['test', 'lint', 'PR title', 'AI review', 'security', 'skill scan'].map(
+                          (c, j) => (
+                            <i style={`--i:${j}`}>
+                              {c}
+                              <b>✓</b>
+                            </i>
+                          ),
+                        )}
+                      </div>
+                      <span class="res">all checks passed</span>
+                    </>
+                  )}
                   {kind === 'generic' && (
                     <div class="tests">
                       {Array.from({ length: 24 }, (_, j) => (
@@ -348,7 +364,12 @@ const year = new Date().getFullYear();
             <p>{lede}</p>
             <p>
               {talk.before}
-              <a href={talk.href}>{talk.label}</a>
+              {talk.links.map((l, j) => (
+                <>
+                  {j > 0 && ' and '}
+                  <a href={l.href}>{l.label}</a>
+                </>
+              ))}
               {talk.after}
             </p>
             <div class="card off">

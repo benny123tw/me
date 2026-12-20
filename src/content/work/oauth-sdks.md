@@ -1,5 +1,5 @@
 ---
-order: 2
+order: 3
 title: OAuth SDKs
 role: Carried the SDK to five more languages
 stack: [Go, Node.js, Python, Java, PHP, Rust, OAuth 2.0, Gitea]

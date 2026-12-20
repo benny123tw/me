@@ -1,7 +1,7 @@
 ---
 order: 1
 title: AI agent installer CLI
-role: Took over as maintainer
+role: Took over, now its owner
 featured: true
 stack: [Go, Cobra, Bubble Tea, GoReleaser, golangci-lint, Gitea Actions]
 stat:
@@ -41,3 +41,7 @@ far more care:
 I also built its sign-in flow, the first integration with our team’s OAuth service, and grouped the
 auth commands under one namespace so new ones slot in cleanly. The tool is now adopted across the
 whole company, which means every breaking change has to be earned.
+
+I own the project end to end: planning, review, and every merge. The tools it installs are now
+maintained by other teams, but their changes still come through my review. My team’s focus has
+shifted to authentication, which is now the core of the tool.
