@@ -100,6 +100,14 @@ export function startProfile() {
     // No session storage: arriving through startx just isn't noticed.
   }
 
+  /* the hero key: a click plays its press again; the cursor keeps blinking */
+  const key = byId<HTMLButtonElement>('key');
+  key.addEventListener('click', () => {
+    // Drop the class for one frame, so a press that is still running starts over.
+    key.classList.remove('again');
+    requestAnimationFrame(() => requestAnimationFrame(() => key.classList.add('again')));
+  });
+
   /* loadout */
   const keys = byId('keys');
   const tabs = [...keys.querySelectorAll<HTMLButtonElement>('.ab')];

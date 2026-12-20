@@ -267,10 +267,17 @@ kbd {
   gap: 20px 26px;
   align-items: center;
 }
+/* The hero key is a button: pressing it plays the press again (src/scripts/profile.ts). */
 .emb {
+  display: block;
   width: clamp(100px, 14vw, 170px);
   aspect-ratio: 1;
   position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .emb svg {
   position: absolute;
@@ -296,6 +303,13 @@ kbd {
 .from-startx .emb .cur {
   animation-delay: 1.3s;
 }
+/* Pressed again by hand: the same press with no wait. A second name restarts the animation. */
+.emb.again .keycap {
+  animation: press-again 0.7s var(--ease);
+}
+.emb.again .keycap > rect {
+  animation: keylit-again 0.7s ease;
+}
 @keyframes press {
   30%,
   60% {
@@ -303,6 +317,18 @@ kbd {
   }
 }
 @keyframes keylit {
+  30%,
+  60% {
+    stroke: var(--y);
+  }
+}
+@keyframes press-again {
+  30%,
+  60% {
+    transform: translateY(8px);
+  }
+}
+@keyframes keylit-again {
   30%,
   60% {
     stroke: var(--y);
