@@ -10,7 +10,19 @@ import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import { getCollection, render } from 'astro:content';
 import SiteHead from '../components/SiteHead.astro';
-import { email, github, lede, location, name, outside, role, talk } from '../data/profile';
+import {
+  email,
+  games,
+  github,
+  lede,
+  location,
+  mainLanguage,
+  name,
+  outside,
+  role,
+  talk,
+  timezone,
+} from '../data/profile';
 import '../styles/profile.css';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -161,7 +173,7 @@ const year = new Date().getFullYear();
               </div>
               <div class="stat" style="--i: 1">
                 <dt class="lbl">Main</dt>
-                <dd>Go</dd>
+                <dd>{mainLanguage}</dd>
               </div>
               <div class="stat" style="--i: 2">
                 <dt class="lbl">Origin</dt>
@@ -169,11 +181,13 @@ const year = new Date().getFullYear();
               </div>
               <div class="stat" style="--i: 3">
                 <dt class="lbl">Region</dt>
-                <dd>{location} (UTC+8)</dd>
+                <dd>
+                  {location} ({timezone})
+                </dd>
               </div>
               <div class="stat" style="--i: 4">
                 <dt class="lbl">Off hours</dt>
-                <dd>Overwatch, Apex Legends</dd>
+                <dd>{games.join(', ')}</dd>
               </div>
             </dl>
           </div>

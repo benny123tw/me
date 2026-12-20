@@ -1,8 +1,14 @@
-// Profile details the terminal homepage shows next to the content collections.
+// Profile details that the terminal homepage and /profile show next to the content collections.
+// Each fact lives here once, so both pages change together.
 
 export const name = 'Benny Yen';
 export const role = 'Software Engineer';
 export const location = 'Taiwan';
+export const timezone = 'UTC+8';
+/** The language shown as "Main" on /profile. */
+export const mainLanguage = 'Go';
+/** Games, shown as off hours in fetch and /profile, and under Gaming. */
+export const games = ['Overwatch', 'Apex Legends'];
 export const email = 'benny123tw@gmail.com';
 export const github = 'https://github.com/benny123tw';
 
@@ -31,7 +37,7 @@ export interface OutsideItem {
 export const outside: OutsideItem[] = [
   {
     title: 'Gaming',
-    text: ['FPS games, mostly Overwatch and Apex Legends.'],
+    text: [`FPS games, mostly ${games.join(' and ')}.`],
   },
   {
     title: 'Community',
