@@ -676,9 +676,10 @@ form.pf input {
 .pane p {
   margin: 0 0 12px;
 }
+/* fetch: the dot B, a dot-leader list, the languages bar and the palette row. */
 .fetch {
   display: grid;
-  gap: 10px 28px;
+  gap: 14px 28px;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
@@ -687,38 +688,196 @@ form.pf input {
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
-.fetch pre {
-  margin: 0;
+.fetch .fi {
+  max-width: 600px;
+}
+.fetch .u {
   color: var(--pink);
+  font-weight: 700;
+}
+.fetch .u i {
+  color: var(--tx);
+  font-style: normal;
+  font-weight: 400;
+}
+.fetch .sep {
+  color: var(--faint);
+}
+.fetch dl {
+  margin: 0;
+}
+.fetch dl > div {
+  display: flex;
+}
+.fetch dt {
+  color: var(--lav);
+}
+.fetch dd {
+  margin: 0;
+  padding-left: 1ch;
+}
+.fetch .lead {
+  flex: 1;
+  min-width: 2ch;
+  white-space: nowrap;
+  height: 1.6em;
+  overflow: hidden;
+  color: var(--faint);
+}
+.fetch .lead::after {
+  content: ' ................................................................................';
+}
+@media (min-width: 560px) {
+  .fetch dl > div:has(.lead) dd {
+    text-align: right;
+  }
+}
+@media (max-width: 559px) {
+  .fetch dl > div {
+    flex-wrap: wrap;
+  }
+  .fetch .lead {
+    display: none;
+  }
+  .fetch dt::after {
+    content: ':';
+  }
+}
+.fv {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 4px;
+}
+.fv:hover {
+  color: var(--cy);
+  text-decoration-color: var(--cy);
+}
+.dotb circle {
+  fill: var(--lav);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-sweep 1.4s ease-out both;
+  animation-delay: var(--d);
+}
+/* One pass through the palette, settling on lavender. */
+@keyframes dot-sweep {
+  0% {
+    fill: var(--faint);
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  15% {
+    fill: var(--pink);
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  30% {
+    fill: var(--org);
+    transform: scale(1);
+  }
+  45% {
+    fill: var(--yel);
+  }
+  60% {
+    fill: var(--mint);
+  }
+  75% {
+    fill: var(--cy);
+  }
+  90% {
+    fill: var(--pur);
+  }
+  100% {
+    fill: var(--lav);
+  }
+}
+.fetch .lh {
+  margin-top: 12px;
+  color: var(--dim);
+}
+.lbar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  max-width: 420px;
+  margin: 6px 0 4px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.lkey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.lkey i,
+.pal i,
+.blocks i {
+  display: inline-block;
+}
+.lkey i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.pal {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pal i {
+  width: 30px;
+  height: 16px;
+  border-radius: 3px;
+  transition: transform 0.15s;
+}
+.pal:hover i {
+  transform: translateY(-2px);
+}
+.pal:hover i:nth-child(even) {
+  transform: translateY(2px);
+}
+/* neofetch: the classic look, a rainbow block B and colour blocks at the end. */
+.neo pre {
+  margin: 0;
   font-size: 13px;
   line-height: 1.05;
   font-weight: 700;
 }
-.fetch dl {
+.neo dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 14px;
-  margin: 0;
+  gap: 0 1ch;
 }
-.fetch dt {
+.neo dt {
   color: var(--pink);
   font-weight: 700;
 }
-.fetch dd {
-  margin: 0;
+.neo dt::after {
+  content: ':';
+  color: var(--tx);
+  font-weight: 400;
 }
-.fetch .u {
-  grid-column: 1/-1;
-  color: #fff;
-  font-weight: 700;
+.neo dd {
+  padding: 0;
 }
-.fetch .u i {
-  color: var(--pink);
-  font-style: normal;
+.blocks {
+  display: flex;
+  margin-top: 12px;
 }
-.fetch .sep {
-  grid-column: 1/-1;
-  color: var(--faint);
+.blocks i {
+  width: 3ch;
+  height: 1.4em;
 }
 .man {
   white-space: pre-wrap;

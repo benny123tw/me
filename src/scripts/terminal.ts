@@ -281,9 +281,12 @@ function shell(raw: string) {
       return;
     }
     case 'fetch':
+      print(c, V.fetch);
+      return;
+    // Not listed anywhere: the site reports on itself, for whoever tries the real command.
     case 'neofetch':
     case 'fastfetch':
-      print(c, V.fetch);
+      print(c, V.neofetch);
       return;
     case 'git':
       print(
@@ -790,6 +793,9 @@ function vimRun(raw: string) {
       return;
     case 'fetch':
       openSplit('fetch', V.fetch);
+      return;
+    case 'neofetch':
+      openSplit('neofetch', V.neofetch);
       return;
     case 'find':
     case 'Telescope':

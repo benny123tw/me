@@ -28,7 +28,7 @@ export interface TerminalData {
   work: string[];
   email: string;
   github: string;
-  views: { whoami: string; fetch: string; log: string; man: string };
+  views: { whoami: string; fetch: string; neofetch: string; log: string; man: string };
 }
 
 const esc = (s: string) =>
@@ -240,23 +240,109 @@ export async function terminalData(): Promise<TerminalData> {
     files[`work/${entry.id}.md`] = d.lines;
   }
 
-  const stacks = ['Go', 'TypeScript', 'Kubernetes', 'Playwright'];
+  const stages = path.map((p) => esc(p.data.stage)).join(' → ');
+  const offHours = 'Overwatch, Apex Legends';
+  const tools = ['Kubernetes', 'Playwright', 'AWS', 'Prometheus', 'Grafana'];
+  // Languages counted across work/ for the fetch bar, each with its colour. A language that no
+  // entry lists drops out of the bar, so add new ones here when a work entry starts using them.
+  const LANGS: Record<string, string> = {
+    Go: 'cy',
+    TypeScript: 'pur',
+    'Node.js': 'mint',
+    Python: 'yel',
+    Java: 'org',
+  };
+  const langs = Object.keys(LANGS)
+    .map((l) => ({ l, n: work.filter((w) => w.data.stack.includes(l)).length }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+  const palette = ['pink', 'org', 'yel', 'mint', 'cy', 'pur', 'lav'];
+
+  /** The B drawn with the desk's own dots; each dot's delay makes the colour sweep left to right. */
+  const dotB = () => {
+    const rows = [
+      '######.',
+      '##..##.',
+      '##..##.',
+      '#####..',
+      '##...##',
+      '##...##',
+      '##...##',
+      '######.',
+    ];
+    const gap = 16;
+    const dots = rows.flatMap((row, y) =>
+      row
+        .split('')
+        .flatMap((ch, x) =>
+          ch === '#'
+            ? [
+                `<circle cx="${x * gap + 8}" cy="${y * gap + 8}" r="6" style="--d:${x * 70 + y * 25}ms"/>`,
+              ]
+            : [],
+        ),
+    );
+    return `<svg class="dotb" width="${7 * gap}" height="${8 * gap}" aria-hidden="true">${dots.join('')}</svg>`;
+  };
+  const go = (label: string, cmd: string) =>
+    `<button type="button" class="fv" data-run="${esc(cmd)}">${label}</button>`;
+  const row = (k: string, v: string) =>
+    `<div><dt>${k}</dt><span class="lead" aria-hidden="true"></span><dd>${v}</dd></div>`;
+
+  const neoArt = ['██████╗ ', '██╔══██╗', '██████╔╝', '██╔══██╗', '██████╔╝', '╚═════╝ ']
+    .map((l, i) => `<span style="color:var(--${palette[i]})">${l}</span>`)
+    .join('\n');
+  const neoRow = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`;
+
   const views = {
     whoami: `<span class="big">${esc(name)}<i>.</i></span>${esc(role)}, based in ${esc(location)}.\n${esc(lede)}`,
-    fetch: `<div class="fetch"><pre aria-hidden="true">██████╗
-██╔══██╗
-██████╔╝
-██╔══██╗
-██████╔╝
-╚═════╝ </pre><dl>
-<dt class="u">benny<i>@</i>bennyyen.com</dt><dd class="sep">────────────────────────</dd>
-<dt>role</dt><dd>${esc(role)}</dd>
-<dt>location</dt><dd>${esc(location)} (UTC+8)</dd>
-<dt>path</dt><dd>${path.map((p) => esc(p.data.stage)).join(' → ')}</dd>
-<dt>stack</dt><dd>${stacks.join(', ')}</dd>
-<dt>work</dt><dd>${work.length} projects in work/</dd>
-<dt>off hours</dt><dd>Overwatch, Apex Legends</dd>
-<dt>contact</dt><dd>${esc(email)}</dd></dl></div>`,
+    fetch: [
+      `<div class="fetch">${dotB()}<div class="fi">`,
+      '<div class="u">benny<i>@</i>bennyyen.com</div>',
+      '<div class="sep" aria-hidden="true">──────────────────────────</div>',
+      '<dl>',
+      row('role', esc(role)),
+      row('location', `${esc(location)} (UTC+8)`),
+      row('path', go(stages, 'git log')),
+      row('work', go(`${work.length} projects`, 'ls work')),
+      row('tools', tools.join(', ')),
+      row('off hours', offHours),
+      row('contact', go(esc(email), 'mail')),
+      '</dl>',
+      '<div class="lh">languages across work/</div>',
+      `<div class="lbar" role="img" aria-label="${langs.map((x) => `${x.l}: ${x.n} of ${work.length} projects`).join(', ')}">`,
+      ...langs.map((x) => `<i style="flex:${x.n};background:var(--${LANGS[x.l]})"></i>`),
+      '</div><div class="lkey" aria-hidden="true">',
+      ...langs.map(
+        (x) => `<span><i style="background:var(--${LANGS[x.l]})"></i>${esc(x.l)} ${x.n}</span>`,
+      ),
+      '</div>',
+      // The palette row: clicking it runs the hidden `rain`.
+      '<button type="button" class="pal" data-run="rain" aria-label="rain">',
+      ...palette.map((c) => `<i style="background:var(--${c})"></i>`),
+      '</button></div></div>',
+    ].join(''),
+    neofetch: [
+      `<div class="fetch neo"><pre aria-hidden="true">${neoArt}</pre><div class="fi">`,
+      '<div class="u">benny<i>@</i>bennyyen.com</div>',
+      '<div class="sep" aria-hidden="true">──────────────────</div>',
+      '<dl>',
+      neoRow('OS', 'bennyyen.com (Astro 7, static)'),
+      neoRow('Host', 'Cloudflare Workers'),
+      neoRow('Uptime', 'online since December 2026'),
+      neoRow('Packages', `${work.length} (${go('work/', 'ls work')})`),
+      neoRow('Shell', 'a small one, in your browser'),
+      neoRow('Editor', `${go('vim', 'vim .')} (read-only)`),
+      neoRow('Font', 'JetBrains Mono, Space Grotesk'),
+      neoRow('Theme', 'follows your system; the window stays dark'),
+      neoRow('Role', esc(role)),
+      neoRow('Path', stages),
+      neoRow('Off hours', offHours),
+      neoRow('Contact', go(esc(email), 'mail')),
+      '</dl><div class="blocks" aria-hidden="true">',
+      ...[...palette, 'tx'].map((c) => `<i style="background:var(--${c})"></i>`),
+      '</div></div></div>',
+    ].join(''),
     log: `<div class="glog">${[...path]
       .reverse()
       .map((p, i, all) => {
