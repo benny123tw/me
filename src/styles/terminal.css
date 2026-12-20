@@ -146,6 +146,32 @@ input {
   color: var(--desk);
 }
 
+/* The way out for readers who skip the terminal (#29): a filled pill, so it reads first. */
+.top nav a.gui {
+  background: var(--ink);
+  color: var(--desk);
+  border-color: var(--ink);
+}
+.top nav a.gui:hover {
+  background: none;
+  color: var(--ink);
+}
+/* startx: the screen wipes to the profile page's yellow before it opens. */
+.xwipe::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #e2ff1f;
+  transform-origin: top;
+  animation: xwipe 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes xwipe {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 /* window */
 .win {
   background: var(--bg);

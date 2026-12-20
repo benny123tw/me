@@ -1,0 +1,432 @@
+---
+// The "graphical session": a skimmable page for readers who skip the terminal (#29).
+// Everything comes from the same collections and profile as the terminal, and the page reads
+// fine without JavaScript; src/scripts/profile.ts adds the tabs, keys and achievements.
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700-italic.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
+import { getCollection, render } from 'astro:content';
+import SiteHead from '../components/SiteHead.astro';
+import { email, github, lede, location, name, outside, role, talk } from '../data/profile';
+import '../styles/profile.css';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
+const bodies = await Promise.all(work.map((entry) => render(entry)));
+const stages = await Promise.all(path.map((stage) => render(stage)));
+
+// Ability keys, in work order. Entries past the fifth are listed without a key.
+const KEYS = ['Q', 'E', 'R', 'F', 'C'];
+// Small illustrative animations for each entry; a new entry gets the generic one.
+const PREVIEW: Record<string, string> = {
+  'agent-installer-cli': 'term',
+  'oauth-sdks': 'sdk',
+  'model-gateway': 'gw',
+  'testing-framework': 'tests',
+  'kubernetes-operations': 'ns',
+};
+const [firstName, ...rest] = name.split(' ');
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title="Benny Yen · Profile"
+      description="Benny Yen is a software engineer in Taiwan. His work, career path and contact details on one page."
+      themeLight="#e6e6e0"
+      themeDark="#0f0f0f"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#loadout">
+      Skip to work
+    </a>
+    <header class="top">
+      <a class="logo" href="#top" aria-label={`${name}, back to top`}>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 2 37 11v18L20 38 3 29V11Z" fill="#e2ff1f"></path>
+          <path
+            d="M13 12h8a4 4 0 0 1 0 8h-8zm0 8h9a4 4 0 0 1 0 8h-9zM13 12v16"
+            fill="none"
+            stroke="#0e0e0e"
+            stroke-width="3"
+          ></path>
+        </svg>
+        <span>{name}</span>
+      </a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#loadout">Loadout</a>
+        <a href="#lore">Lore</a>
+        <a href="#party">Party up</a>
+      </nav>
+      <button
+        class="pill"
+        type="button"
+        id="achb"
+        aria-expanded="false"
+        aria-controls="panel"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7 3h10v3h4v3a5 5 0 0 1-5 5 5 5 0 0 1-3 2.6V19h3v2H8v-2h3v-2.4A5 5 0 0 1 8 14a5 5 0 0 1-5-5V6h4zm0 5H5v1a3 3 0 0 0 2.2 2.9A5 5 0 0 1 7 11zm10 0v3a5 5 0 0 1-.2.9A3 3 0 0 0 19 9V8z"></path>
+        </svg>
+        <span class="vh">Achievements</span>
+        <span id="achc"></span>
+      </button>
+      <a class="pill" href="/" title="Back to the terminal">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="m5 7 5 5-5 5M12 18h7"></path>
+        </svg>
+        <span class="t">Terminal</span>
+      </a>
+    </header>
+
+    <main id="top">
+      <section class="band hero" aria-labelledby="name">
+        <div class="scan" aria-hidden="true"></div>
+        <div class="wrap">
+          <div class="ident">
+            <div class="emb" aria-hidden="true">
+              <svg viewBox="0 0 100 100" class="r1">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="47"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-dasharray="10 6"
+                ></circle>
+              </svg>
+              <svg viewBox="0 0 100 100" class="r2">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="39"
+                  fill="none"
+                  stroke="#e2ff1f"
+                  stroke-width="5"
+                  stroke-dasharray="40 22"
+                ></circle>
+              </svg>
+              <svg viewBox="0 0 100 100">
+                <path d="M50 22 74 36v28L50 78 26 64V36Z" fill="currentColor"></path>
+                <path
+                  d="M42 38h10a5 5 0 0 1 0 10H42zm0 10h11a5 5 0 0 1 0 10H42zM42 38v20"
+                  fill="none"
+                  stroke="#e2ff1f"
+                  stroke-width="4"
+                ></path>
+              </svg>
+            </div>
+            <div>
+              <p class="tagrow">
+                <span class="chip y">{role}</span>
+                <span class="chip">Region: {location}</span>
+              </p>
+              <h1 id="name">
+                {firstName}
+                <span>{rest.join(' ')}</span>
+              </h1>
+            </div>
+            <p class="tag">{lede}</p>
+            <p class="cta">
+              <a class="btn" href="#party">
+                Party up <small>Email</small>
+              </a>
+              <a class="btn k" href={github}>
+                GitHub ↗
+              </a>
+            </p>
+          </div>
+          <div class="card" aria-labelledby="pp">
+            <h2 class="lbl" id="pp">
+              Player profile
+            </h2>
+            <dl>
+              <div class="stat" style="--i: 0">
+                <dt class="lbl">Class</dt>
+                <dd class="hl">{role}</dd>
+              </div>
+              <div class="stat" style="--i: 1">
+                <dt class="lbl">Main</dt>
+                <dd>Go</dd>
+              </div>
+              <div class="stat" style="--i: 2">
+                <dt class="lbl">Origin</dt>
+                <dd>{path[0]?.data.stage}</dd>
+              </div>
+              <div class="stat" style="--i: 3">
+                <dt class="lbl">Region</dt>
+                <dd>{location} (UTC+8)</dd>
+              </div>
+              <div class="stat" style="--i: 4">
+                <dt class="lbl">Off hours</dt>
+                <dd>Overwatch, Apex Legends</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="band load" id="loadout" aria-labelledby="load-h">
+        <div class="wrap">
+          <div class="head">
+            <h2 id="load-h">Loadout</h2>
+            <p>
+              {work.length} things I build and maintain.
+              <span class="js"> Pick an ability, or press its key.</span>
+            </p>
+          </div>
+          <div class="keys" role="tablist" id="keys" aria-label="Projects" hidden>
+            {work.map((entry, i) => (
+              <button
+                class="ab"
+                role="tab"
+                type="button"
+                id={`tab-${entry.id}`}
+                aria-controls={`w-${entry.id}`}
+                aria-selected="false"
+                data-key={KEYS[i] ?? ''}
+              >
+                {KEYS[i] && <kbd aria-hidden="true">{KEYS[i]}</kbd>}
+                <b>{entry.data.title}</b>
+                <small>{entry.data.role}</small>
+                <i class="cd" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          {work.map((entry, i) => {
+            const { Content } = bodies[i];
+            const kind = PREVIEW[entry.id] ?? 'generic';
+            return (
+              <article class="det" id={`w-${entry.id}`} aria-labelledby={`h-${entry.id}`}>
+                <div class="prev" data-kind={kind} aria-hidden="true">
+                  <span class="cap">Preview · {entry.data.title}</span>
+                  {kind === 'term' && (
+                    <div class="term">
+                      {[
+                        ['$', 'install claude-code'],
+                        ['', 'detecting platform … ok'],
+                        ['$', 'auth login'],
+                        ['', 'signed in through OAuth ✓'],
+                        ['$', '--help'],
+                        ['', 'commands grouped and ready'],
+                      ].map(([p, t], j) => (
+                        <div style={`--i:${j}`}>
+                          {p && <i>{p} </i>}
+                          {t}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {kind === 'sdk' && (
+                    <div class="sdk">
+                      {['Node.js', 'Go', 'Python', 'Java'].map((l, j) => (
+                        <i style={`--i:${j}`}>{l}</i>
+                      ))}
+                      <b>OAuth 2.0</b>
+                    </div>
+                  )}
+                  {kind === 'gw' && (
+                    <svg class="gw" viewBox="0 0 400 250">
+                      {[60, 125, 190].flatMap((y) =>
+                        [85, 165].map((y2) => <path d={`M112 ${y} L200 125 L330 ${y2}`} />),
+                      )}
+                      {[
+                        ['Coding tools', 60],
+                        ['Chat', 125],
+                        ['Scripts', 190],
+                      ].map(([t, y]) => (
+                        <text x="12" y={Number(y) + 5}>
+                          {t}
+                        </text>
+                      ))}
+                      <text x="338" y="90">
+                        Cloud
+                      </text>
+                      <text x="338" y="170">
+                        On-prem
+                      </text>
+                      <rect class="hub" x="150" y="105" width="100" height="40" />
+                      <text class="hub" x="200" y="132" text-anchor="middle">
+                        Gateway
+                      </text>
+                    </svg>
+                  )}
+                  {kind === 'tests' && (
+                    <>
+                      <div class="tests">
+                        {Array.from({ length: 48 }, (_, j) => (
+                          <i style={`--i:${j}`} />
+                        ))}
+                      </div>
+                      <span class="res">suite green</span>
+                    </>
+                  )}
+                  {kind === 'ns' && (
+                    <div class="ns">
+                      {Array.from({ length: 7 }, (_, j) => (
+                        <i style={`--i:${j}`} />
+                      ))}
+                    </div>
+                  )}
+                  {kind === 'generic' && (
+                    <div class="tests">
+                      {Array.from({ length: 24 }, (_, j) => (
+                        <i style={`--i:${j}`} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div class="dt">
+                  {KEYS[i] && <p class="lbl">Ability {KEYS[i]}</p>}
+                  <h3 id={`h-${entry.id}`}>{entry.data.title}</h3>
+                  <p class="role">{entry.data.role}</p>
+                  <ul class="tools" aria-label="Stack">
+                    {entry.data.stack.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                  <p class="sum">{entry.data.summary}</p>
+                  <div class="body">
+                    <Content />
+                  </div>
+                  {entry.data.stat && (
+                    <p class="stat2">
+                      {entry.data.stat.label}: <b>{entry.data.stat.value}</b>
+                    </p>
+                  )}
+                  {entry.data.lesson && (
+                    <div class="lesson">
+                      <span>Lesson</span>
+                      <p>{entry.data.lesson}</p>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          <p class="hintk js">
+            Keys:{' '}
+            {KEYS.slice(0, work.length).map((k) => (
+              <kbd>{k}</kbd>
+            ))}
+          </p>
+        </div>
+      </section>
+
+      <section class="band lore" id="lore" aria-labelledby="lore-h">
+        <div class="wrap">
+          <div class="txt">
+            <h2 id="lore-h">Lore</h2>
+            <p>{lede}</p>
+            <p>
+              {talk.before}
+              <a href={talk.href}>{talk.label}</a>
+              {talk.after}
+            </p>
+            <div class="card off">
+              <h3>Side quests</h3>
+              <dl>
+                {outside.map((item) => (
+                  <div>
+                    <dt>{item.title}</dt>
+                    <dd>
+                      {item.text[0]}
+                      {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
+                      {item.text[2]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+          <div class="card season">
+            <h3 class="lbl">Season path</h3>
+            <div class="xp" aria-hidden="true">
+              <i id="xp"></i>
+            </div>
+            <ol class="ms">
+              {path.map((stage, i) => {
+                const { Content } = stages[i];
+                return (
+                  <li class={i === path.length - 1 ? 'now' : ''}>
+                    <b>{stage.data.stage}</b>
+                    <Content />
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="band party" id="party" aria-labelledby="party-h">
+        <div class="wrap">
+          <div>
+            <h2 id="party-h">Party up</h2>
+            <p class="sub">Say hello. Email is the best way to reach me.</p>
+          </div>
+          <div class="inv">
+            <p class="lbl">Send an invite to</p>
+            <a class="mail" href={`mailto:${email}`}>
+              {email}
+            </a>
+            <p class="row">
+              <button class="btn" type="button" id="copy" data-email={email} hidden>
+                Copy address
+              </button>
+              <a class="btn k" href={github}>
+                GitHub ↗
+              </a>
+            </p>
+            <p class="cs" id="cs" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>
+        © {year} {name} · <a href="/">Back to the terminal</a>
+      </span>
+      <span>
+        An original game menu, not affiliated with any game.
+        <span class="js">
+          {' '}
+          Try <kbd>T</kbd>
+        </span>
+      </span>
+    </footer>
+
+    <div class="panel" id="panel" hidden role="dialog" aria-label="Achievements">
+      <h3>Achievements</h3>
+      <ul id="alist"></ul>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7 3h10v3h4v3a5 5 0 0 1-5 5 5 5 0 0 1-3 2.6V19h3v2H8v-2h3v-2.4A5 5 0 0 1 8 14a5 5 0 0 1-5-5V6h4z"></path>
+      </svg>
+      <small>Achievement unlocked</small>
+      <b id="tt"></b>
+      <span id="td"></span>
+    </div>
+
+    <script>
+      import { startProfile } from '../scripts/profile';
+      startProfile();
+    </script>
+  </body>
+</html>

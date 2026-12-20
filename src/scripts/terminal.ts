@@ -196,6 +196,39 @@ function renderGhost() {
   ghost.innerHTML = hiCmd(v, promptIn.selectionStart === v.length ? suggestion(v) : '');
 }
 
+/** Prints a few boot lines, wipes the screen in yellow and opens the graphical session, /profile. */
+function startx(c: string) {
+  const lines = [
+    'xinit: starting graphical session…',
+    'loading profile.ts … ok',
+    `loading work/ (${WORK.length} entries) … ok`,
+    'loading path/ … ok',
+  ];
+  const go = () => {
+    try {
+      sessionStorage.setItem('startx', '1');
+    } catch {
+      // Without session storage the profile page just skips its startx welcome.
+    }
+    location.href = '/profile';
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    print(c, `<span class="dim">${lines.join('\n')}</span>`);
+    go();
+    return;
+  }
+  print(c, '<span class="dim boot"></span>');
+  const out = hist.lastElementChild?.querySelector('.boot');
+  lines.forEach((l, i) =>
+    setTimeout(() => {
+      if (out) out.textContent += (i ? '\n' : '') + l;
+      sh.scrollTop = sh.scrollHeight;
+    }, i * 140),
+  );
+  setTimeout(() => document.body.classList.add('xwipe'), lines.length * 140 + 120);
+  setTimeout(go, lines.length * 140 + 520);
+}
+
 function print(cmdText: string | null, html = '') {
   const d = document.createElement('div');
   d.className = 'blk';
@@ -353,10 +386,7 @@ function shell(raw: string) {
       return;
     }
     case 'startx':
-      print(
-        c,
-        `<span class="err">startx: no screens found.</span> <span class="dim">This machine is terminal-only. Try ${runBtn('vim .', true)}</span>`,
-      );
+      startx(c);
       return;
     case 'sudo':
       print(

@@ -18,7 +18,7 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 
 ## Layout
 
-- `src/pages/`: pages. `index.astro` is the terminal, and `404.astro` uses the same style.
+- `src/pages/`: pages. `index.astro` is the terminal, `404.astro` uses the same style, and `profile.astro` is the game-menu page that `startx` and the header link open. It renders the same collections, works without JavaScript, and `src/scripts/profile.ts` adds the ability tabs, keys and achievements.
 - `src/content/work/*.md` and `src/content/path/*.md`: work entries and career stages. Work frontmatter holds `order`, `title`, `role`, `stack`, `summary`, and optional `featured`, `stat` and `lesson`. Path frontmatter holds `order` and `stage`, with the paragraph as the body. The schema is in `src/content.config.ts`.
 - `src/data/profile.ts`: email, GitHub, the introduction, outside-work items and the talk link.
 - `src/lib/terminal.ts`: turns the collections and the profile into the terminal's files (`README.md`, `about.md`, `contact.md`, `work/<id>.md`) and views (`fetch`, `neofetch`, `git log`, `man`) at build time.
