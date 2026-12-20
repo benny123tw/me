@@ -262,6 +262,8 @@ export async function terminalData(): Promise<TerminalData> {
     'Node.js': 'mint',
     Python: 'yel',
     Java: 'org',
+    PHP: 'lav',
+    Rust: 'pink',
   };
   const langs = Object.keys(LANGS)
     .map((l) => ({ l, n: work.filter((w) => w.data.stack.includes(l)).length }))
