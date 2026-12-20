@@ -1,6 +1,6 @@
 ---
 order: 1
-stage: QA engineer
+stage: QA Engineer
 ---
 
 Built end-to-end test projects with Cypress, then Playwright. The last one became a shared framework

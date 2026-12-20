@@ -1,6 +1,6 @@
 ---
 order: 2
-stage: Backend engineer
+stage: Backend Engineer
 ---
 
 Took over the company’s AI agent installer, built SDKs for our OAuth service, maintain the AI model
