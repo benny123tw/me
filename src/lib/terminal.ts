@@ -3,7 +3,18 @@
 // src/data/profile.ts.
 
 import { getCollection } from 'astro:content';
-import { email, github, lede, location, name, outside, role, talk } from '../data/profile';
+import {
+  email,
+  games,
+  github,
+  lede,
+  location,
+  name,
+  outside,
+  role,
+  talk,
+  timezone,
+} from '../data/profile';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
 export interface Line {
@@ -241,7 +252,7 @@ export async function terminalData(): Promise<TerminalData> {
   }
 
   const stages = path.map((p) => esc(p.data.stage)).join(' → ');
-  const offHours = 'Overwatch, Apex Legends';
+  const offHours = games.join(', ');
   const tools = ['Kubernetes', 'Playwright', 'AWS', 'Prometheus', 'Grafana'];
   // Languages counted across work/ for the fetch bar, each with its colour. A language that no
   // entry lists drops out of the bar, so add new ones here when a work entry starts using them.
@@ -302,7 +313,7 @@ export async function terminalData(): Promise<TerminalData> {
       '<div class="sep" aria-hidden="true">──────────────────────────</div>',
       '<dl>',
       row('role', esc(role)),
-      row('location', `${esc(location)} (UTC+8)`),
+      row('location', `${esc(location)} (${timezone})`),
       row('path', go(stages, 'git log')),
       row('work', go(`${work.length} projects`, 'ls work')),
       row('tools', tools.join(', ')),

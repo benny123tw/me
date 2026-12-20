@@ -8,7 +8,9 @@ interface Props {
 }
 
 const { title, description, noIndex = false, themeLight, themeDark } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+// Pages are built as files (astro.config.ts), so the path ends in .html: drop it, and index too.
+const path = Astro.url.pathname.replace(/(index)?\.html$/, '');
+const canonical = new URL(path, Astro.site ?? Astro.url.origin);
 // Social preview image, rendered from scripts/og/og.html with `pnpm og`.
 const image = new URL('/og.png', Astro.site ?? Astro.url.origin);
 ---
