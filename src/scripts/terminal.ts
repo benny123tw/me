@@ -1,6 +1,7 @@
 // Client side of the terminal homepage: a small shell, and a read-only vim that `vim .` opens.
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
+import { external } from '../lib/icons';
 import type { Line, TerminalData } from '../lib/terminal';
 
 type Win = 'tree' | 'buf' | 'split';
@@ -56,7 +57,7 @@ function setHash(h: string) {
 }
 
 const mailView = (note = '') =>
-  `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${EMAIL}</p><p><button class="btn" type="button" data-copy>Copy address</button><a class="btn g" href="mailto:${EMAIL}">Open mail app</a><a class="btn g" href="${data.github}">GitHub ↗</a></p>`;
+  `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${EMAIL}</p><p><button class="btn" type="button" data-copy>Copy address</button><a class="btn g" href="mailto:${EMAIL}">Open mail app</a><a class="btn g" href="${data.github}">GitHub${external}</a></p>`;
 
 async function copyMail(): Promise<boolean> {
   try {

@@ -23,6 +23,7 @@ import {
   talk,
   timezone,
 } from '../data/profile';
+import { external } from '../lib/icons';
 import '../styles/profile.css';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -159,7 +160,8 @@ const year = new Date().getFullYear();
                 Party up <small>Email</small>
               </a>
               <a class="btn k" href={github}>
-                GitHub ↗
+                GitHub
+                <Fragment set:html={external} />
               </a>
             </p>
           </div>
@@ -424,7 +426,8 @@ const year = new Date().getFullYear();
                 Copy address
               </button>
               <a class="btn k" href={github}>
-                GitHub ↗
+                GitHub
+                <Fragment set:html={external} />
               </a>
             </p>
             <p class="cs" id="cs" role="status" aria-live="polite"></p>

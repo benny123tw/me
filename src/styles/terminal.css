@@ -1517,3 +1517,9 @@ footer {
     transition: none !important;
   }
 }
+
+/* The external-link arrow (src/lib/icons.ts); flex buttons space it with their own gap. */
+.ext {
+  margin-left: 0.25em;
+  flex: none;
+}

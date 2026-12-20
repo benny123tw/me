@@ -7,6 +7,7 @@ import '@fontsource/space-grotesk/latin-600.css';
 import { getCollection } from 'astro:content';
 import SiteHead from '../components/SiteHead.astro';
 import { email, github, lede, location, name, role } from '../data/profile';
+import { external } from '../lib/icons';
 import { terminalData } from '../lib/terminal';
 import '../styles/terminal.css';
 
@@ -42,7 +43,10 @@ const year = new Date().getFullYear();
           <a href="/profile" class="gui">
             Profile
           </a>
-          <a href={github}>GitHub ↗</a>
+          <a href={github}>
+            GitHub
+            <Fragment set:html={external} />
+          </a>
           <a href={`mailto:${email}`} data-run="mail">
             Email
           </a>
