@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import { getCollection, render } from 'astro:content';
+import Mark from '../components/Mark.astro';
 import SiteHead from '../components/SiteHead.astro';
 import {
   email,
@@ -62,15 +63,7 @@ const year = new Date().getFullYear();
     </a>
     <header class="top">
       <a class="logo" href="#top" aria-label={`${name}, back to top`}>
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M20 2 37 11v18L20 38 3 29V11Z" fill="#e2ff1f"></path>
-          <path
-            d="M13 12h8a4 4 0 0 1 0 8h-8zm0 8h9a4 4 0 0 1 0 8h-9zM13 12v16"
-            fill="none"
-            stroke="#0e0e0e"
-            stroke-width="3"
-          ></path>
-        </svg>
+        <Mark />
         <span>{name}</span>
       </a>
       <nav class="tabs" aria-label="Sections">
@@ -111,39 +104,9 @@ const year = new Date().getFullYear();
         <div class="scan" aria-hidden="true"></div>
         <div class="wrap">
           <div class="ident">
-            <div class="emb" aria-hidden="true">
-              <svg viewBox="0 0 100 100" class="r1">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="47"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-dasharray="10 6"
-                ></circle>
-              </svg>
-              <svg viewBox="0 0 100 100" class="r2">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="39"
-                  fill="none"
-                  stroke="#e2ff1f"
-                  stroke-width="5"
-                  stroke-dasharray="40 22"
-                ></circle>
-              </svg>
-              <svg viewBox="0 0 100 100">
-                <path d="M50 22 74 36v28L50 78 26 64V36Z" fill="currentColor"></path>
-                <path
-                  d="M42 38h10a5 5 0 0 1 0 10H42zm0 10h11a5 5 0 0 1 0 10H42zM42 38v20"
-                  fill="none"
-                  stroke="#e2ff1f"
-                  stroke-width="4"
-                ></path>
-              </svg>
-            </div>
+            <button class="emb" type="button" id="key" aria-label="Press the key">
+              <Mark />
+            </button>
             <div>
               <p class="tagrow">
                 <span class="chip y">{role}</span>

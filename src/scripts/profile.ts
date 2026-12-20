@@ -100,6 +100,17 @@ export function startProfile() {
     // No session storage: arriving through startx just isn't noticed.
   }
 
+  /* the hero key follows the press: down while the pointer or key is held, up on release */
+  const key = byId<HTMLButtonElement>('key');
+  const hold = (down: boolean) => key.classList.toggle('down', down);
+  key.addEventListener('pointerdown', () => hold(true));
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur', 'keyup']) {
+    key.addEventListener(type, () => hold(false));
+  }
+  key.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') hold(true);
+  });
+
   /* loadout */
   const keys = byId('keys');
   const tabs = [...keys.querySelectorAll<HTMLButtonElement>('.ab')];
