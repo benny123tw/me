@@ -27,6 +27,8 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 
 Use `.astro` components for static content. A `.vue` component ships JavaScript only when rendered with a client directive such as `client:visible`.
 
+The social preview image `public/og.png` is rendered from `scripts/og/og.html` by `pnpm og`, which needs a local Chrome (set `CHROME` if it is elsewhere). Run it again after changing the name or role.
+
 Fonts (JetBrains Mono, Space Grotesk) are self-hosted through Fontsource. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
 
 ## Toolchain
