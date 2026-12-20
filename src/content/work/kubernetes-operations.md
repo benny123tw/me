@@ -9,6 +9,10 @@ stat:
 summary: >-
   Day-to-day platform requests: alert triage, new namespaces, permission changes, and storage. I
   learned each operation by hand first, then wrote agent skills to carry the routine parts.
+lesson: >-
+  This was my first time doing the infra team’s work. Before, I was a user who only cared about how
+  to deploy and how my own pods were doing. Even entry-level operations gave me a far more direct
+  feel for Kubernetes, and for how infrastructure is governed in a large company.
 ---
 
 - Wrote a chain of skills for alerts: one triages the alert emails, one investigates the problem
