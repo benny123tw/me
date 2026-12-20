@@ -15,18 +15,27 @@ export const github = 'https://github.com/benny123tw';
 export const lede =
   'I build tools that meet real needs, for me, my team, and the people around us. Most of all, I like owning the infrastructure a project stands on: the builds, releases, and workflows that keep it healthy as it grows.';
 
-export const talk = {
-  before:
-    'How my team runs AI across the company, from sign-in to the model gateway, is covered in my manager’s ',
-  label: 'talk at Hello World Dev Conference 2026',
-  href: 'https://appleboy.github.io/slides/2026/1014-hwdc-talk/slides-zh.html',
-  after: ' (in Chinese).',
-};
-
 export interface Link {
   href: string;
   label: string;
 }
+
+/** My manager's talks about my team's work, newest first. */
+export const talk = {
+  before:
+    'How my team runs AI across the company, from sign-in to the model gateway, is covered in my manager’s talks at ',
+  links: [
+    {
+      label: 'WebConf Taiwan 2026',
+      href: 'https://blog.wu-boy.com/2026/12/webconf-2026-ai-projects-identity-quality-security-zh-tw/',
+    },
+    {
+      label: 'Hello World Dev Conference 2026',
+      href: 'https://appleboy.github.io/slides/2026/1014-hwdc-talk/slides-zh.html',
+    },
+  ] satisfies Link[],
+  after: ' (in Chinese).',
+};
 
 export interface OutsideItem {
   title: string;

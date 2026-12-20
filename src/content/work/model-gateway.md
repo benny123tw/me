@@ -1,5 +1,5 @@
 ---
-order: 3
+order: 4
 title: AI model gateway
 role: Maintainer
 stack: [Go, AWS, OpenAI, Observability]

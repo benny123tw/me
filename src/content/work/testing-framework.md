@@ -1,5 +1,5 @@
 ---
-order: 4
+order: 5
 title: End-to-end testing framework
 role: Designer and builder
 stack: [TypeScript, Playwright, pnpm, Prometheus, Grafana]
