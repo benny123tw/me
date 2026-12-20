@@ -9,9 +9,6 @@
   --stripe: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.025));
   --y: #e2ff1f;
   --yt: light-dark(#566300, #e2ff1f);
-  /* Yellow on an --ink surface, such as the top bar, which turns light in dark mode. #e2ff1f
-     never goes on a light surface (#58), so that case takes the olive instead. */
-  --yi: light-dark(#e2ff1f, #566300);
   --on-y: #0e0e0e;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -184,13 +181,15 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: none;
-  border: 1.5px solid rgba(128, 128, 128, 0.5);
+  /* The top bar turns light in dark mode; there the pills turn black, so their yellow icons
+     still sit on black (#58). */
+  background: light-dark(transparent, #0e0e0e);
+  border: 1.5px solid light-dark(rgba(128, 128, 128, 0.5), #0e0e0e);
   border-radius: 99px;
   min-height: 44px;
   padding: 0 14px;
   cursor: pointer;
-  color: var(--bg);
+  color: light-dark(var(--bg), #f1f1ec);
   font-family: var(--disp);
   font-weight: 700;
   font-size: 16px;
@@ -202,7 +201,7 @@ kbd {
 .pill svg {
   width: 18px;
   height: 18px;
-  color: var(--yi);
+  color: var(--y);
 }
 .pill.bump {
   animation: bump 0.5s var(--ease);
