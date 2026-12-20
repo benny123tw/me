@@ -700,13 +700,13 @@ kbd {
   position: absolute;
   inset: 44px 18px 18px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 .sdk i {
   display: grid;
   place-items: center;
-  font: italic 800 26px var(--disp);
+  font: italic 800 24px var(--disp);
   background: #1d1d1d;
   border: 1px solid #333;
   color: #666;
