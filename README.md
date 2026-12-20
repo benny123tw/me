@@ -4,6 +4,8 @@ My personal website: <https://bennyyen.com>
 
 The homepage is a terminal. Type or click commands such as `whoami`, `fetch`, `git log` or `man benny`, or run `vim .` to read everything in a read-only, keyboard-driven vim. `:q` takes you back to the shell. Every file has its own link, such as `/#oauth-sdks`, and the page still shows a plain summary without JavaScript.
 
+Readers who would rather skip the terminal can open [`/profile`](https://bennyyen.com/profile) from the header, or run `startx`: the same content as a game-menu style page.
+
 ## Stack
 
 Astro with Vue 3 and strict TypeScript, checked and formatted by [Vite+](https://viteplus.dev/). The site is static HTML, deployed with [Void](https://void.cloud/) to Cloudflare Workers.
