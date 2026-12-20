@@ -15,6 +15,7 @@ import {
   talk,
   timezone,
 } from '../data/profile';
+import { markdownLines } from './shell';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
 export interface Line {
@@ -60,24 +61,6 @@ function inline(text: string): string {
       /\[([^\]]+)\]\(([^)]+)\)/g,
       (_, t: string, u: string) => `${mk('[')}<a data-href="${u}">${t}</a>${mk(']')}`,
     );
-}
-
-/**
- * Turns a Markdown body into logical lines: wrapped paragraphs and list items become one line
- * each (the browser wraps them), and blank lines between blocks stay.
- */
-export function markdownLines(body: string): string[] {
-  const out: string[] = [];
-  for (const block of body.trim().split(/\n\s*\n/)) {
-    if (out.length) out.push('');
-    const items: string[] = [];
-    for (const raw of block.split('\n')) {
-      if (/^\s*(?:[-*]|\d+\.)\s/.test(raw) || !items.length) items.push(raw.trimEnd());
-      else items[items.length - 1] += ' ' + raw.trim();
-    }
-    out.push(...items);
-  }
-  return out;
 }
 
 function highlight(line: string): string {

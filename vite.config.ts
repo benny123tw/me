@@ -7,6 +7,10 @@ export default defineConfig({
     astro: true,
     ignorePatterns: ['pnpm-lock.yaml'],
   },
+  test: {
+    // Unit tests for the pure modules; scripts/*.test.mjs run on node:test (pnpm test:previews).
+    include: ['src/**/*.test.ts'],
+  },
   lint: {
     plugins: ['typescript', 'unicorn', 'oxc', 'vue'],
     categories: { correctness: 'error' },

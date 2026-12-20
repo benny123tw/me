@@ -10,7 +10,6 @@ const work = defineCollection({
     role: z.string(),
     stack: z.array(z.string()),
     summary: z.string(),
-    featured: z.boolean().default(false),
     stat: z.object({ label: z.string(), value: z.string() }).optional(),
     lesson: z.string().optional(),
   }),

@@ -2,6 +2,17 @@
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
 import { external } from '../lib/icons';
+import {
+  completeLine,
+  fileToHash,
+  fuzzy,
+  ghostText,
+  hashToFile as fileForHash,
+  listDir,
+  resolveDir,
+  resolveFile,
+  vimMatches,
+} from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
 
 type Win = 'tree' | 'buf' | 'split';
@@ -25,33 +36,12 @@ const esc = (s: string) =>
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
 const { files: FILES, root: ROOT, work: WORK, email: EMAIL, views: V } = data;
+const FILE_NAMES = Object.keys(FILES);
 
 /* ================= files ================= */
 
-function resolve(input: string): string | null {
-  const path = input
-    .replace(/^\.\//, '')
-    .replace(/^~\//, '')
-    .replace(/^\.\.\//, '');
-  for (const f of [path, `work/${path}`, `${path}.md`, `work/${path}.md`]) if (FILES[f]) return f;
-  if (path.length > 1) {
-    const m = Object.keys(FILES).filter(
-      (f) => f.startsWith(path) || f.replace('work/', '').startsWith(path),
-    );
-    if (m.length === 1) return m[0];
-  }
-  return null;
-}
-
-const fileToHash = (f: string) =>
-  f === 'README.md' ? 'readme' : f.replace(/^work\//, '').replace(/\.md$/, '');
-function hashToFile(h: string): string | null {
-  if (!h) return null;
-  if (h === 'vim' || h === 'readme') return 'README.md';
-  if (FILES[`${h}.md`]) return `${h}.md`;
-  if (FILES[`work/${h}.md`]) return `work/${h}.md`;
-  return null;
-}
+const resolve = (input: string) => resolveFile(FILE_NAMES, input);
+const hashToFile = (h: string) => fileForHash(FILE_NAMES, h);
 function setHash(h: string) {
   history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
 }
@@ -147,14 +137,8 @@ const psHtml = () => `<b>benny</b> <em>${cwd}</em> ❯`;
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
-function absDir(input: string): typeof cwd | null {
-  const d = input.replace(/\/$/, '');
-  if (!d || d === '.') return cwd;
-  if (d === '~' || d === '..' || d === '/home/benny') return '~';
-  if ((d === 'work' && cwd === '~') || d === '~/work' || d === '../work') return '~/work';
-  return null;
-}
-const entries = () => (cwd === '~' ? [...ROOT, 'work/'] : [...WORK, '../']);
+const absDir = (input: string) => resolveDir(cwd, input);
+const entries = () => listDir(cwd, ROOT, WORK);
 
 function hiCmd(v: string, sug = ''): string {
   const [, lead = '', w = '', rest = ''] = /^(\s*)(\S*)(.*)$/s.exec(v) ?? [];
@@ -173,23 +157,12 @@ function hiCmd(v: string, sug = ''): string {
   );
 }
 
-function complete(v: string): string[] {
-  const i = v.lastIndexOf(' ');
-  if (i < 0) return NAMES.filter((n) => n.startsWith(v));
-  const c = v.split(' ')[0];
-  if (!PATHCMDS.includes(c)) return [];
-  const head = v.slice(0, i + 1);
-  const part = v.slice(i + 1);
-  return entries()
-    .filter((e) => e.startsWith(part) && (c !== 'cd' || e.endsWith('/')))
-    .map((e) => head + e);
-}
+const complete = (v: string) =>
+  completeLine(v, { names: NAMES, pathCmds: PATHCMDS, entries: entries() });
 
 function suggestion(v: string): string {
-  if (!v || busy) return '';
-  const pool = [...shHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []);
-  const hit = pool.find((x) => x.startsWith(v) && x.length > v.length);
-  return hit ? hit.slice(v.length) : '';
+  if (busy) return '';
+  return ghostText(v, [...shHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []));
 }
 
 function renderGhost() {
@@ -807,6 +780,7 @@ const CMDS = [
   { n: 'help', d: 'Keys and commands' },
   { n: 'q', d: 'Close split, or back to the shell' },
 ];
+const CMD_NAMES = CMDS.map((x) => x.n);
 const HELP = `<h2>help</h2><h3>normal mode</h3><dl class="kt"><dt>j k</dt><dd>Down, up (try 5j)</dd><dt>gg G</dt><dd>Top, bottom</dd><dt>]] [[</dt><dd>Next, previous heading</dd><dt>Enter</dt><dd>Open what is under the cursor</dd><dt>/ n N</dt><dd>Search</dd><dt>Space</dt><dd>Leader menu</dd><dt>Space Space</dt><dd>Find files and headings</dd><dt>Space e</dt><dd>File tree</dd><dt>Space w</dt><dd>Next window</dd></dl><h3>commands</h3><dl class="kt">${CMDS.map((x) => `<dt>:${x.n}</dt><dd>${x.d}</dd>`).join('')}</dl>`;
 
 function vimRun(raw: string) {
@@ -939,14 +913,7 @@ function closeLine() {
   cmd.blur();
   focusWin(active);
 }
-function matches(v: string): string[] {
-  const m = /^(e|edit|open) (.*)$/.exec(v);
-  if (m)
-    return Object.keys(FILES)
-      .filter((f) => f.startsWith(m[2]) || f.replace('work/', '').startsWith(m[2]))
-      .map((f) => `${m[1]} ${f}`);
-  return CMDS.filter((x) => x.n.startsWith(v)).map((x) => x.n);
-}
+const matches = (v: string) => vimMatches(v, FILE_NAMES, CMD_NAMES);
 function suggest() {
   if (cm !== ':') {
     wild.hidden = true;
@@ -1118,27 +1085,6 @@ const ITEMS: Item[] = Object.entries(FILES).flatMap(([f, lines]) => [
       : [],
   ),
 ]);
-function fuzzy(query: string, s: string): { score: number; idx: number[] } | null {
-  const q = query.toLowerCase();
-  const t = s.toLowerCase();
-  let j = 0;
-  let score = 0;
-  let last = -2;
-  const idx: number[] = [];
-  for (let i = 0; i < t.length && j < q.length; i++) {
-    if (t[i] !== q[j]) continue;
-    const boundary = i === 0 || /[\s/\-.]/.test(t[i - 1]);
-    idx.push(i);
-    score +=
-      (i === last + 1 ? 5 : 1) +
-      (boundary ? 3 : 0) +
-      (boundary && j === 0 ? 4 : 0) -
-      (last >= 0 && i > last + 1 ? Math.min(3, (i - last - 1) * 0.2) : 0);
-    last = i;
-    j++;
-  }
-  return j === q.length ? { score: score - t.length * 0.01, idx } : null;
-}
 let fzRes: (Item & { idx: number[] })[] = [];
 let fzSel = 0;
 function fzRender() {

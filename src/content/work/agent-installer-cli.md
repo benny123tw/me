@@ -2,7 +2,6 @@
 order: 1
 title: AI agent installer CLI
 role: Took over, now its owner
-featured: true
 stack: [Go, Cobra, Bubble Tea, GoReleaser, golangci-lint, Gitea Actions]
 stat:
   label: Adoption
