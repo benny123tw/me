@@ -267,7 +267,7 @@ kbd {
   gap: 20px 26px;
   align-items: center;
 }
-/* The hero key is a button: pressing it plays the press again (src/scripts/profile.ts). */
+/* The hero key is a button you can press; it goes nowhere. */
 .emb {
   display: block;
   width: clamp(100px, 14vw, 170px);
@@ -277,6 +277,10 @@ kbd {
   border: 0;
   background: none;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 .emb svg {
@@ -289,9 +293,11 @@ kbd {
    its edge; then the cursor blinks. */
 .emb .keycap {
   animation: press 0.7s var(--ease) 0.4s;
+  transition: transform 0.18s var(--ease);
 }
 .emb .keycap > rect {
   animation: keylit 0.7s ease 0.4s;
+  transition: stroke 0.18s;
 }
 .emb .cur {
   animation: blink 1.1s steps(1) 1.1s infinite;
@@ -303,12 +309,14 @@ kbd {
 .from-startx .emb .cur {
   animation-delay: 1.3s;
 }
-/* Pressed again by hand: the same press with no wait. A second name restarts the animation. */
-.emb.again .keycap {
-  animation: press-again 0.7s var(--ease);
+/* Pressed by hand: down while held, up on release (src/scripts/profile.ts). */
+.emb.down .keycap {
+  transform: translateY(8px);
+  transition-duration: 0.05s;
 }
-.emb.again .keycap > rect {
-  animation: keylit-again 0.7s ease;
+.emb.down .keycap > rect {
+  stroke: var(--y);
+  transition-duration: 0.05s;
 }
 @keyframes press {
   30%,
@@ -317,18 +325,6 @@ kbd {
   }
 }
 @keyframes keylit {
-  30%,
-  60% {
-    stroke: var(--y);
-  }
-}
-@keyframes press-again {
-  30%,
-  60% {
-    transform: translateY(8px);
-  }
-}
-@keyframes keylit-again {
   30%,
   60% {
     stroke: var(--y);
