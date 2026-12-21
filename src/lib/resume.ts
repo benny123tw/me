@@ -8,7 +8,7 @@ import { showDrafts } from './drafts';
 import { withPrivate, type Resume } from './resume-data';
 
 /**
- * Set by `pnpm resume` alone (scripts/resume.mjs), which builds into a folder of its own. The
+ * Set by `pnpm resume` alone (scripts/resume.ts), which builds into a folder of its own. The
  * private file is read here and not through a content collection, so that nothing private reaches
  * Astro's cache or a build that is deployed.
  */

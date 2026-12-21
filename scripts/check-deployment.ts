@@ -7,7 +7,7 @@ for (const [path, status, contentType, marker] of [
   ['/', 200, 'text/html', '<html'],
   ['/favicon.svg', 200, 'image/svg+xml', '<svg'],
   ['/__deployment_check_missing_page__', 404, 'text/html', 'Page not found'],
-]) {
+] as const) {
   const url = new URL(path, base);
   const response = await fetch(url, {
     headers: { accept: contentType },

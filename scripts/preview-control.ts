@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { prepareAssets } from './preview-assets.mjs';
+import { prepareAssets } from './preview-assets.ts';
 import {
   accountId,
   assertPreviewName,
@@ -21,14 +21,48 @@ import {
   previewNumbers,
   previewTarget,
   workersSubdomain,
-} from './preview-policy.mjs';
+  type ChangedFile,
+  type PullRequest,
+  type WorkflowRun,
+} from './preview-policy.ts';
 
-const repository = process.env.GITHUB_REPOSITORY;
-assert.match(repository ?? '', /^[\w.-]+\/[\w.-]+$/);
+interface GitHubPullRequest extends PullRequest {
+  number: number;
+  changed_files: number;
+}
+interface GitHubRun extends WorkflowRun {
+  id: number;
+  html_url: string;
+}
+interface GitHubComment {
+  id: number;
+  body?: string;
+  user: { login: string } | null;
+}
+/** The event that started the workflow: workflow_run has the first, workflow_dispatch the second. */
+interface WorkflowEvent {
+  workflow_run?: { id: number };
+  inputs?: { action?: string; pr?: string };
+}
+interface CloudflareBody<T> {
+  success: boolean;
+  errors?: { code: number }[];
+  result: T;
+}
+
+function env(name: string): string {
+  const value = process.env[name];
+  assert.ok(value, `${name} is missing.`);
+  return value;
+}
+
+const repository = env('GITHUB_REPOSITORY');
+assert.match(repository, /^[\w.-]+\/[\w.-]+$/);
 const apiRoot = `https://api.github.com/repos/${repository}`;
 const marker = '<!-- personal-site-preview -->';
 
-async function github(path, method = 'GET', body) {
+/** Calls the GitHub API. The caller names the type of the answer, which is not checked. */
+async function github<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const payload = body === undefined ? {} : { body: JSON.stringify(body) };
   const response = await fetch(`${apiRoot}${path}`, {
     ...payload,
@@ -42,25 +76,27 @@ async function github(path, method = 'GET', body) {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GitHub ${method} ${path}: HTTP ${response.status}`);
-  return response.status === 204 ? undefined : response.json();
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-async function list(path) {
-  const result = [];
+async function list<T>(path: string): Promise<T[]> {
+  const result: T[] = [];
   for (let page = 1; page <= 30; page++) {
-    const batch = await github(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+    const batch = await github<T[]>(
+      `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`,
+    );
     result.push(...batch);
     if (batch.length < 100) break;
   }
   return result;
 }
 
-async function docsOnly(pr) {
-  return isDocsOnly(await list(`/pulls/${pr.number}/files`), pr.changed_files);
+async function docsOnly(pr: GitHubPullRequest): Promise<boolean> {
+  return isDocsOnly(await list<ChangedFile>(`/pulls/${pr.number}/files`), pr.changed_files);
 }
 
-async function comment(pr, message) {
-  const comments = await list(`/issues/${pr.number}/comments`);
+async function comment(pr: GitHubPullRequest, message: string): Promise<void> {
+  const comments = await list<GitHubComment>(`/issues/${pr.number}/comments`);
   const existing = comments.find(
     (item) => item.user?.login === 'github-actions[bot]' && item.body?.startsWith(marker),
   );
@@ -69,7 +105,7 @@ async function comment(pr, message) {
   else await github(`/issues/${pr.number}/comments`, 'POST', { body });
 }
 
-async function removePreview(pr, reason) {
+async function removePreview(pr: GitHubPullRequest, reason: string): Promise<void> {
   const target = previewTarget(pr.number);
   assertPreviewName(target.name, pr.number);
   const { response, body } = await cloudflare(`/workers/scripts/${target.name}`, 'DELETE');
@@ -87,7 +123,7 @@ async function removePreview(pr, reason) {
   );
 }
 
-async function cloudflare(path, method = 'GET') {
+async function cloudflare<T>(path: string, method = 'GET') {
   assert.ok(process.env.CLOUDFLARE_API_TOKEN, 'Cloudflare token is missing.');
   const response = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${accountId}${path}`,
@@ -97,56 +133,56 @@ async function cloudflare(path, method = 'GET') {
       signal: AbortSignal.timeout(30_000),
     },
   );
-  return { response, body: await response.json() };
+  return { response, body: (await response.json()) as CloudflareBody<T> };
 }
 
-const sweepOutput = () =>
-  appendFileSync(process.env.GITHUB_OUTPUT, 'number=\nmode=sweep\nrun_id=\n');
+const sweepOutput = () => appendFileSync(env('GITHUB_OUTPUT'), 'number=\nmode=sweep\nrun_id=\n');
 
-async function plan() {
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  let number;
-  let run;
+async function plan(): Promise<void> {
+  const event = JSON.parse(readFileSync(env('GITHUB_EVENT_PATH'), 'utf8')) as WorkflowEvent;
+  let number: string | number | undefined;
+  let run: GitHubRun | undefined;
   if (process.env.GITHUB_EVENT_NAME === 'schedule' || event.inputs?.action === 'sweep') {
     sweepOutput();
     return;
   }
   if (process.env.GITHUB_EVENT_NAME === 'workflow_run') {
-    run = await github(`/actions/runs/${prNumber(event.workflow_run.id)}`);
+    const build = await github<GitHubRun>(`/actions/runs/${prNumber(event.workflow_run?.id)}`);
     // A successful build of main follows every merge: sweep previews of closed PRs.
-    if (run.event === 'push') {
+    if (build.event === 'push') {
       if (
-        run.head_branch === 'main' &&
-        run.conclusion === 'success' &&
-        run.head_repository?.full_name === repository
+        build.head_branch === 'main' &&
+        build.conclusion === 'success' &&
+        build.head_repository?.full_name === repository
       )
         sweepOutput();
       return;
     }
     if (
-      run.event !== 'pull_request' ||
-      run.conclusion !== 'success' ||
-      run.head_repository?.full_name !== repository
+      build.event !== 'pull_request' ||
+      build.conclusion !== 'success' ||
+      build.head_repository?.full_name !== repository
     )
       return;
     // workflow_run.pull_requests can be empty, including for same-repo runs.
-    const associated = await list(`/commits/${run.head_sha}/pulls`);
+    const associated = await list<GitHubPullRequest>(`/commits/${build.head_sha}/pulls`);
     const candidates = associated.filter(
       (pr) =>
         isSameRepoPr(pr, repository) &&
-        pr.head.sha === run.head_sha &&
-        pr.head.ref === run.head_branch,
+        pr.head.sha === build.head_sha &&
+        pr.head.ref === build.head_branch,
     );
     if (candidates.length !== 1) {
       console.log('No unambiguous same-repository PR for this build.');
       return;
     }
+    run = build;
     number = candidates[0].number;
   } else if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
-    number = event.inputs.pr;
+    number = event.inputs?.pr;
   } else throw new Error('Unsupported preview event.');
   number = prNumber(number);
-  const pr = await github(`/pulls/${number}`);
+  const pr = await github<GitHubPullRequest>(`/pulls/${number}`);
   if (!isSameRepoPr(pr, repository)) return;
   let mode = 'deploy';
   if (event.inputs?.action === 'cleanup') {
@@ -159,7 +195,7 @@ async function plan() {
   else if (await docsOnly(pr)) mode = 'docs';
   else {
     if (!run) {
-      const result = await github(
+      const result = await github<{ workflow_runs: GitHubRun[] }>(
         `/actions/workflows/ci.yml/runs?event=pull_request&head_sha=${pr.head.sha}&per_page=100`,
       );
       run = result.workflow_runs.find((candidate) => canDeploy(pr, candidate, repository));
@@ -169,16 +205,13 @@ async function plan() {
       return;
     }
   }
-  appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    `number=${number}\nmode=${mode}\nrun_id=${run?.id ?? ''}\n`,
-  );
+  appendFileSync(env('GITHUB_OUTPUT'), `number=${number}\nmode=${mode}\nrun_id=${run?.id ?? ''}\n`);
 }
 
-async function manage() {
+async function manage(): Promise<void> {
   const number = prNumber(process.env.PREVIEW_PR);
   const mode = process.env.PREVIEW_MODE;
-  let pr = await github(`/pulls/${number}`);
+  let pr = await github<GitHubPullRequest>(`/pulls/${number}`);
   if (!isSameRepoPr(pr, repository)) return;
   if (mode === 'cleanup' || mode === 'docs') {
     const onlyDocs = mode === 'docs' && (await docsOnly(pr));
@@ -190,7 +223,7 @@ async function manage() {
     return;
   }
   assert.equal(mode, 'deploy');
-  const run = await github(`/actions/runs/${prNumber(process.env.PREVIEW_RUN)}`);
+  const run = await github<GitHubRun>(`/actions/runs/${prNumber(process.env.PREVIEW_RUN)}`);
   if (pr.state === 'closed') {
     await removePreview(pr, 'PR closed before deployment');
     return;
@@ -206,7 +239,7 @@ async function manage() {
   const target = previewTarget(number);
   assertPreviewName(target.name, number);
   const root = process.cwd();
-  const sandbox = join(process.env.RUNNER_TEMP, `site-preview-${number}`);
+  const sandbox = join(env('RUNNER_TEMP'), `site-preview-${number}`);
   mkdirSync(sandbox, { recursive: true });
   const assets = join(sandbox, 'assets');
   execFileSync(
@@ -246,7 +279,7 @@ async function manage() {
     join(sandbox, 'void.config.ts'),
     `export default ${JSON.stringify(config, null, 2)};\n`,
   );
-  pr = await github(`/pulls/${number}`);
+  pr = await github<GitHubPullRequest>(`/pulls/${number}`);
   if (pr.state === 'closed') {
     await removePreview(pr, 'PR closed while preparing deployment');
     return;
@@ -272,7 +305,7 @@ async function manage() {
       },
     },
   );
-  pr = await github(`/pulls/${number}`);
+  pr = await github<GitHubPullRequest>(`/pulls/${number}`);
   if (pr.state === 'closed') {
     await removePreview(pr, 'PR closed during deployment');
     return;
@@ -296,8 +329,8 @@ async function manage() {
 /* Remove the preview Worker of every closed same-repository PR. This replaces cleanup on
    the close event, which GitHub restricts for public repositories, and also catches any
    cleanup that failed. Only existing preview Workers are touched. */
-async function sweep() {
-  const { response, body } = await cloudflare('/workers/scripts');
+async function sweep(): Promise<void> {
+  const { response, body } = await cloudflare<{ id: string }[]>('/workers/scripts');
   if (!(response.ok && body.success))
     throw new Error(
       `Listing Workers failed: HTTP ${response.status}; Cloudflare codes ${body.errors?.map((error) => error.code).join(',') ?? 'unknown'}.`,
@@ -307,20 +340,18 @@ async function sweep() {
   let failed = 0;
   for (const number of numbers) {
     try {
-      const pr = await github(`/pulls/${number}`);
+      const pr = await github<GitHubPullRequest>(`/pulls/${number}`);
       if (cleanupAllowed(pr, repository)) await removePreview(pr, 'PR closed or merged');
       else console.log(`PR ${number} is open; keeping its preview.`);
     } catch (error) {
       failed++;
-      console.error(`PR ${number}: ${error.message}`);
+      console.error(`PR ${number}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   if (failed) throw new Error(`${failed} preview cleanup(s) failed.`);
 }
 
-await (
-  { plan, manage, sweep }[process.argv[2]] ??
-  (() => {
-    throw new Error('Use plan, manage or sweep.');
-  })
-)();
+const commands: Record<string, (() => Promise<void>) | undefined> = { plan, manage, sweep };
+const command = commands[process.argv[2]];
+if (!command) throw new Error('Use plan, manage or sweep.');
+await command();

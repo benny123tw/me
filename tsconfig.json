@@ -3,6 +3,8 @@
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"],
   "compilerOptions": {
-    "types": ["astro/client"]
+    "types": ["astro/client"],
+    // Node runs scripts/ by removing the types, so allow only syntax it can remove.
+    "erasableSyntaxOnly": true
   }
 }

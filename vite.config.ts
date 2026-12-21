@@ -8,7 +8,7 @@ export default defineConfig({
     ignorePatterns: ['pnpm-lock.yaml'],
   },
   test: {
-    // Unit tests for the pure modules; scripts/*.test.mjs run on node:test (pnpm test:previews).
+    // Unit tests for the pure modules; scripts/*.test.ts run on node:test (pnpm test:previews).
     include: ['src/**/*.test.ts'],
   },
   lint: {

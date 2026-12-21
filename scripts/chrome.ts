@@ -8,8 +8,7 @@ const candidates = [
   '/usr/bin/chromium',
 ].filter((path) => path !== undefined);
 
-/** @returns {string} */
-export function findChrome() {
+export function findChrome(): string {
   const chrome = candidates.find((path) => existsSync(path));
   if (!chrome) throw new Error('No Chrome found. Set CHROME to its path.');
   return chrome;
