@@ -26,11 +26,13 @@ import {
 } from '../data/profile';
 import { external } from '../lib/icons';
 import { getNotes } from '../lib/notes';
+import { getResume } from '../lib/resume';
 import '../styles/profile.css';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
 const notes = await getNotes();
+const hasResume = (await getResume()) !== null;
 const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
@@ -124,6 +126,11 @@ const year = new Date().getFullYear();
               <a class="btn" href="#party">
                 Party up <small>Email</small>
               </a>
+              {hasResume && (
+                <a class="btn k" href="/resume">
+                  Résumé
+                </a>
+              )}
               <a class="btn k" href={github}>
                 GitHub
                 <Fragment set:html={external} />

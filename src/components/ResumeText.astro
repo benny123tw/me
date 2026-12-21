@@ -1,0 +1,12 @@
+---
+// A line of résumé text. One with a TODO in it is marked, so that a missing fact stands out.
+import { isTodo } from '../lib/resume-data';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+{isTodo(text) ? <mark>{text}</mark> : text}

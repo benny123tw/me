@@ -11,6 +11,7 @@ export const mainLanguage = 'Go';
 export const games = ['Overwatch', 'Apex Legends'];
 export const email = 'benny123tw@gmail.com';
 export const github = 'https://github.com/benny123tw';
+export const website = 'https://bennyyen.com';
 
 export const lede =
   'I build tools that meet real needs, for me, my team, and the people around us. Most of all, I like owning the infrastructure a project stands on: the builds, releases, and workflows that keep it healthy as it grows.';

@@ -1,0 +1,121 @@
+---
+// The résumé, on the site and in the PDF: scripts/resume-pdf.mjs prints this page, and the print
+// styles in resume.css turn it into one sheet of A4.
+import '@fontsource/hanken-grotesk/latin-700.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import { email, github, location, name, website } from '../data/profile';
+import { period, type Resume } from '../lib/resume-data';
+import PaperLayout from './PaperLayout.astro';
+import Text from './ResumeText.astro';
+import '../styles/resume.css';
+
+interface Props {
+  resume: Resume;
+}
+
+const { resume } = Astro.props;
+const { headline, summary, experience, skills, education, community } = resume;
+const contact = [
+  { href: `mailto:${email}`, label: email },
+  ...[website, github].map((href) => ({ href, label: href.replace('https://', '') })),
+];
+---
+
+<PaperLayout page="resume" title={`${name} · Résumé`} description={summary} noIndex={resume.draft}>
+  <Fragment slot="strip">
+    <span aria-hidden="true">
+      ~ <i>❯</i> open resume
+    </span>
+    <a class="dl" href="/resume.pdf" download={`${name.replace(' ', '-')}-Resume.pdf`}>
+      Download PDF
+    </a>
+  </Fragment>
+  <article class="cv">
+    <header>
+      <h1>{name}</h1>
+      <p class="role">
+        <Text text={headline} />
+      </p>
+      <ul class="contact">
+        <li>{location}</li>
+        {contact.map(({ href, label }) => (
+          <li>
+            <a href={href}>{label}</a>
+          </li>
+        ))}
+      </ul>
+    </header>
+    <p>
+      <Text text={summary} />
+    </p>
+    <section>
+      <h2>Experience</h2>
+      {experience.map((job) => (
+        <div class="job">
+          <div class="line">
+            <h3>
+              {job.title}
+              <span>
+                , <Text text={job.company} />
+                {job.location && `, ${job.location}`}
+              </span>
+            </h3>
+            <span class="when">
+              <Text text={period(job.start, job.end)} />
+            </span>
+          </div>
+          <ul>
+            {job.highlights.map((item) => (
+              <li>
+                <strong>{item.name}</strong>
+                {item.stack && <span class="stack">{` (${item.stack})`}</span>}
+                {'. '}
+                <Text text={item.text} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+    {skills.length > 0 && (
+      <section>
+        <h2>Skills</h2>
+        <dl>
+          {skills.map((group) => (
+            <div>
+              <dt>{group.name}</dt>
+              <dd>
+                <Text text={group.items.join(', ')} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
+    {education.length > 0 && (
+      <section>
+        <h2>Education</h2>
+        {education.map((item) => (
+          <div class="line">
+            <span>
+              <Text text={`${item.degree}, ${item.school}`} />
+            </span>
+            <span class="when">
+              <Text text={period(item.start, item.end)} />
+            </span>
+          </div>
+        ))}
+      </section>
+    )}
+    {community.length > 0 && (
+      <section>
+        <h2>Community</h2>
+        {community.map((item) => (
+          <p>
+            <Text text={item} />
+          </p>
+        ))}
+      </section>
+    )}
+  </article>
+</PaperLayout>

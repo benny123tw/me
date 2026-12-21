@@ -1,0 +1,87 @@
+# The résumé at /resume and /resume.pdf. Edit the text here; the page and the PDF follow.
+#
+# - The order in this file is the order on the page.
+# - The PDF must fit on one page, or the build fails.
+# - TODO marks a fact that is still missing, and shows in yellow.
+# - While `draft` is true, the résumé shows only in `pnpm dev` and pull request previews.
+#   To put it online, replace every TODO and delete the `draft` line.
+# - Name, email and GitHub come from src/data/profile.ts.
+# - This repository is public. For anything that should not be, see "Résumé" in README.md.
+draft: true
+
+headline: Software Engineer
+summary: >-
+  Software engineer building the AI tools and platform a whole company works on: the CLI that sets
+  up coding agents, the OAuth SDKs, and the gateway every AI request goes through. Started in QA,
+  and still the team’s go-to for CI.
+
+experience:
+  - title: Backend Engineer
+    company: TODO company
+    location: Taiwan
+    start: TODO # year and month, such as 2025-01
+    end: present
+    highlights:
+      - name: AI agent installer CLI
+        stack: Go, Cobra, Bubble Tea
+        text: >-
+          Own the tool every employee installs to set up AI agents such as Claude Code and Codex,
+          and review every merge. Took it over as an early project used by a few teams, rebuilt its
+          foundation, and moved users to a new flag style in stages; most never noticed.
+      - name: OAuth SDKs
+        stack: 5 languages
+        text: >-
+          Carried the team’s Go SDK design to Node.js, Python, Java, PHP and Rust, with a release
+          flow and user documentation for each.
+      - name: AI model gateway
+        stack: Go, AWS
+        text: >-
+          Maintain the gateway between every AI request in the company and its model providers.
+          Added OpenAI as a provider and built a model discovery API for Codex.
+      - name: CI and quality gates
+        stack: Gitea Actions
+        text: >-
+          Built the pull request checks the team’s projects run, from tests and linting to AI code
+          and security review, and put them in the project templates.
+      - name: Kubernetes operations
+        stack: agent skills
+        text: >-
+          Automated routine requests and alert triage. Morning operations went from about 2 hours to
+          30 to 60 minutes; triage alone from 30 to 60 minutes to about 15.
+
+  - title: QA Engineer
+    company: TODO company
+    location: Taiwan
+    start: TODO
+    end: TODO
+    highlights:
+      - name: End-to-end testing framework
+        stack: TypeScript, Playwright
+        text: >-
+          Designed and built it as a pnpm monorepo, with test health visible in Prometheus and
+          Grafana.
+      - name: Team adoption
+        text: >-
+          With my team lead, helped other teams learn it until they owned their tests, which made a
+          dedicated QA-only role unnecessary.
+
+skills:
+  - name: Languages
+    items: [Go (main), TypeScript]
+  - name: Backend and CLI
+    items: [OAuth 2.0, Cobra, Bubble Tea, GoReleaser]
+  - name: Testing and CI
+    items: [Playwright, Cypress, Gitea Actions, golangci-lint, Oxc, ESLint, Ruff]
+  - name: Platform
+    items: [Kubernetes, AWS, Prometheus, Grafana]
+  - name: AI tooling
+    items: [Claude Code, Codex, agent skills]
+
+education:
+  - degree: TODO degree
+    school: TODO school
+    start: TODO # a year, such as 2018
+    end: TODO
+
+community:
+  - Volunteer at v-conf Taiwan 2026, the Vue conference in Taiwan.

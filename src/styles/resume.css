@@ -1,0 +1,176 @@
+/* The résumé (/resume). The page and the PDF share one set of sizes, multiplied by --k: larger to
+   read on the site, smaller to fit a sheet of A4. Loaded after notes.css, which has the paper. */
+.cv {
+  --k: 1.2;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) clamp(18px, 3vw, 24px) clamp(36px, 5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  color: var(--body);
+  font: 400 16.5px/1.6 var(--text);
+  overflow-wrap: break-word;
+}
+.cv :is(h1, h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.cv :is(h1, h2, h3, strong, dt, .role) {
+  color: var(--ink);
+}
+.cv header {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--k));
+}
+.cv h1 {
+  font: 700 calc(34px * var(--k)) / 1.1 var(--display);
+}
+.cv .role {
+  font-size: calc(16px * var(--k));
+  font-weight: 600;
+  line-height: 1.4;
+}
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+.contact li:not(:last-child)::after {
+  content: '·';
+  margin: 0 8px;
+  color: var(--mut);
+}
+.cv section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(9px * var(--k));
+}
+.cv section:has(.job) {
+  gap: calc(13px * var(--k));
+}
+.cv h2 {
+  padding-bottom: calc(4px * var(--k));
+  border-bottom: 1.5px solid var(--ink);
+  font: 600 calc(15.5px * var(--k)) / 1.3 var(--display);
+}
+.cv h3 {
+  font-size: calc(14.5px * var(--k));
+  line-height: 1.45;
+}
+.cv h3 span {
+  font-weight: 400;
+  color: var(--body);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+.when,
+.stack {
+  color: var(--mut);
+}
+.job,
+.job ul {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5px * var(--k));
+}
+.cv .job ul {
+  padding-left: 1.2em;
+}
+.job li {
+  text-wrap: pretty;
+}
+.job strong {
+  font-weight: 700;
+}
+.cv dl {
+  display: grid;
+  gap: calc(3px * var(--k));
+}
+.cv dl > div {
+  display: grid;
+  grid-template-columns: calc(132px * var(--k)) minmax(0, 1fr);
+  gap: 0 12px;
+}
+.cv dt {
+  font-weight: 700;
+}
+.cv mark {
+  background: #fff0b8;
+  color: #4a3500;
+  padding: 0 3px;
+}
+
+.strip:has(.dl) {
+  padding: 8px 8px 8px 16px;
+}
+.strip .dl {
+  padding: 0 18px;
+  border-radius: 9px;
+  background: var(--link);
+  color: light-dark(#fff, #14121c);
+  font: 600 15px var(--text);
+  text-decoration: none;
+}
+.strip .dl:hover {
+  background: var(--mark);
+  color: light-dark(#fff, #14121c);
+}
+
+@media (max-width: 600px) {
+  .cv {
+    gap: 24px;
+    font-size: 16px;
+  }
+  .cv dl {
+    gap: calc(8px * var(--k));
+  }
+  .cv dl > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* One sheet of A4. Text that does not fit starts a second page, which fails the build.
+   The shared styles may load last, so the selectors here are more specific than theirs. */
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html:root {
+    color-scheme: only light;
+  }
+  html body {
+    background: #fff;
+    min-height: 0;
+  }
+  .desk-bg,
+  .desk-glow,
+  .desk .top {
+    display: none;
+  }
+  body .desk {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .desk .paper {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .paper .cv {
+    --k: 1.04;
+    max-width: none;
+    padding: 50px 58px 44px;
+    gap: 18px;
+    font-size: 14.4px;
+    line-height: 1.52;
+  }
+}

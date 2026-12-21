@@ -1,5 +1,6 @@
-/* The writing section (/notes): a sheet of paper on the terminal's desk. It follows the system
-   colour scheme; code blocks stay dark. Loaded after terminal.css, which has the desk and header. */
+/* The writing section (/notes), and the sheet of paper that /resume also uses. It follows the
+   system colour scheme; code blocks stay dark. Loaded after terminal.css, which has the desk and
+   header. */
 :root {
   --sheet: light-dark(#fcfbff, #171422);
   --strip: light-dark(#f3efff, #1b1826);
@@ -277,12 +278,13 @@ footer a {
   font-style: normal;
   text-align: center;
 }
+/* More specific than terminal.css, which may load last. */
 @media print {
-  .top nav,
+  .desk .top nav,
   .strip,
   .more,
   .nstat,
-  footer {
+  .desk footer {
     display: none;
   }
 }

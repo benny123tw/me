@@ -1,16 +1,18 @@
 ---
-// The header links on the homepage and the notes pages. Both show the same links in the same
+// The header links on the homepage, the notes pages and the résumé. All show the same links in the same
 // places; only the first one changes, to the page's way out: Profile or Terminal.
 import { email, github } from '../data/profile';
 import { external } from '../lib/icons';
 import { getNotes } from '../lib/notes';
+import { getResume } from '../lib/resume';
 
 interface Props {
-  page: 'home' | 'notes' | 'note';
+  page: 'home' | 'notes' | 'note' | 'resume';
 }
 
 const { page } = Astro.props;
 const hasNotes = (await getNotes()).length > 0;
+const hasResume = (await getResume()) !== null;
 ---
 
 <nav aria-label="Links">
@@ -26,6 +28,11 @@ const hasNotes = (await getNotes()).length > 0;
   {hasNotes && (
     <a href="/notes" aria-current={page === 'notes' ? 'page' : undefined}>
       Notes
+    </a>
+  )}
+  {hasResume && (
+    <a href="/resume" aria-current={page === 'resume' ? 'page' : undefined}>
+      Résumé
     </a>
   )}
   <a href={github}>

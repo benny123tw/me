@@ -14,6 +14,7 @@
     "deploy": "void deploy --platform cloudflare",
     "check:deployment": "node scripts/check-deployment.mjs",
     "og": "node scripts/og/render.mjs",
+    "resume": "node scripts/resume.mjs",
     "test": "vp test",
     "test:previews": "node --test scripts/preview-*.test.mjs",
     "preview": "astro preview"
@@ -28,7 +29,8 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "astro": "^7.5.2",
     "shiki": "^4.6.1",
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

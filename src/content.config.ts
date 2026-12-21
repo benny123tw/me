@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { resumeSchema } from './lib/resume-data';
 
 const work = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/work' }),
@@ -36,4 +37,10 @@ const notes = defineCollection({
   }),
 });
 
-export const collections = { work, path, notes };
+// One file: resume.yaml. resume.private.yaml is left out on purpose (src/lib/resume.ts).
+const resume = defineCollection({
+  loader: glob({ pattern: 'resume.yaml', base: './src/content/resume' }),
+  schema: resumeSchema,
+});
+
+export const collections = { work, path, notes, resume };
