@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { set, sleepMs, words, type Vars } from './fish';
+import { editLine, set, sleepMs, words, type Vars } from './fish';
 
 const vars = (): Vars =>
   new Map([
@@ -76,5 +76,34 @@ describe('sleepMs', () => {
     ['abc', null],
   ])('reads %s', (time, ms) => {
     expect(sleepMs(time)).toBe(ms);
+  });
+});
+
+describe('editLine', () => {
+  // `|` marks the cursor, and two of them a selection.
+  const edit = (key: 'u' | 'k' | 'y', marked: string, cut = 'old') => {
+    const [a, b, c] = marked.split('|');
+    const [from, to] = [a.length, c === undefined ? a.length : a.length + b.length];
+    const out = editLine(key, { line: a + b + (c ?? ''), from, to, cut });
+    expect(out.from).toBe(out.to);
+    return [`${out.line.slice(0, out.from)}|${out.line.slice(out.from)}`, out.cut];
+  };
+
+  it.each([
+    ['u', 'cat about.md|', '|', 'cat about.md'],
+    ['u', 'cat |about.md', '|about.md', 'cat '],
+    ['u', '|ls', '|ls', 'old'],
+    ['u', 'a|b|c', '|c', 'ab'],
+    ['k', 'cat |about.md', 'cat |', 'about.md'],
+    ['k', 'ls|', 'ls|', 'old'],
+    ['k', 'a|b|c', 'a|', 'bc'],
+    ['y', 'cat |.md', 'cat old|.md', 'old'],
+    ['y', 'a|b|c', 'aold|c', 'old'],
+  ] as const)('%s on %s', (key, before, after, cut) => {
+    expect(edit(key, before)).toEqual([after, cut]);
+  });
+
+  it('puts nothing back before the first cut', () => {
+    expect(edit('y', 'ls|', '')).toEqual(['ls|', '']);
   });
 });
