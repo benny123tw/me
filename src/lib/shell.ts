@@ -2,14 +2,33 @@
 // can import them (src/lib/shell.test.ts). src/scripts/terminal.ts and src/lib/terminal.ts use
 // them with the site's real files and commands.
 
-export type Dir = 'notes' | 'work';
-export type Cwd = '~' | `~/${Dir}`;
-/** The files in each directory. A directory without files is left out. */
-export type Dirs = Partial<Record<Dir, string[]>>;
+// The file system is only a list of file paths from home, such as `work/oauth-sdks.md`. The
+// directories are whatever those paths go through.
 
-const dirNames = (dirs: Dirs) => Object.keys(dirs) as Dir[];
+/** The current directory: `~`, or a path that starts with `~/`. */
+export type Cwd = string;
+
+export const HOME_DIR = '/home/benny';
+
+/** Hidden files, as `ls` sees them: only `ls -a` lists `.config/`. */
+const hidden = (path: string) => path.startsWith('.');
 /** `work/oauth-sdks.md` without its directory. */
-const base = (f: string) => f.slice(f.indexOf('/') + 1);
+const base = (f: string) => f.slice(f.lastIndexOf('/') + 1);
+
+/**
+ * The path from home that an input means in cwd, or null outside home: `../about.md` in `~/work`
+ * is `about.md`. Home itself is empty, and `cd ..` stays there.
+ */
+function fromHome(cwd: Cwd, input: string): string | null {
+  const path = input.replace(new RegExp(`^${HOME_DIR}(?=/|$)`), '~');
+  if (path.startsWith('/')) return null;
+  const out: string[] = [];
+  for (const part of (/^~(?:\/|$)/.test(path) ? path : `${cwd}/${path}`).split('/').slice(1)) {
+    if (part === '..') out.pop();
+    else if (part && part !== '.') out.push(part);
+  }
+  return out.join('/');
+}
 
 /**
  * Turns a Markdown body into logical lines: wrapped paragraphs and list items become one line
@@ -50,27 +69,27 @@ export function markdownLines(body: string): string[] {
 }
 
 /**
- * Finds the file a path means: exact (`about.md`), without `.md` (`about`), without its
- * directory (`oauth-sdks`), or an unambiguous prefix (`work/oauth`). `./`, `~/` and `../` are
- * ignored, since every file is reachable from every directory.
+ * Finds the file a path typed in cwd means: exact (`about.md`), without `.md` (`about`) or an
+ * unambiguous prefix (`work/oauth`). A path from home works in every directory, and a file is
+ * found from home without its directory (`oauth-sdks`). A hidden file needs its whole name then.
  */
-export function resolveFile(files: readonly string[], input: string): string | null {
-  const path = input
-    .replace(/^\.\//, '')
-    .replace(/^~\//, '')
-    .replace(/^\.\.\//, '');
-  for (const name of [path, `${path}.md`]) {
-    const f = files.includes(name) ? name : files.find((x) => base(x) === name);
+export function resolveFile(files: readonly string[], input: string, cwd: Cwd = '~') {
+  const path = fromHome(cwd, input);
+  if (!path) return null;
+  for (const p of [path, input]) {
+    const f = files.find((x) => x === p || x === `${p}.md`);
     if (f) return f;
   }
+  const named = files.find((x) => base(x) === path || base(x) === `${path}.md`);
+  if (named) return named;
   if (path.length > 1) {
-    const m = files.filter((f) => f.startsWith(path) || base(f).startsWith(path));
+    const m = files.filter((f) => f.startsWith(path) || (!hidden(f) && base(f).startsWith(path)));
     if (m.length === 1) return m[0];
   }
   return null;
 }
 
-/** The URL hash for a file: `#readme`, `#about`, `#oauth-sdks`, `#notes/<id>`. */
+/** The URL hash for a file: `#readme`, `#about`, `#oauth-sdks`, `#notes/<id>`, `#.config/…`. */
 export const fileToHash = (f: string) =>
   f === 'README.md' ? 'readme' : f.replace(/^work\//, '').replace(/\.md$/, '');
 
@@ -78,54 +97,54 @@ export const fileToHash = (f: string) =>
 export function hashToFile(files: readonly string[], h: string): string | null {
   if (!h) return null;
   if (h === 'vim' || h === 'readme') return 'README.md';
-  if (files.includes(`${h}.md`)) return `${h}.md`;
-  if (files.includes(`work/${h}.md`)) return `work/${h}.md`;
-  return null;
+  return [h, `${h}.md`, `work/${h}.md`].find((f) => files.includes(f)) ?? null;
 }
 
 /** Where `cd <input>` goes from cwd, or null when there is no such directory. */
-export function resolveDir(cwd: Cwd, input: string, dirs: Dirs): Cwd | null {
-  const d = input.replace(/\/$/, '');
-  if (!d || d === '.') return cwd;
-  if (d === '~' || d === '..' || d === '/home/benny') return '~';
-  const dir = dirNames(dirs).find(
-    (x) => (d === x && cwd === '~') || d === `~/${x}` || d === `../${x}`,
-  );
-  return dir ? `~/${dir}` : null;
+export function resolveDir(cwd: Cwd, input: string, files: readonly string[]): Cwd | null {
+  const path = fromHome(cwd, input);
+  if (path === '') return '~';
+  return path && files.some((f) => f.startsWith(`${path}/`)) ? `~/${path}` : null;
 }
 
-/** What `ls` lists in cwd: the root files and the directories, or a directory's files and `../`. */
-export const listDir = (cwd: Cwd, root: readonly string[], dirs: Dirs) =>
-  cwd === '~'
-    ? [...root, ...dirNames(dirs).map((d) => `${d}/`)]
-    : [...(dirs[cwd.slice(2) as Dir] ?? []), '../'];
-
-/** A path typed in cwd, seen from home: `oauth-sdks` in `~/work` is `work/oauth-sdks`. */
-export const fromHome = (cwd: Cwd, path: string) =>
-  cwd === '~' || !path || path.includes('/') ? path : `${cwd.slice(2)}/${path}`;
+/** What a directory holds: its files, then its directories, each with a `/` at the end. */
+export function listDir(dir: Cwd, files: readonly string[], all = false): string[] {
+  const inside = files.flatMap((f) =>
+    `~/${f}`.startsWith(`${dir}/`) ? [f.slice(dir.length - 1)] : [],
+  );
+  const names = inside.map((f) => f.replace(/\/.*$/, '/')).filter((n) => all || !hidden(n));
+  return [
+    ...names.filter((n) => !n.endsWith('/')),
+    ...new Set(names.filter((n) => n.endsWith('/'))),
+  ];
+}
 
 export interface Completion {
   /** Every command name. */
   names: readonly string[];
   /** Commands whose argument is a path. */
   pathCmds: readonly string[];
-  /** What the current directory holds (listDir). */
-  entries: readonly string[];
+  cwd: Cwd;
+  files: readonly string[];
 }
 
 /**
- * Tab completion for the shell prompt: the command name while there is no space, then entries
- * of the current directory for commands that take a path (only directories for `cd`). Each
- * result is the whole line.
+ * Tab completion for the shell prompt: the command name while there is no space, then what is in
+ * the directory typed so far for commands that take a path (only directories for `cd`). Hidden
+ * names need their dot. Each result is the whole line.
  */
-export function completeLine(v: string, { names, pathCmds, entries }: Completion): string[] {
+export function completeLine(v: string, { names, pathCmds, cwd, files }: Completion): string[] {
   const i = v.lastIndexOf(' ');
   if (i < 0) return names.filter((n) => n.startsWith(v));
   const c = v.split(' ')[0];
   if (!pathCmds.includes(c)) return [];
-  const head = v.slice(0, i + 1);
-  const part = v.slice(i + 1);
-  return entries
+  const part = v.slice(Math.max(i, v.lastIndexOf('/')) + 1);
+  const head = v.slice(0, v.length - part.length);
+  const dir = resolveDir(cwd, head.slice(i + 1), files);
+  if (!dir) return [];
+  const list = listDir(dir, files, hidden(part));
+  if (cwd !== '~' && head.length === i + 1) list.push('../');
+  return list
     .filter((e) => e.startsWith(part) && (c !== 'cd' || e.endsWith('/')))
     .map((e) => head + e);
 }

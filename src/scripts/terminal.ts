@@ -7,17 +7,16 @@ import { chevron, external } from '../lib/icons';
 import {
   completeLine,
   fileToHash,
-  fromHome,
   fuzzy,
   ghostText,
   hashToFile as fileForHash,
+  HOME_DIR,
   listDir,
   resolveDir,
   resolveFile,
   took,
   vimMatches,
   type Cwd,
-  type Dir,
 } from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
 
@@ -36,16 +35,16 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
-const { files: FILES, root: ROOT, dirs: DIRS, notes: NOTES, email: EMAIL, views: V } = data;
+const { files: FILES, notes: NOTES, email: EMAIL, views: V } = data;
 const FILE_NAMES = Object.keys(FILES);
 /** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
 const PDF = 'resume.pdf';
-const HOME = data.resume ? [...ROOT, PDF] : ROOT;
+const PATHS = data.resume ? [...FILE_NAMES, PDF] : FILE_NAMES;
 const isPdf = (path: string) => data.resume && /^(?:~\/|\.\/|\.\.\/)?resume\.pdf$/.test(path);
 
 /* ================= files ================= */
 
-const resolve = (input: string) => resolveFile(FILE_NAMES, input);
+const resolve = (input: string, from?: Cwd) => resolveFile(FILE_NAMES, input, from);
 const hashToFile = (h: string) => fileForHash(FILE_NAMES, h);
 function setHash(h: string) {
   history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
@@ -87,7 +86,6 @@ let cwd: Cwd = '~';
 /** The last command's exit code: the next prompt's ❯ is red unless it is 0. */
 let last = 0;
 
-const HOME_DIR = '/home/benny';
 const FISH = '4.7.1';
 const vars: Vars = new Map([
   ['EDITOR', ['nvim']],
@@ -154,6 +152,8 @@ const SHCMDS = [
   'cat README.md',
   'cat about.md',
   'cat contact.md',
+  'ls -a',
+  'cat ~/.config/fish/config.fish',
   'vim .',
   'vim README.md',
   'fetch',
@@ -176,8 +176,7 @@ const BUILTINS = ['cd', 'echo', 'exit', 'false', 'history', 'pwd', 'set', 'true'
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
-const absDir = (input: string) => resolveDir(cwd, input, DIRS);
-const entries = () => listDir(cwd, HOME, DIRS);
+const absDir = (input: string) => resolveDir(cwd, input, PATHS);
 
 function hiCmd(v: string, sug = ''): string {
   const [, lead = '', w = '', rest = ''] = /^(\s*)(\S*)(.*)$/s.exec(v) ?? [];
@@ -197,7 +196,7 @@ function hiCmd(v: string, sug = ''): string {
 }
 
 const complete = (v: string) =>
-  completeLine(v, { names: NAMES, pathCmds: PATHCMDS, entries: entries() });
+  completeLine(v, { names: NAMES, pathCmds: PATHCMDS, cwd, files: PATHS });
 
 function suggestion(v: string): string {
   if (busy) return '';
@@ -214,7 +213,7 @@ function startx(c: string) {
   const lines = [
     'xinit: starting graphical session…',
     'loading profile.ts … ok',
-    `loading work/ (${DIRS.work?.length ?? 0} entries) … ok`,
+    `loading work/ (${listDir('~/work', PATHS).length} entries) … ok`,
     'loading path/ … ok',
   ];
   const go = () => {
@@ -269,7 +268,9 @@ function settle(code = 0, ms = 0) {
   pf.dataset.dir = cwd === '~' ? 'home' : 'folder';
   pf.toggleAttribute('data-slow', time !== '');
   // The log is a live region: setting the same text again would make screen readers repeat it.
-  if (cwdEl.textContent !== cwd) cwdEl.textContent = cwd;
+  // Narrow screens hide the <i>, which shortens the parents as Tide does: ~/.c/f/conf.d.
+  if (cwdEl.textContent !== cwd)
+    cwdEl.innerHTML = cwd.replace(/(\/\.?.)([^/]*)(?=\/)/g, '$1<i>$2</i>');
   // Tide names the signal that stopped a command.
   codeEl.textContent = code === 130 ? 'INT' : String(code);
   tookEl.textContent = time;
@@ -307,16 +308,21 @@ function sleep(ms: number) {
   pf.classList.add('wait');
 }
 
-const lsBtn = (f: string, dir: boolean) =>
-  `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : f === PDF ? 'open' : 'cat'} ${f.replace(/\/$/, '')}">${f.replace(/^\w+\/(?=.)/, '')}</button>`;
+/** A path from home, as a command on a button writes it. */
+const typed = (path: string) => (path.startsWith('.') ? `~/${path}` : path);
+const lsBtn = (path: string) => {
+  const dir = path.endsWith('/');
+  const name = path.replace(/\/$/, '');
+  return `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : path === PDF ? 'open' : 'cat'} ${typed(name)}">${name.slice(name.lastIndexOf('/') + 1)}${dir ? '/' : ''}</button>`;
+};
 
-function lsHtml(arg: string): string | null {
+function lsHtml(arg: string, all: boolean): string | null {
   const dir = absDir(arg);
   if (!dir) return null;
   if (dir === '~/notes')
-    return `<div class="lsn">${NOTES.map((n) => `<div><span class="dim">${n.date}</span>${lsBtn(`notes/${n.file}`, false)}<em lang="${n.lang}">${esc(n.title)}</em></div>`).join('')}</div><span class="dim">${NOTES.length === 1 ? '1 note' : `${NOTES.length} notes, newest first`}</span>`;
-  const list = listDir(dir, HOME, DIRS).filter((f) => f !== '../');
-  return `<div class="lsx">${list.map((f) => (f.endsWith('/') ? lsBtn(f, true) : lsBtn(dir === '~' ? f : `${dir.slice(2)}/${f}`, false))).join('')}</div>`;
+    return `<div class="lsn">${NOTES.map((n) => `<div><span class="dim">${n.date}</span>${lsBtn(`notes/${n.file}`)}<em lang="${n.lang}">${esc(n.title)}</em></div>`).join('')}</div><span class="dim">${NOTES.length === 1 ? '1 note' : `${NOTES.length} notes, newest first`}</span>`;
+  const list = listDir(dir, PATHS, all);
+  return `<div class="lsx">${list.map((f) => lsBtn(`${dir}/${f}`.slice(2))).join('')}</div>`;
 }
 
 /** A note's own page, or null for any other file. */
@@ -324,7 +330,7 @@ const pageOf = (f: string) => (f.startsWith('notes/') ? `/${f.replace(/\.md$/, '
 
 function catHtml(f: string) {
   const page = pageOf(f);
-  return `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">${page ? `<a class="run k" href="${page}">Read it on its own page</a>` : 'Read it in vim: '}${runBtn(`vim ${f}`)}</p>`;
+  return `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">${page ? `<a class="run k" href="${page}">Read it on its own page</a>` : 'Read it in vim: '}${runBtn(`vim ${typed(f)}`)}</p>`;
 }
 
 function shell(raw: string) {
@@ -342,7 +348,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. Ctrl+C stops sleep.\nCtrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'ls -a', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. ls -a shows hidden files: my own setup is in ~/.config/fish.\nCtrl+C stops sleep. Ctrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -351,8 +357,15 @@ function shell(raw: string) {
     case 'ls':
     case 'll':
     case 'tree': {
-      const o = lsHtml(a);
-      print(c, o ?? `<span class="err">ls: ${esc(a)}: No such file or directory</span>`, o ? 0 : 1);
+      const flags = r.filter((x) => x.startsWith('-'));
+      const dir = r.filter((x) => !x.startsWith('-')).join(' ');
+      const all = flags.some((x) => x === '--all' || /^-\w*[aA]/.test(x));
+      const o = lsHtml(dir, all);
+      print(
+        c,
+        o ?? `<span class="err">ls: ${esc(dir)}: No such file or directory</span>`,
+        o ? 0 : 1,
+      );
       return;
     }
     case 'cat':
@@ -362,7 +375,11 @@ function shell(raw: string) {
         print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
-      const f = resolve(fromHome(cwd, a));
+      if (a && absDir(a)) {
+        print(c, `<span class="err">cat: ${esc(a)}: Is a directory</span>`, 1);
+        return;
+      }
+      const f = resolve(a, cwd);
       print(
         c,
         f ? catHtml(f) : `<span class="err">cat: ${esc(a)}: No such file or directory</span>`,
@@ -376,16 +393,17 @@ function shell(raw: string) {
       // A directory opens its first file, with the tree beside it.
       const dir = absDir(a);
       if (dir && dir !== '~') {
-        const name = dir.slice(2) as Dir;
+        const inside = FILE_NAMES.filter((x) => `~/${x}`.startsWith(`${dir}/`));
+        const [first] = listDir(dir, PATHS);
         print(c);
-        enterVim(`${name}/${DIRS[name]?.[0]}`, true);
+        enterVim(inside.find((x) => `~/${x}` === `${dir}/${first}`) ?? inside[0], true);
         return;
       }
       if (isPdf(a)) {
         print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
-      const f = !a || a === '.' ? 'README.md' : resolve(fromHome(cwd, a));
+      const f = !a || a === '.' ? 'README.md' : resolve(a, cwd);
       if (!f) {
         print(
           c,
@@ -408,7 +426,7 @@ function shell(raw: string) {
         location.assign(a === 'resume' ? '/resume' : `/${PDF}`);
         return;
       }
-      const f = a && resolve(fromHome(cwd, a));
+      const f = a && resolve(a, cwd);
       if (!f) {
         print(
           c,
@@ -812,18 +830,19 @@ interface TreeItem {
   dir?: boolean;
   path: string;
 }
-const TREE: TreeItem[] = [
-  ...ROOT.map((t) => ({ t, d: 0, path: t })),
-  ...Object.entries(DIRS).flatMap(([dir, names]) => [
-    { t: `${dir}/`, d: 0, dir: true, path: `${dir}/` },
-    ...names.map((t) => ({ t, d: 1, path: `${dir}/${t}` })),
-  ]),
-];
+const treeOf = (dir: Cwd, d = 0): TreeItem[] =>
+  listDir(dir, FILE_NAMES, true).flatMap((t) => {
+    const path = `${dir}/${t}`;
+    const item = { t, d, path: path.slice(2) };
+    return t.endsWith('/') ? [{ ...item, dir: true }, ...treeOf(path.slice(0, -1), d + 1)] : [item];
+  });
+const TREE = treeOf('~');
 function drawTree() {
   trl.innerHTML = TREE.map(
     (x, i) =>
       `<li><button type="button" class="${x.dir ? 'dir' : ''}${x.path === file ? ' open' : ''}${i === tcur ? ' tc' : ''}" style="--d:${x.d}" data-ti="${i}"${x.path === file ? ' aria-current="true"' : ''}>${x.dir ? '▾ ' : '  '}${x.t}${x.path === file ? ' <small aria-hidden="true">●</small>' : ''}</button></li>`,
   ).join('');
+  trl.querySelector('.tc')?.scrollIntoView({ block: 'nearest' });
 }
 trl.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-ti]');

@@ -1,6 +1,6 @@
-// Builds the read-only file system the terminal homepage shows: README.md, about.md, contact.md
-// and one work/<id>.md per work entry. Everything comes from the content collections and
-// src/data/profile.ts.
+// Builds the read-only file system the terminal homepage shows: README.md, about.md, contact.md,
+// notes/<id>.md, work/<id>.md and my fish setup in .config/. Everything comes from the content
+// collections, src/data/profile.ts and src/dotfiles/.
 
 import { getCollection } from 'astro:content';
 import {
@@ -15,11 +15,12 @@ import {
   talk,
   timezone,
 } from '../data/profile';
+import { highlight } from './highlight';
 import { esc } from './html';
 import { bold, code, dim, link, markdownHtml, mk } from './markdown';
 import { getNotes, isoDate } from './notes';
 import { getResume } from './resume';
-import { markdownLines, type Dirs } from './shell';
+import { markdownLines } from './shell';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
 export interface Line {
@@ -41,9 +42,8 @@ export interface Line {
 }
 
 export interface TerminalData {
+  /** Every file by its path from home, in the order `ls` lists them. */
   files: Record<string, Line[]>;
-  root: string[];
-  dirs: Dirs;
   /** What `ls notes` prints, newest first. */
   notes: { file: string; title: string; date: string; lang: string }[];
   /** Whether /resume and /resume.pdf exist. */
@@ -86,6 +86,13 @@ class Doc {
 
 const yaml = (key: string, value: string) =>
   `<span class="yk">${esc(key)}:</span> <span class="yv">${esc(value)}</span>`;
+
+/** The config files `pnpm dotfiles` copied, by their path from this folder. */
+const dotfiles = import.meta.glob<string>('../dotfiles/**/*', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 export async function terminalData(): Promise<TerminalData> {
   const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
@@ -242,6 +249,11 @@ export async function terminalData(): Promise<TerminalData> {
     files[`work/${entry.id}.md`] = d.lines;
   }
 
+  for (const [path, text] of Object.entries(dotfiles)) {
+    const lines = await highlight(text.trimEnd(), path.endsWith('.fish') ? 'fish' : 'text');
+    files[path.replace('../dotfiles', '.config')] = lines.map((h) => ({ h }));
+  }
+
   const stages = path.map((p) => esc(p.data.stage)).join(' → ');
   const offHours = games.join(', ');
   const tools = ['Kubernetes', 'Playwright', 'AWS', 'Prometheus', 'Grafana'];
@@ -376,11 +388,6 @@ export async function terminalData(): Promise<TerminalData> {
 
   return {
     files,
-    root: ['README.md', 'about.md', 'contact.md'],
-    dirs: {
-      ...(notes.length && { notes: notes.map((n) => `${n.id}.md`) }),
-      work: work.map((e) => `${e.id}.md`),
-    },
     notes: notes.map(({ id, data }) => ({
       file: `${id}.md`,
       title: data.title,
