@@ -48,6 +48,12 @@ describe('markdownLines', () => {
     expect(markdownLines('\n\n  Text.   \n\n')).toEqual(['Text.']);
     expect(markdownLines('- one   \n- two')).toEqual(['- one', '- two']);
   });
+
+  it('copies fenced code line by line, with its indentation and blank lines', () => {
+    expect(markdownLines('Run:\n```ts\nif (a) {\n  b();\n\n\n  c();\n}\n```\nThen\nstop.')).toEqual(
+      ['Run:', '```ts', 'if (a) {', '  b();', '', '', '  c();', '}', '```', 'Then stop.'],
+    );
+  });
 });
 
 describe('resolveFile', () => {
