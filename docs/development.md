@@ -42,7 +42,7 @@ pnpm test
 pnpm test:previews
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the terminal's pure logic in `src/lib/shell.ts`. `pnpm test:previews` runs the PR preview tests with Node's test runner. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the terminal's pure logic in `src/lib/shell.ts` and the desk's drag wake in `src/lib/wake.ts`. `pnpm test:previews` runs the PR preview tests with Node's test runner. `pnpm exec vp toolchain` shows the bundled tool versions.
 
 ## GitHub workflow
 

@@ -71,6 +71,11 @@ input {
 .live-desk body {
   background-image: none;
 }
+/* Swiping sideways across the header or footer draws on the desk; up and down still scrolls. */
+.live-desk .top,
+.live-desk footer {
+  touch-action: pan-y pinch-zoom;
+}
 .desk-bg,
 .desk-glow {
   position: fixed;
