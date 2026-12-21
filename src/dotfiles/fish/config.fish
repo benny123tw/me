@@ -27,10 +27,6 @@ set -gx PATH bin $PATH
 set -gx PATH ~/bin $PATH
 set -gx PATH ~/.local/bin $PATH
 
-# Custom CLI tools
-# ECD - for quickly opening VSCode after downloading exercises from Exercism
-set -gx PATH $HOME/Documents/Projects/rust/exercism-cli-enhancement/target/debug $PATH
-
 # NodeJS
 set -gx PATH node_modules/.bin $PATH
 
@@ -71,9 +67,6 @@ if test -d $CUSTOM_CONF_DIR
         source $f
     end
 end
-
-# init Oh-My-Posh
-# oh-my-posh prompt init fish --config https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/v(oh-my-posh --version)/themes/tonybaloney.omp.json | source
 
 # pnpm
 set -gx PNPM_HOME "$HOME/Library/pnpm"
