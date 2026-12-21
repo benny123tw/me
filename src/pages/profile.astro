@@ -128,7 +128,7 @@ const year = new Date().getFullYear();
               </a>
             </p>
           </div>
-          <div class="card" aria-labelledby="pp">
+          <div class="card">
             <h2 class="lbl" id="pp">
               Player profile
             </h2>
@@ -191,7 +191,7 @@ const year = new Date().getFullYear();
             const { Content } = bodies[i];
             const kind = PREVIEW[entry.id] ?? 'generic';
             return (
-              <article class="det" id={`w-${entry.id}`} aria-labelledby={`h-${entry.id}`}>
+              <section class="det" id={`w-${entry.id}`} aria-labelledby={`h-${entry.id}`}>
                 <div class="prev" data-kind={kind} aria-hidden="true">
                   <span class="cap">Preview · {entry.data.title}</span>
                   {kind === 'term' && (
@@ -310,7 +310,7 @@ const year = new Date().getFullYear();
                     </div>
                   )}
                 </div>
-              </article>
+              </section>
             );
           })}
           <p class="hintk js">

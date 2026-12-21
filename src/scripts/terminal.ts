@@ -133,7 +133,7 @@ const SHCMDS = [
   'pwd',
 ];
 
-const psHtml = () => `<b>benny</b> <em>${cwd}</em> ❯`;
+const psHtml = () => `<b>benny</b> <em>${cwd}</em> <span aria-hidden="true">❯</span>`;
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
@@ -598,7 +598,7 @@ const TREE: TreeItem[] = [
 function drawTree() {
   trl.innerHTML = TREE.map(
     (x, i) =>
-      `<li><button type="button" class="${x.dir ? 'dir' : ''}${x.path === file ? ' open' : ''}${i === tcur ? ' tc' : ''}" style="--d:${x.d}" data-ti="${i}">${x.dir ? '▾ ' : '  '}${x.t}${x.path === file ? ' <small>●</small>' : ''}</button></li>`,
+      `<li><button type="button" class="${x.dir ? 'dir' : ''}${x.path === file ? ' open' : ''}${i === tcur ? ' tc' : ''}" style="--d:${x.d}" data-ti="${i}"${x.path === file ? ' aria-current="true"' : ''}>${x.dir ? '▾ ' : '  '}${x.t}${x.path === file ? ' <small aria-hidden="true">●</small>' : ''}</button></li>`,
   ).join('');
 }
 trl.addEventListener('click', (e) => {
@@ -619,13 +619,14 @@ function toggleTree(show?: boolean) {
     'no-tree',
     show === undefined ? !wins.classList.contains('no-tree') : !show,
   );
+  byId('tgl').setAttribute('aria-expanded', String(!wins.classList.contains('no-tree')));
   if (wins.classList.contains('no-tree') && active === 'tree') focusWin('buf');
 }
 
 /* buffer */
 function tabs() {
   byId('tabline').innerHTML =
-    `<button type="button" id="tgl" aria-label="Toggle file tree">☰ files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<span class="r">bennyyen.com</span>`;
+    `<button type="button" id="tgl" aria-controls="tree" aria-expanded="${!wins.classList.contains('no-tree')}"><span aria-hidden="true">☰</span> files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<span class="r">bennyyen.com</span>`;
 }
 document.addEventListener('click', (e) => {
   if (!(e.target as Element).closest('#tgl')) return;
@@ -642,12 +643,15 @@ function openFile(f: string, line?: number) {
   file = f;
   L = [
     ...FILES[f],
-    ...Array.from({ length: 3 }, () => ({ h: '<span class="tilde">~</span>', tilde: true })),
+    ...Array.from({ length: 3 }, () => ({
+      h: '<span class="tilde" aria-hidden="true">~</span>',
+      tilde: true,
+    })),
   ];
   real = FILES[f].length;
   linesEl.innerHTML = L.map(
     (l, i) =>
-      `<div class="ln" data-i="${i}"><span class="nr"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
+      `<div class="ln" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
   ).join('');
   rows = [...linesEl.querySelectorAll<HTMLElement>('.ln')];
   L.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
@@ -1102,7 +1106,7 @@ function fzRender() {
     ? fzRes
         .map(
           (r, i) =>
-            `<li class="${i === fzSel ? 'on' : ''}" data-fi="${i}"><i>${r.k === 'file' ? '▤' : '§'}</i><span>${r.label
+            `<li class="${i === fzSel ? 'on' : ''}" data-fi="${i}"><i aria-hidden="true">${r.k === 'file' ? '▤' : '§'}</i><span>${r.label
               .split('')
               .map((ch, k) => (r.idx.includes(k) ? `<mark>${esc(ch)}</mark>` : esc(ch)))
               .join('')}</span><small>${r.k === 'file' ? '' : esc(r.file)}</small></li>`,
@@ -1201,18 +1205,38 @@ const WK: [key: string, label: string, action: string][] = [
   ['?', 'help', 'help'],
 ];
 byId('wkl').innerHTML = WK.map(
-  ([k, label]) => `<b>${esc(k)}</b><button type="button" data-k="${esc(k)}">${label}</button>`,
+  ([k, label]) =>
+    `<b aria-hidden="true">${esc(k)}</b><button type="button" data-k="${esc(k)}" aria-keyshortcuts="${esc(k)}">${label}</button>`,
 ).join('');
 let wkOn = false;
+// The menu is a dialog: focus moves to its first item, and goes back where it was on close.
+let wkFrom: HTMLElement | null = null;
 function openWk() {
   wkOn = true;
   wk.hidden = false;
+  wkFrom = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  wk.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   echo('leader…');
 }
 function closeWk() {
+  if (!wkOn) return;
   wkOn = false;
+  const inside = wk.contains(document.activeElement);
   wk.hidden = true;
+  if (inside) {
+    if (wkFrom && wkFrom !== document.body) wkFrom.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
+  }
+  wkFrom = null;
 }
+// Tabbing or clicking out of the menu closes it, without pulling focus back.
+wk.addEventListener('focusout', (e) => {
+  if (wkOn && !wk.contains(e.relatedTarget as Node | null)) {
+    wkFrom = null;
+    closeWk();
+    echo('');
+  }
+});
 function wkDo(k: string) {
   closeWk();
   if (k === ' ') {
@@ -1290,6 +1314,8 @@ addEventListener('keydown', (e) => {
   // Enter and Space belong to a focused link or button, not to vim.
   if ((k === 'Enter' || k === ' ') && target.closest('a[href],button')) return;
   if (wkOn) {
+    // Tab moves between the menu's items, like any dialog.
+    if (k === 'Tab') return;
     e.preventDefault();
     if (k === 'Escape') {
       closeWk();

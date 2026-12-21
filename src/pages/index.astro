@@ -33,12 +33,13 @@ const year = new Date().getFullYear();
   <body>
     <div class="desk">
       <header class="top">
-        <div>
+        {/* The page's h1: the terminal output that follows is a live log, not a document outline. */}
+        <h1>
           <b>{name}</b>{' '}
           <span>
             {role}, based in {location}
           </span>
-        </div>
+        </h1>
         <nav aria-label="Links">
           <a href="/profile" class="gui">
             Profile
@@ -64,7 +65,7 @@ const year = new Date().getFullYear();
           <div class="sh" id="sh" aria-live="polite">
             <div id="hist">
               <div class="ssr">
-                <h1>{name}.</h1>
+                <p class="nm">{name}.</p>
                 <p>
                   {role}, based in {location}.
                 </p>
@@ -94,7 +95,7 @@ const year = new Date().getFullYear();
             </div>
             <form class="pf" id="pf" autocomplete="off">
               <span class="ps" id="ps">
-                <b>benny</b> <em>~</em> ❯
+                <b>benny</b> <em>~</em> <span aria-hidden="true">❯</span>
               </span>
               <div class="inw">
                 <div class="ghost" id="ghost" aria-hidden="true"></div>

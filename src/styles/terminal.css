@@ -105,6 +105,10 @@ input {
   justify-content: space-between;
   gap: 8px 24px;
 }
+.top h1 {
+  margin: 0;
+  font: inherit;
+}
 .top b,
 .top a.home {
   text-decoration: none;
@@ -392,6 +396,8 @@ form.pf input {
 }
 .tabline span,
 .tabline button {
+  /* Keep each tab whole; the bar scrolls sideways on narrow screens instead of overlapping. */
+  flex: none;
   padding: 6px 14px;
   color: var(--dim);
   white-space: nowrap;
@@ -460,8 +466,9 @@ form.pf input {
   white-space: nowrap;
 }
 .pnl.active > .wbar {
-  background: var(--pur);
-  color: #efeaff;
+  /* A shade darker than --pur, so the white file name reaches 4.5:1 (--pur gives 3.8:1). */
+  background: #6f4ff0;
+  color: #fff;
 }
 .pnl.active > .wbar b {
   color: #fff;
@@ -602,7 +609,7 @@ form.pf input {
   }
 }
 .ln .vt {
-  color: var(--faint);
+  color: var(--dim);
   font-style: italic;
   margin-left: 2ch;
   white-space: nowrap;
@@ -1380,7 +1387,7 @@ form.pf input {
   color: var(--dim);
 }
 .fzl li small {
-  color: var(--faint);
+  color: var(--dim);
 }
 .fzl mark {
   background: none;
@@ -1482,7 +1489,7 @@ footer {
   padding: 8px 12px;
   border-radius: 6px;
 }
-.ssr h1 {
+.ssr .nm {
   font-family: var(--display);
   font-size: clamp(30px, 4vw, 48px);
   line-height: 1.05;
