@@ -124,6 +124,12 @@ export function startProfile() {
   });
 
   function pick(i: number, user: boolean) {
+    // The entry open on load counts as checked too, but only the visitor's own picks unlock anything.
+    seen.add(i);
+    if (user) {
+      unlock('first');
+      if (seen.size === tabs.length) unlock('all');
+    }
     if (i === sel) return;
     sel = i;
     tabs.forEach((t, j) => {
@@ -140,11 +146,6 @@ export function startProfile() {
         p.classList.add('swap');
       }
     });
-    if (user) {
-      seen.add(i);
-      unlock('first');
-      if (seen.size === tabs.length) unlock('all');
-    }
   }
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => pick(i, true));
