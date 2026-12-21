@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   completeLine,
   fileToHash,
-  fromHome,
   fuzzy,
   ghostText,
   hashToFile,
@@ -25,8 +24,13 @@ const WORK = [
   'kubernetes-operations.md',
 ];
 const NOTES = ['second-note.md', 'first-note.md'];
-const DIRS = { notes: NOTES, work: WORK };
-const FILES = [...ROOT, ...NOTES.map((f) => `notes/${f}`), ...WORK.map((f) => `work/${f}`)];
+const FISH = ['conf.d/git.fish', 'conf.d/go.fish', 'config.fish', 'fish_plugins'];
+const FILES = [
+  ...ROOT,
+  ...NOTES.map((f) => `notes/${f}`),
+  ...WORK.map((f) => `work/${f}`),
+  ...FISH.map((f) => `.config/fish/${f}`),
+];
 
 describe('markdownLines', () => {
   it('joins a wrapped paragraph into one line', () => {
@@ -95,6 +99,9 @@ describe('resolveFile', () => {
     ['./about.md', 'about.md'],
     ['~/contact', 'contact.md'],
     ['../about', 'about.md'],
+    ['co', 'contact.md'],
+    ['~/.config/fish/conf.d/git.fish', '.config/fish/conf.d/git.fish'],
+    ['config.fish', '.config/fish/config.fish'],
   ])('resolves %s to %s', (input, file) => {
     expect(resolveFile(FILES, input)).toBe(file);
   });
@@ -104,8 +111,22 @@ describe('resolveFile', () => {
     ['a one-letter prefix', 'a'],
     ['a prefix shared by several files', 'work/'],
     ['an empty path', ''],
+    ['a path outside home', '/etc/about.md'],
+    ['a hidden file without its whole name', 'fish_pl'],
   ])('returns null for %s', (_, input) => {
     expect(resolveFile(FILES, input)).toBeNull();
+  });
+
+  it.each([
+    ['~/work', 'oauth-sdks', 'work/oauth-sdks.md'],
+    ['~/work', '../about.md', 'about.md'],
+    ['~/work', 'work/oauth-sdks.md', 'work/oauth-sdks.md'],
+    ['~/.config/fish', 'conf.d/git.fish', '.config/fish/conf.d/git.fish'],
+    ['~/.config/fish/conf.d', '../config.fish', '.config/fish/config.fish'],
+    ['~/.config/fish/conf.d', '../../../README.md', 'README.md'],
+    ['~/.config/fish', 'nope', null],
+  ])('from %s, resolves %s to %s', (cwd, input, file) => {
+    expect(resolveFile(FILES, input, cwd)).toBe(file);
   });
 });
 
@@ -140,47 +161,48 @@ describe('resolveDir', () => {
     ['~', '~/work', '~/work'],
     ['~', 'notes/', '~/notes'],
     ['~/work', '../notes', '~/notes'],
-  ] as const)('from %s, cd %s goes to %s', (cwd, input, to) => {
-    expect(resolveDir(cwd, input, DIRS)).toBe(to);
+    ['~', '..', '~'],
+    ['~', '.config/fish/', '~/.config/fish'],
+    ['~', '/home/benny/.config', '~/.config'],
+    ['~/.config/fish', 'conf.d', '~/.config/fish/conf.d'],
+    ['~/.config/fish/conf.d', '..', '~/.config/fish'],
+    ['~/.config/fish/conf.d', '../../../work', '~/work'],
+  ])('from %s, cd %s goes to %s', (cwd, input, to) => {
+    expect(resolveDir(cwd, input, FILES)).toBe(to);
   });
 
   it('returns null for directories that do not exist', () => {
-    expect(resolveDir('~/work', 'work', DIRS)).toBeNull();
-    expect(resolveDir('~', 'about.md', DIRS)).toBeNull();
-    expect(resolveDir('~', 'notes', { work: WORK })).toBeNull();
+    expect(resolveDir('~/work', 'work', FILES)).toBeNull();
+    expect(resolveDir('~', 'about.md', FILES)).toBeNull();
+    expect(resolveDir('~', 'wor', FILES)).toBeNull();
+    expect(resolveDir('~', '/etc', FILES)).toBeNull();
+    expect(resolveDir('~', '/home/bennyyen', FILES)).toBeNull();
   });
 });
 
 describe('listDir', () => {
-  it('lists the root files and directories at home, the files and ../ in a directory', () => {
-    expect(listDir('~', ROOT, DIRS)).toEqual([...ROOT, 'notes/', 'work/']);
-    expect(listDir('~/work', ROOT, DIRS)).toEqual([...WORK, '../']);
-    expect(listDir('~/notes', ROOT, DIRS)).toEqual([...NOTES, '../']);
+  it('lists the files, then the directories', () => {
+    expect(listDir('~', FILES)).toEqual([...ROOT, 'notes/', 'work/']);
+    expect(listDir('~/work', FILES)).toEqual(WORK);
+    expect(listDir('~/.config/fish', FILES)).toEqual(['config.fish', 'fish_plugins', 'conf.d/']);
+  });
+
+  it('lists hidden names only when asked', () => {
+    expect(listDir('~', FILES, true)).toEqual([...ROOT, 'notes/', 'work/', '.config/']);
   });
 
   it('leaves notes/ out while there are no notes', () => {
-    expect(listDir('~', ROOT, { work: WORK })).toEqual([...ROOT, 'work/']);
-  });
-});
-
-describe('fromHome', () => {
-  it('puts a bare name in the current directory', () => {
-    expect(fromHome('~/work', 'oauth-sdks')).toBe('work/oauth-sdks');
-    expect(fromHome('~/notes', 'first-note.md')).toBe('notes/first-note.md');
-  });
-
-  it('leaves paths, home and an empty argument alone', () => {
-    expect(fromHome('~/work', '../about.md')).toBe('../about.md');
-    expect(fromHome('~', 'about.md')).toBe('about.md');
-    expect(fromHome('~/work', '')).toBe('');
+    const files = FILES.filter((f) => !f.startsWith('notes/'));
+    expect(listDir('~', files)).toEqual([...ROOT, 'work/']);
   });
 });
 
 describe('completeLine', () => {
   const names = ['cat', 'cd', 'clear', 'echo', 'vim'];
   const pathCmds = ['cat', 'cd', 'vim'];
-  const home = { names, pathCmds, entries: listDir('~', ROOT, DIRS) };
-  const work = { names, pathCmds, entries: listDir('~/work', ROOT, DIRS) };
+  const home = { names, pathCmds, cwd: '~', files: FILES };
+  const work = { names, pathCmds, cwd: '~/work', files: FILES };
+  const fish = { names, pathCmds, cwd: '~/.config/fish', files: FILES };
 
   it('completes command names before the first space', () => {
     expect(completeLine('c', home)).toEqual(['cat', 'cd', 'clear']);
@@ -196,6 +218,18 @@ describe('completeLine', () => {
   it('offers only directories to cd', () => {
     expect(completeLine('cd ', home)).toEqual(['cd notes/', 'cd work/']);
     expect(completeLine('cd ', work)).toEqual(['cd ../']);
+  });
+
+  it('completes inside the directory typed so far', () => {
+    expect(completeLine('cat work/o', home)).toEqual(['cat work/oauth-sdks.md']);
+    expect(completeLine('cd ../w', work)).toEqual(['cd ../work/']);
+    expect(completeLine('cat conf.d/gi', fish)).toEqual(['cat conf.d/git.fish']);
+    expect(completeLine('cat nope/x', home)).toEqual([]);
+  });
+
+  it('offers a hidden name once its dot is typed', () => {
+    expect(completeLine('cd .', home)).toEqual(['cd .config/']);
+    expect(completeLine('cd ~/.config/', home)).toEqual(['cd ~/.config/fish/']);
   });
 
   it('completes nothing for commands without a path', () => {

@@ -465,6 +465,9 @@ form.pf::before {
 .seg svg {
   flex: none;
 }
+#cwd i {
+  font-style: normal;
+}
 .os {
   z-index: 2;
   padding: 0 var(--pad);
@@ -591,7 +594,10 @@ form.wait::before {
     --pad: 14px;
   }
   .rp .dur,
-  .rp .time {
+  .rp .time,
+  #cwd i,
+  /* A path this deep needs the room. */
+  .pwd:has(i ~ i) + .git {
     display: none;
   }
   [data-slow][data-status='ok'] .rp {
@@ -602,7 +608,8 @@ form.wait::before {
   }
 }
 @media (max-width: 374px) {
-  .seg.git {
+  .seg.git,
+  .tide:has(#cwd i ~ i) #code {
     display: none;
   }
 }
@@ -783,6 +790,8 @@ form.pf input {
 }
 .trl button {
   all: unset;
+  /* Clears the panel's sticky bar when the cursor scrolls the tree. */
+  scroll-margin: 40px 0;
   display: block;
   box-sizing: border-box;
   width: 100%;
