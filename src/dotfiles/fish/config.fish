@@ -46,13 +46,9 @@ function __check_rvm --on-variable PWD --description 'Do nvm stuff'
     end
 end
 
-switch (uname)
-    case Darwin
-        source (dirname (status --current-filename))/config-osx.fish
-    case Linux
-        source (dirname (status --current-filename))/config-linux.fish
-    case '*'
-        source (dirname (status --current-filename))/config-windows.fish
+if type -q eza
+    alias ll "eza -l -g --icons"
+    alias lla "ll -a"
 end
 
 set LOCAL_CONFIG (dirname (status --current-filename))/config-local.fish
