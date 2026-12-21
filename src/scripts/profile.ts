@@ -195,7 +195,7 @@ export function startProfile() {
     }
   });
 
-  /* the T spray */
+  /* the T spray: at the mouse for the key, near the middle of the screen for the button */
   let mx = innerWidth / 2;
   let my = innerHeight / 2;
   addEventListener(
@@ -206,14 +206,14 @@ export function startProfile() {
     },
     { passive: true },
   );
-  function spray() {
+  function spray(x: number, y: number) {
     if (!calm.matches) {
       const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       s.setAttribute('viewBox', '0 0 120 120');
       s.setAttribute('class', 'spray');
       s.setAttribute('aria-hidden', 'true');
-      s.style.left = `${mx}px`;
-      s.style.top = `${my}px`;
+      s.style.left = `${x}px`;
+      s.style.top = `${y}px`;
       s.style.setProperty('--r', `${Math.random() * 30 - 15}deg`);
       s.innerHTML =
         '<path d="M60 8 104 32v56L60 112 16 88V32Z" fill="#e2ff1f" stroke="#0e0e0e" stroke-width="4"/><text x="60" y="72" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-style="italic" font-weight="800" font-size="40" fill="#0e0e0e">GG</text>';
@@ -222,6 +222,8 @@ export function startProfile() {
     }
     unlock('spray');
   }
+  const near = (size: number) => size * (0.35 + Math.random() * 0.3);
+  byId('tkey').addEventListener('click', () => spray(near(innerWidth), near(innerHeight)));
 
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -238,6 +240,6 @@ export function startProfile() {
       pick(i, true);
       return;
     }
-    if (key === 'T') spray();
+    if (key === 'T') spray(mx, my);
   });
 }

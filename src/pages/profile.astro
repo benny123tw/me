@@ -175,7 +175,10 @@ const year = new Date().getFullYear();
             <h2 id="load-h">Loadout</h2>
             <p>
               {work.length} things I build and maintain.
-              <span class="js"> Pick an ability, or press its key.</span>
+              <span class="js">
+                {' '}
+                Pick an ability<span class="kb">, or press its key</span>.
+              </span>
             </p>
           </div>
           <div class="keys" role="tablist" id="keys" aria-label="Projects" hidden>
@@ -322,7 +325,7 @@ const year = new Date().getFullYear();
               </section>
             );
           })}
-          <p class="hintk js">
+          <p class="hintk js kb">
             Keys:{' '}
             {KEYS.slice(0, work.length).map((k) => (
               <kbd>{k}</kbd>
@@ -416,7 +419,9 @@ const year = new Date().getFullYear();
         An original game menu, not affiliated with any game.
         <span class="js">
           {' '}
-          Try <kbd>T</kbd>
+          <button class="tkey" type="button" id="tkey" aria-label="Try T: leave a spray">
+            Try <kbd>T</kbd>
+          </button>
         </span>
       </span>
     </footer>
