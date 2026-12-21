@@ -1,0 +1,39 @@
+---
+// The header links on the homepage and the notes pages. Both show the same links in the same
+// places; only the first one changes, to the page's way out: Profile or Terminal.
+import { email, github } from '../data/profile';
+import { external } from '../lib/icons';
+import { getNotes } from '../lib/notes';
+
+interface Props {
+  page: 'home' | 'notes' | 'note';
+}
+
+const { page } = Astro.props;
+const hasNotes = (await getNotes()).length > 0;
+---
+
+<nav aria-label="Links">
+  {page === 'home' ? (
+    <a href="/profile" class="gui">
+      Profile
+    </a>
+  ) : (
+    <a href="/" class="gui">
+      Terminal
+    </a>
+  )}
+  {hasNotes && (
+    <a href="/notes" aria-current={page === 'notes' ? 'page' : undefined}>
+      Notes
+    </a>
+  )}
+  <a href={github}>
+    GitHub
+    <Fragment set:html={external} />
+  </a>
+  {/* data-run: on the homepage, terminal.ts runs `mail` instead. */}
+  <a href={`mailto:${email}`} data-run="mail">
+    Email
+  </a>
+</nav>
