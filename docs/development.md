@@ -20,8 +20,10 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 
 - `src/pages/`: pages. `index.astro` is the terminal, `404.astro` uses the same style, and `profile.astro` is the game-menu page that `startx` and the header link open. It renders the same collections, works without JavaScript, and `src/scripts/profile.ts` adds the ability tabs, keys and achievements.
 - `src/content/work/*.md` and `src/content/path/*.md`: work entries and career stages. Work frontmatter holds `order`, `title`, `role`, `stack`, `summary`, and optional `stat` and `lesson`. Path frontmatter holds `order` and `stage`, with the paragraph as the body. The schema is in `src/content.config.ts`.
+- `src/content/notes/*.md`: posts. The file name is the address, so keep it short and in ASCII. Frontmatter holds `title`, `date`, `summary`, and optional `tags` (`life`, `tech`), `lang` (`en` by default, or `zh-Hant`) and `draft`. Drafts show in `pnpm dev` and in pull request previews, which build with `DRAFTS=true`, and never on the live site. The repository is public, so a pushed draft can still be read there. Write each Chinese paragraph on one line: browsers turn a line break inside it into a space.
+- `src/pages/notes/`: the list, a page per note and `rss.xml`. They are built only when there is a note to show (`src/lib/notes.ts`). The pages use `src/components/NotesLayout.astro` and `src/styles/notes.css`.
 - `src/data/profile.ts`: email, GitHub, the introduction, outside-work items and the talk link.
-- `src/lib/terminal.ts`: turns the collections and the profile into the terminal's files (`README.md`, `about.md`, `contact.md`, `work/<id>.md`) and views (`fetch`, `neofetch`, `git log`, `man`) at build time.
+- `src/lib/terminal.ts`: turns the collections and the profile into the terminal's files (`README.md`, `about.md`, `contact.md`, `notes/<id>.md`, `work/<id>.md`) and views (`fetch`, `neofetch`, `git log`, `man`) at build time.
 - `src/scripts/terminal.ts`: the shell and vim in the browser. `src/scripts/desk.ts`: the living dot grid behind the window.
 - `src/styles/terminal.css`: styles for the homepage and 404.
 
@@ -29,7 +31,9 @@ Use `.astro` components for static content. A `.vue` component ships JavaScript 
 
 The social preview image `public/og.png` is rendered from `scripts/og/og.html` by `pnpm og`, which needs a local Chrome (set `CHROME` if it is elsewhere). Run it again after changing the name or role.
 
-Fonts (JetBrains Mono, Space Grotesk) are self-hosted through Fontsource. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
+Code blocks are coloured by Shiki with the theme in `src/lib/code-theme.ts`, on the note pages and in the terminal.
+
+Fonts (JetBrains Mono, Space Grotesk, and Hanken Grotesk for notes) are self-hosted through Fontsource. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
 
 ## Toolchain
 
@@ -42,7 +46,7 @@ pnpm test
 pnpm test:previews
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the terminal's pure logic in `src/lib/shell.ts` and the desk's drag wake in `src/lib/wake.ts`. `pnpm test:previews` runs the PR preview tests with Node's test runner. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the pure logic in `src/lib/`: the terminal's paths and matching (`shell.ts`), its Markdown (`markdown.ts`), reading time (`reading.ts`) and the desk's drag wake (`wake.ts`). `pnpm test:previews` runs the PR preview tests with Node's test runner. `pnpm exec vp toolchain` shows the bundled tool versions.
 
 ## GitHub workflow
 

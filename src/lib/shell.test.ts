@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   completeLine,
   fileToHash,
+  fromHome,
   fuzzy,
   ghostText,
   hashToFile,
@@ -22,7 +23,9 @@ const WORK = [
   'testing-framework.md',
   'kubernetes-operations.md',
 ];
-const FILES = [...ROOT, ...WORK.map((f) => `work/${f}`)];
+const NOTES = ['second-note.md', 'first-note.md'];
+const DIRS = { notes: NOTES, work: WORK };
+const FILES = [...ROOT, ...NOTES.map((f) => `notes/${f}`), ...WORK.map((f) => `work/${f}`)];
 
 describe('markdownLines', () => {
   it('joins a wrapped paragraph into one line', () => {
@@ -56,6 +59,27 @@ describe('markdownLines', () => {
   });
 });
 
+describe('markdownLines on the blocks a note adds', () => {
+  it('keeps headings, table rows and rules on their own lines', () => {
+    expect(markdownLines('Text.\n## Title\nMore\ntext.\n| a | b |\n| - | - |\n---')).toEqual([
+      'Text.',
+      '## Title',
+      'More text.',
+      '| a | b |',
+      '| - | - |',
+      '---',
+    ]);
+  });
+
+  it('folds a wrapped quote into one line', () => {
+    expect(markdownLines('> One\n> quote.')).toEqual(['> One quote.']);
+  });
+
+  it('joins wrapped Chinese without a space', () => {
+    expect(markdownLines('第一行，\n第二行\nVim 很好用')).toEqual(['第一行，第二行 Vim 很好用']);
+  });
+});
+
 describe('resolveFile', () => {
   it.each([
     ['about.md', 'about.md'],
@@ -65,6 +89,8 @@ describe('resolveFile', () => {
     ['work/oauth-sdks.md', 'work/oauth-sdks.md'],
     ['work/oauth', 'work/oauth-sdks.md'],
     ['ag', 'work/agent-installer-cli.md'],
+    ['first-note', 'notes/first-note.md'],
+    ['notes/sec', 'notes/second-note.md'],
     ['./about.md', 'about.md'],
     ['~/contact', 'contact.md'],
     ['../about', 'about.md'],
@@ -90,6 +116,7 @@ describe('fileToHash and hashToFile', () => {
   it('uses short hashes', () => {
     expect(fileToHash('README.md')).toBe('readme');
     expect(fileToHash('work/oauth-sdks.md')).toBe('oauth-sdks');
+    expect(fileToHash('notes/first-note.md')).toBe('notes/first-note');
   });
 
   it('opens the README for #vim and nothing for unknown hashes', () => {
@@ -110,28 +137,49 @@ describe('resolveDir', () => {
     ['~/work', '/home/benny', '~'],
     ['~/work', '../work', '~/work'],
     ['~', '~/work', '~/work'],
+    ['~', 'notes/', '~/notes'],
+    ['~/work', '../notes', '~/notes'],
   ] as const)('from %s, cd %s goes to %s', (cwd, input, to) => {
-    expect(resolveDir(cwd, input)).toBe(to);
+    expect(resolveDir(cwd, input, DIRS)).toBe(to);
   });
 
   it('returns null for directories that do not exist', () => {
-    expect(resolveDir('~/work', 'work')).toBeNull();
-    expect(resolveDir('~', 'about.md')).toBeNull();
+    expect(resolveDir('~/work', 'work', DIRS)).toBeNull();
+    expect(resolveDir('~', 'about.md', DIRS)).toBeNull();
+    expect(resolveDir('~', 'notes', { work: WORK })).toBeNull();
   });
 });
 
 describe('listDir', () => {
-  it('lists the root files and work/ at home, the work files and ../ in work', () => {
-    expect(listDir('~', ROOT, WORK)).toEqual([...ROOT, 'work/']);
-    expect(listDir('~/work', ROOT, WORK)).toEqual([...WORK, '../']);
+  it('lists the root files and directories at home, the files and ../ in a directory', () => {
+    expect(listDir('~', ROOT, DIRS)).toEqual([...ROOT, 'notes/', 'work/']);
+    expect(listDir('~/work', ROOT, DIRS)).toEqual([...WORK, '../']);
+    expect(listDir('~/notes', ROOT, DIRS)).toEqual([...NOTES, '../']);
+  });
+
+  it('leaves notes/ out while there are no notes', () => {
+    expect(listDir('~', ROOT, { work: WORK })).toEqual([...ROOT, 'work/']);
+  });
+});
+
+describe('fromHome', () => {
+  it('puts a bare name in the current directory', () => {
+    expect(fromHome('~/work', 'oauth-sdks')).toBe('work/oauth-sdks');
+    expect(fromHome('~/notes', 'first-note.md')).toBe('notes/first-note.md');
+  });
+
+  it('leaves paths, home and an empty argument alone', () => {
+    expect(fromHome('~/work', '../about.md')).toBe('../about.md');
+    expect(fromHome('~', 'about.md')).toBe('about.md');
+    expect(fromHome('~/work', '')).toBe('');
   });
 });
 
 describe('completeLine', () => {
   const names = ['cat', 'cd', 'clear', 'echo', 'vim'];
   const pathCmds = ['cat', 'cd', 'vim'];
-  const home = { names, pathCmds, entries: listDir('~', ROOT, WORK) };
-  const work = { names, pathCmds, entries: listDir('~/work', ROOT, WORK) };
+  const home = { names, pathCmds, entries: listDir('~', ROOT, DIRS) };
+  const work = { names, pathCmds, entries: listDir('~/work', ROOT, DIRS) };
 
   it('completes command names before the first space', () => {
     expect(completeLine('c', home)).toEqual(['cat', 'cd', 'clear']);
@@ -145,7 +193,7 @@ describe('completeLine', () => {
   });
 
   it('offers only directories to cd', () => {
-    expect(completeLine('cd ', home)).toEqual(['cd work/']);
+    expect(completeLine('cd ', home)).toEqual(['cd notes/', 'cd work/']);
     expect(completeLine('cd ', work)).toEqual(['cd ../']);
   });
 

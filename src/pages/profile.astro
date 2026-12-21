@@ -25,10 +25,12 @@ import {
   timezone,
 } from '../data/profile';
 import { external } from '../lib/icons';
+import { getNotes } from '../lib/notes';
 import '../styles/profile.css';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
+const notes = await getNotes();
 const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
@@ -340,7 +342,7 @@ const year = new Date().getFullYear();
             <div class="card off">
               <h3>Side quests</h3>
               <dl>
-                {outside.map((item) => (
+                {outside(notes.length > 0).map((item) => (
                   <div>
                     <dt>{item.title}</dt>
                     <dd>

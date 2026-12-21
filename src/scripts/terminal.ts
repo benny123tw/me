@@ -1,10 +1,12 @@
 // Client side of the terminal homepage: a small shell, and a read-only vim that `vim .` opens.
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
+import { esc } from '../lib/html';
 import { external } from '../lib/icons';
 import {
   completeLine,
   fileToHash,
+  fromHome,
   fuzzy,
   ghostText,
   hashToFile as fileForHash,
@@ -12,6 +14,8 @@ import {
   resolveDir,
   resolveFile,
   vimMatches,
+  type Cwd,
+  type Dir,
 } from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
 
@@ -28,14 +32,9 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return node as T;
 }
 
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-  );
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
-const { files: FILES, root: ROOT, work: WORK, email: EMAIL, views: V } = data;
+const { files: FILES, root: ROOT, dirs: DIRS, notes: NOTES, email: EMAIL, views: V } = data;
 const FILE_NAMES = Object.keys(FILES);
 
 /* ================= files ================= */
@@ -71,7 +70,7 @@ const title = byId('title');
 let shHist: string[] = [];
 let shI = 0;
 let busy = false;
-let cwd: '~' | '~/work' = '~';
+let cwd: Cwd = '~';
 
 const NAMES = [
   'help',
@@ -116,6 +115,7 @@ const SHCMDS = [
   'help',
   'whoami',
   'ls',
+  ...(NOTES.length ? ['ls notes'] : []),
   'ls work',
   'cat README.md',
   'cat about.md',
@@ -137,8 +137,8 @@ const psHtml = () => `<b>benny</b> <em>${cwd}</em> <span aria-hidden="true">❯<
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
-const absDir = (input: string) => resolveDir(cwd, input);
-const entries = () => listDir(cwd, ROOT, WORK);
+const absDir = (input: string) => resolveDir(cwd, input, DIRS);
+const entries = () => listDir(cwd, ROOT, DIRS);
 
 function hiCmd(v: string, sug = ''): string {
   const [, lead = '', w = '', rest = ''] = /^(\s*)(\S*)(.*)$/s.exec(v) ?? [];
@@ -175,7 +175,7 @@ function startx(c: string) {
   const lines = [
     'xinit: starting graphical session…',
     'loading profile.ts … ok',
-    `loading work/ (${WORK.length} entries) … ok`,
+    `loading work/ (${DIRS.work?.length ?? 0} entries) … ok`,
     'loading path/ … ok',
   ];
   const go = () => {
@@ -215,17 +215,25 @@ function print(cmdText: string | null, html = '') {
   sh.scrollTop = sh.scrollHeight;
 }
 
+const lsBtn = (f: string, dir: boolean) =>
+  `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : 'cat'} ${f.replace(/\/$/, '')}">${f.replace(/^\w+\/(?=.)/, '')}</button>`;
+
 function lsHtml(arg: string): string | null {
   const dir = absDir(arg);
-  if (dir === '~')
-    return `<div class="lsx">${ROOT.map((f) => `<button type="button" class="f" data-run="cat ${f}">${f}</button>`).join('')}<button type="button" class="d" data-run="ls work">work/</button></div>`;
-  if (dir === '~/work')
-    return `<div class="lsx">${WORK.map((f) => `<button type="button" class="f" data-run="cat work/${f}">${f}</button>`).join('')}</div>`;
-  return null;
+  if (!dir) return null;
+  if (dir === '~/notes')
+    return `<div class="lsn">${NOTES.map((n) => `<div><span class="dim">${n.date}</span>${lsBtn(`notes/${n.file}`, false)}<em lang="${n.lang}">${esc(n.title)}</em></div>`).join('')}</div><span class="dim">${NOTES.length === 1 ? '1 note' : `${NOTES.length} notes, newest first`}</span>`;
+  const list = listDir(dir, ROOT, DIRS).filter((f) => f !== '../');
+  return `<div class="lsx">${list.map((f) => (f.endsWith('/') ? lsBtn(f, true) : lsBtn(dir === '~' ? f : `${dir.slice(2)}/${f}`, false))).join('')}</div>`;
 }
 
-const catHtml = (f: string) =>
-  `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">Read it in vim: ${runBtn(`vim ${f}`)}</p>`;
+/** A note's own page, or null for any other file. */
+const pageOf = (f: string) => (f.startsWith('notes/') ? `/${f.replace(/\.md$/, '')}` : null);
+
+function catHtml(f: string) {
+  const page = pageOf(f);
+  return `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">${page ? `<a class="run k" href="${page}">Read it on its own page</a>` : 'Read it in vim: '}${runBtn(`vim ${f}`)}</p>`;
+}
 
 function shell(raw: string) {
   const c = raw.trim().replace(/\s+/g, ' ');
@@ -257,7 +265,7 @@ function shell(raw: string) {
     case 'cat':
     case 'less':
     case 'bat': {
-      const f = resolve(cwd === '~/work' && a && !a.includes('/') ? `work/${a}` : a);
+      const f = resolve(fromHome(cwd, a));
       print(
         c,
         f ? catHtml(f) : `<span class="err">cat: ${esc(a)}: No such file or directory</span>`,
@@ -267,15 +275,15 @@ function shell(raw: string) {
     case 'vim':
     case 'nvim':
     case 'vi': {
-      if (a === 'work' || a === 'work/' || ((!a || a === '.') && cwd === '~/work')) {
+      // A directory opens its first file, with the tree beside it.
+      const dir = absDir(a);
+      if (dir && dir !== '~') {
+        const name = dir.slice(2) as Dir;
         print(c);
-        enterVim(`work/${WORK[0]}`, true);
+        enterVim(`${name}/${DIRS[name]?.[0]}`, true);
         return;
       }
-      const f =
-        !a || a === '.'
-          ? 'README.md'
-          : resolve(cwd === '~/work' && !a.includes('/') ? `work/${a}` : a);
+      const f = !a || a === '.' ? 'README.md' : resolve(fromHome(cwd, a));
       if (!f) {
         print(
           c,
@@ -540,6 +548,8 @@ const echoEl = byId('echo');
 const modeEl = byId('mode');
 const treeEl = byId('tree');
 const bufEl = byId('buf');
+/** Links a note open in vim to its own page. */
+const bpage = byId<HTMLAnchorElement>('bpage');
 const splitEl = byId('split');
 
 let vimOn = false;
@@ -592,8 +602,10 @@ interface TreeItem {
 }
 const TREE: TreeItem[] = [
   ...ROOT.map((t) => ({ t, d: 0, path: t })),
-  { t: 'work/', d: 0, dir: true, path: 'work/' },
-  ...WORK.map((t) => ({ t, d: 1, path: `work/${t}` })),
+  ...Object.entries(DIRS).flatMap(([dir, names]) => [
+    { t: `${dir}/`, d: 0, dir: true, path: `${dir}/` },
+    ...names.map((t) => ({ t, d: 1, path: `${dir}/${t}` })),
+  ]),
 ];
 function drawTree() {
   trl.innerHTML = TREE.map(
@@ -656,6 +668,9 @@ function openFile(f: string, line?: number) {
   rows = [...linesEl.querySelectorAll<HTMLElement>('.ln')];
   L.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
   byId('bname').textContent = f;
+  const page = pageOf(f);
+  bpage.hidden = !page;
+  if (page) bpage.href = page;
   byId('sfile').textContent = f;
   title.textContent = `vim ${f} — benny@bennyyen.com`;
   cur = 0;
@@ -750,7 +765,7 @@ function enterVim(f: string, showTree: boolean) {
   openFile(f);
   echo(
     showTree
-      ? '"." opened README.md · j/k move · Enter open · :q quit · Space menu'
+      ? `"." opened ${f} · j/k move · Enter open · :q quit · Space menu`
       : `"${f}" [readonly] · :q to return to the shell`,
   );
   chips();

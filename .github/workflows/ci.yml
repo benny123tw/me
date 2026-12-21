@@ -43,8 +43,14 @@ jobs:
       - name: Test preview deployment guards
         run: vp run test:previews
 
+      # Pull request builds show draft notes, so also build once the way production does.
+      - name: Build site without drafts
+        if: github.event_name == 'pull_request'
+        run: vp run build
+
       - name: Build site
         env:
+          DRAFTS: ${{ github.event_name == 'pull_request' }}
           SITE_URL: ${{ github.event_name == 'pull_request' && format('https://benny-personal-website-pr-{0}.benny123tw.workers.dev', github.event.pull_request.number) || '' }}
         run: vp run build
 

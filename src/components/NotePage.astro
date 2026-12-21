@@ -1,0 +1,101 @@
+---
+import { render } from 'astro:content';
+import { isoDate, type Note } from '../lib/notes';
+import { readingMinutes } from '../lib/reading';
+import NotesLayout from './NotesLayout.astro';
+
+interface Props {
+  note: Note;
+  older?: Note;
+}
+
+const { note, older } = Astro.props;
+const { title, summary, date, lang, tags, draft } = note.data;
+const { Content } = await render(note);
+const minutes = readingMinutes(note.body ?? '');
+
+const dayMonthYear = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const text = {
+  en: {
+    date: dayMonthYear.format(date),
+    minutes: `${minutes} min`,
+    tags: { life: 'life', tech: 'tech' },
+    draft: 'draft',
+    all: 'All notes',
+    next: 'Next: ',
+    more: 'More notes',
+    vim: 'Open in vim',
+  },
+  'zh-Hant': {
+    date: isoDate(date),
+    minutes: `${minutes} 分鐘`,
+    tags: { life: '生活', tech: '技術' },
+    draft: '草稿',
+    all: '所有筆記',
+    next: '下一篇：',
+    more: '更多筆記',
+    vim: '用 vim 打開',
+  },
+}[lang];
+const tagText = tags.map((tag) => text.tags[tag]).join(lang === 'en' ? ', ' : '、');
+---
+
+<NotesLayout
+  title={`${title} · Benny Yen`}
+  description={summary}
+  lang={lang}
+  noIndex={draft}
+  published={date}
+>
+  <Fragment slot="strip">
+    <span aria-hidden="true">
+      ~/notes <i>❯</i> cat {note.id}.md
+    </span>
+    <a href={`/#notes/${note.id}`}>{text.vim}</a>
+  </Fragment>
+  <article class="sheet" id="note">
+    <p class="meta">
+      {draft && <b>{text.draft} · </b>}
+      <time datetime={isoDate(date)}>{text.date}</time> · {text.minutes}
+      {tagText && ` · ${tagText}`}
+    </p>
+    <h1>{title}</h1>
+    <div class="prose">
+      <Content />
+    </div>
+    <nav class="more" aria-label={text.more}>
+      <a href="/notes">← {text.all}</a>
+      {older && (
+        <a href={`/notes/${older.id}`}>
+          <span>
+            {text.next}
+            <span lang={older.data.lang}>{older.data.title}</span> →
+          </span>
+        </a>
+      )}
+    </nav>
+  </article>
+  <div class="nstat" aria-hidden="true">
+    <b>READ</b>
+    <span class="f">notes/{note.id}.md</span>
+    <span>{text.minutes}</span>
+    <em id="read" hidden></em>
+  </div>
+</NotesLayout>
+
+<script>
+  // Reading progress in the status line, in vim's words: All, Top, a percentage, then Bot.
+  const note = document.getElementById('note');
+  const read = document.getElementById('read');
+  if (note && read) {
+    const show = () => {
+      const end = note.getBoundingClientRect().bottom + scrollY - innerHeight;
+      const pct = Math.round((scrollY / end) * 100);
+      read.textContent = end <= 0 ? 'All' : pct <= 0 ? 'Top' : pct >= 100 ? 'Bot' : `${pct}%`;
+    };
+    read.hidden = false;
+    show();
+    addEventListener('scroll', show, { passive: true });
+    new ResizeObserver(show).observe(document.body);
+  }
+</script>

@@ -23,4 +23,17 @@ const path = defineCollection({
   }),
 });
 
-export const collections = { work, path };
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    summary: z.string(),
+    tags: z.array(z.enum(['life', 'tech'])).default([]),
+    lang: z.enum(['en', 'zh-Hant']).default('en'),
+    /** Shown only in `pnpm dev` and pull request previews (src/lib/notes.ts). */
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { work, path, notes };

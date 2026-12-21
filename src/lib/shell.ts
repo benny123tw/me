@@ -2,12 +2,19 @@
 // can import them (src/lib/shell.test.ts). src/scripts/terminal.ts and src/lib/terminal.ts use
 // them with the site's real files and commands.
 
-export type Cwd = '~' | '~/work';
+export type Dir = 'notes' | 'work';
+export type Cwd = '~' | `~/${Dir}`;
+/** The files in each directory. A directory without files is left out. */
+export type Dirs = Partial<Record<Dir, string[]>>;
+
+const dirNames = (dirs: Dirs) => Object.keys(dirs) as Dir[];
+/** `work/oauth-sdks.md` without its directory. */
+const base = (f: string) => f.slice(f.indexOf('/') + 1);
 
 /**
  * Turns a Markdown body into logical lines: wrapped paragraphs and list items become one line
  * each (the browser wraps them), and blank lines between blocks stay. Fenced code is copied line
- * by line, indentation and blank lines included.
+ * by line, indentation and blank lines included. Chinese joins without a space.
  */
 export function markdownLines(body: string): string[] {
   const out: string[] = [];
@@ -24,8 +31,16 @@ export function markdownLines(body: string): string[] {
     } else if (!line) {
       if (out.at(-1) !== '') out.push('');
       open = false;
+    } else if (/^(?:#{1,6}\s|\||---$)/.test(line)) {
+      // Headings, table rows and rules are always lines of their own.
+      out.push(line);
+      open = false;
     } else if (open && !/^\s*(?:[-*]|\d+\.)\s/.test(line)) {
-      out[out.length - 1] += ' ' + line.trim();
+      const last = out[out.length - 1];
+      const next = last.startsWith('>') ? line.replace(/^>\s?/, '') : line.trim();
+      const glue =
+        /[\p{Script=Han}，。、；：！？」）]$/u.test(last) && /^[\p{Script=Han}「（]/u.test(next);
+      out[out.length - 1] = last + (glue ? '' : ' ') + next;
     } else {
       out.push(line);
       open = true;
@@ -35,26 +50,27 @@ export function markdownLines(body: string): string[] {
 }
 
 /**
- * Finds the file a path means: exact (`about.md`), without `.md` (`about`), under `work/`
- * (`oauth-sdks`), or an unambiguous prefix (`work/oauth`). `./`, `~/` and `../` are ignored,
- * since every file is reachable from either directory.
+ * Finds the file a path means: exact (`about.md`), without `.md` (`about`), without its
+ * directory (`oauth-sdks`), or an unambiguous prefix (`work/oauth`). `./`, `~/` and `../` are
+ * ignored, since every file is reachable from every directory.
  */
 export function resolveFile(files: readonly string[], input: string): string | null {
   const path = input
     .replace(/^\.\//, '')
     .replace(/^~\//, '')
     .replace(/^\.\.\//, '');
-  for (const f of [path, `work/${path}`, `${path}.md`, `work/${path}.md`]) {
-    if (files.includes(f)) return f;
+  for (const name of [path, `${path}.md`]) {
+    const f = files.includes(name) ? name : files.find((x) => base(x) === name);
+    if (f) return f;
   }
   if (path.length > 1) {
-    const m = files.filter((f) => f.startsWith(path) || f.replace('work/', '').startsWith(path));
+    const m = files.filter((f) => f.startsWith(path) || base(f).startsWith(path));
     if (m.length === 1) return m[0];
   }
   return null;
 }
 
-/** The URL hash for a file: `#readme`, `#about`, `#oauth-sdks`. */
+/** The URL hash for a file: `#readme`, `#about`, `#oauth-sdks`, `#notes/<id>`. */
 export const fileToHash = (f: string) =>
   f === 'README.md' ? 'readme' : f.replace(/^work\//, '').replace(/\.md$/, '');
 
@@ -68,17 +84,25 @@ export function hashToFile(files: readonly string[], h: string): string | null {
 }
 
 /** Where `cd <input>` goes from cwd, or null when there is no such directory. */
-export function resolveDir(cwd: Cwd, input: string): Cwd | null {
+export function resolveDir(cwd: Cwd, input: string, dirs: Dirs): Cwd | null {
   const d = input.replace(/\/$/, '');
   if (!d || d === '.') return cwd;
   if (d === '~' || d === '..' || d === '/home/benny') return '~';
-  if ((d === 'work' && cwd === '~') || d === '~/work' || d === '../work') return '~/work';
-  return null;
+  const dir = dirNames(dirs).find(
+    (x) => (d === x && cwd === '~') || d === `~/${x}` || d === `../${x}`,
+  );
+  return dir ? `~/${dir}` : null;
 }
 
-/** What `ls` lists in cwd: the root files and `work/`, or the work files and `../`. */
-export const listDir = (cwd: Cwd, root: readonly string[], work: readonly string[]) =>
-  cwd === '~' ? [...root, 'work/'] : [...work, '../'];
+/** What `ls` lists in cwd: the root files and the directories, or a directory's files and `../`. */
+export const listDir = (cwd: Cwd, root: readonly string[], dirs: Dirs) =>
+  cwd === '~'
+    ? [...root, ...dirNames(dirs).map((d) => `${d}/`)]
+    : [...(dirs[cwd.slice(2) as Dir] ?? []), '../'];
+
+/** A path typed in cwd, seen from home: `oauth-sdks` in `~/work` is `work/oauth-sdks`. */
+export const fromHome = (cwd: Cwd, path: string) =>
+  cwd === '~' || !path || path.includes('/') ? path : `${cwd.slice(2)}/${path}`;
 
 export interface Completion {
   /** Every command name. */
@@ -118,7 +142,7 @@ export function vimMatches(v: string, files: readonly string[], cmds: readonly s
   const m = /^(e|edit|open) (.*)$/.exec(v);
   if (m) {
     return files
-      .filter((f) => f.startsWith(m[2]) || f.replace('work/', '').startsWith(m[2]))
+      .filter((f) => f.startsWith(m[2]) || base(f).startsWith(m[2]))
       .map((f) => `${m[1]} ${f}`);
   }
   return cmds.filter((n) => n.startsWith(v));

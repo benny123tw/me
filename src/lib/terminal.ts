@@ -15,8 +15,10 @@ import {
   talk,
   timezone,
 } from '../data/profile';
-import { bold, code, dim, esc, link, markdownHtml, mk } from './markdown';
-import { markdownLines } from './shell';
+import { esc } from './html';
+import { bold, code, dim, link, markdownHtml, mk } from './markdown';
+import { getNotes, isoDate } from './notes';
+import { markdownLines, type Dirs } from './shell';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
 export interface Line {
@@ -40,7 +42,9 @@ export interface Line {
 export interface TerminalData {
   files: Record<string, Line[]>;
   root: string[];
-  work: string[];
+  dirs: Dirs;
+  /** What `ls notes` prints, newest first. */
+  notes: { file: string; title: string; date: string; lang: string }[];
   email: string;
   github: string;
   views: { whoami: string; fetch: string; neofetch: string; log: string; man: string };
@@ -69,8 +73,11 @@ class Doc {
     this.lines.push({ h: '', sec: this.sec });
   }
 
-  markdown(body: string) {
-    for (const { h, ...extra } of markdownHtml(body)) this.line(h, extra);
+  async markdown(body: string) {
+    for (const { h, code: inCode, heading } of await markdownHtml(body)) {
+      if (heading) this.sec = heading;
+      this.line(h, { code: inCode, jump: heading ? true : undefined });
+    }
   }
 }
 
@@ -82,6 +89,7 @@ export async function terminalData(): Promise<TerminalData> {
     a.data.order - b.data.order;
   const work = (await getCollection('work')).sort(byOrder);
   const path = (await getCollection('path')).sort(byOrder);
+  const notes = await getNotes();
   const files: Record<string, Line[]> = {};
   const ghLabel = github.replace(/^https?:\/\//, '');
 
@@ -145,11 +153,11 @@ export async function terminalData(): Promise<TerminalData> {
   about.blank();
   for (const stage of path) {
     about.heading(3, stage.data.stage);
-    about.markdown(stage.body ?? '');
+    await about.markdown(stage.body ?? '');
     about.blank();
   }
   about.heading(2, 'Outside work');
-  for (const { title, text } of outside) {
+  for (const { title, text } of outside(notes.length > 0)) {
     const [before, site, after = ''] = text;
     const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
     about.line(
@@ -179,7 +187,25 @@ export async function terminalData(): Promise<TerminalData> {
   });
   files['contact.md'] = contact.lines;
 
-  // work/<id>.md, with the frontmatter left in view like a real source file.
+  // notes/<id>.md and work/<id>.md, with the frontmatter left in view like real source files.
+  for (const note of notes) {
+    const { title, date, tags, draft } = note.data;
+    const d = new Doc();
+    d.line(mk('---'));
+    d.line(yaml('date', isoDate(date)));
+    if (tags.length) d.line(yaml('tags', `[${tags.join(', ')}]`));
+    if (draft) d.line(yaml('draft', 'true'));
+    d.line(mk('---'));
+    d.heading(1, title);
+    d.blank();
+    await d.markdown(note.body ?? '');
+    d.blank();
+    d.line(`${dim('← ')}<a data-file="README.md">back to README.md</a>`, {
+      file: 'README.md',
+      vt: 'Enter to go back',
+    });
+    files[`notes/${note.id}.md`] = d.lines;
+  }
   for (const entry of work) {
     const d = new Doc();
     const { title, role: workRole, stack, stat, summary, lesson } = entry.data;
@@ -193,7 +219,7 @@ export async function terminalData(): Promise<TerminalData> {
     d.line(`<span class="em">${esc(summary)}</span>`);
     d.blank();
     d.heading(2, 'What I did');
-    d.markdown(entry.body ?? '');
+    await d.markdown(entry.body ?? '');
     if (lesson) {
       d.blank();
       d.heading(2, 'Lesson');
@@ -342,7 +368,16 @@ export async function terminalData(): Promise<TerminalData> {
   return {
     files,
     root: ['README.md', 'about.md', 'contact.md'],
-    work: work.map((e) => `${e.id}.md`),
+    dirs: {
+      ...(notes.length && { notes: notes.map((n) => `${n.id}.md`) }),
+      work: work.map((e) => `${e.id}.md`),
+    },
+    notes: notes.map(({ id, data }) => ({
+      file: `${id}.md`,
+      title: data.title,
+      date: isoDate(data.date),
+      lang: data.lang,
+    })),
     email,
     github,
     views,

@@ -8,6 +8,7 @@ import { getCollection } from 'astro:content';
 import SiteHead from '../components/SiteHead.astro';
 import { email, github, lede, location, name, role } from '../data/profile';
 import { external } from '../lib/icons';
+import { getNotes } from '../lib/notes';
 import { terminalData } from '../lib/terminal';
 import '../styles/terminal.css';
 
@@ -16,6 +17,7 @@ const data = await terminalData();
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
+const notes = await getNotes();
 const who = `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`;
 const year = new Date().getFullYear();
 ---
@@ -26,6 +28,7 @@ const year = new Date().getFullYear();
     <SiteHead
       title="Benny Yen · Software Engineer"
       description="Benny Yen is a software engineer in Taiwan who builds and maintains developer tools, AI infrastructure, and the systems teams rely on."
+      feed={notes.length > 0}
       themeLight="#e4dcff"
       themeDark="#0e0b18"
     />
@@ -44,6 +47,7 @@ const year = new Date().getFullYear();
           <a href="/profile" class="gui">
             Profile
           </a>
+          {notes.length > 0 && <a href="/notes">Notes</a>}
           <a href={github}>
             GitHub
             <Fragment set:html={external} />
@@ -86,6 +90,18 @@ const year = new Date().getFullYear();
                     </li>
                   ))}
                 </ul>
+                {notes.length > 0 && (
+                  <>
+                    <h2>## Notes</h2>
+                    <ul>
+                      {notes.map(({ id, data: note }) => (
+                        <li lang={note.lang}>
+                          <a href={`/notes/${id}`}>{note.title}</a> — {note.summary}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
                 <h2>## Contact</h2>
                 <p>
                   Say hello at <a href={`mailto:${email}`}>{email}</a>, or find me on{' '}
@@ -129,6 +145,9 @@ const year = new Date().getFullYear();
                 <div class="wbar">
                   <b id="bname">README.md</b>
                   <span>[readonly]</span>
+                  <a id="bpage" hidden>
+                    Read as a page
+                  </a>
                 </div>
                 <div class="lines" id="lines" role="document"></div>
               </section>

@@ -23,6 +23,7 @@ pnpm check
 ## Content
 
 - `src/content/work/*.md`: one file per project, shown as `work/<id>.md` in the terminal.
+- `src/content/notes/*.md`: posts, shown at `/notes/<file name>`, in the RSS feed and as `notes/` in the terminal. To write one, copy `sample-note.md` and remove `draft: true`. Nothing on the live site mentions notes until one is not a draft.
 - `src/content/path/*.md`: career stages, shown in `about.md` and `git log`.
 - `src/data/profile.ts`: name, role, email, introduction and the outside-work items.
 
