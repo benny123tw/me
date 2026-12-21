@@ -11,6 +11,7 @@ import { location, name, role } from '../data/profile';
 import '../styles/terminal.css';
 import '../styles/notes.css';
 import SiteHead from './SiteHead.astro';
+import SiteNav from './SiteNav.astro';
 
 interface Props {
   title: string;
@@ -49,15 +50,7 @@ const year = new Date().getFullYear();
             {role}, based in {location}
           </span>
         </div>
-        <nav aria-label="Links">
-          <a href="/" class="gui">
-            Terminal
-          </a>
-          <a href="/notes" aria-current={published ? undefined : 'page'}>
-            Notes
-          </a>
-          <a href="/profile">Profile</a>
-        </nav>
+        <SiteNav page={published ? 'note' : 'notes'} />
       </header>
 
       <main class="paper">

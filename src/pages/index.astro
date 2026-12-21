@@ -6,8 +6,8 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/space-grotesk/latin-600.css';
 import { getCollection } from 'astro:content';
 import SiteHead from '../components/SiteHead.astro';
+import SiteNav from '../components/SiteNav.astro';
 import { email, github, lede, location, name, role } from '../data/profile';
-import { external } from '../lib/icons';
 import { getNotes } from '../lib/notes';
 import { terminalData } from '../lib/terminal';
 import '../styles/terminal.css';
@@ -51,19 +51,7 @@ const year = new Date().getFullYear();
             {role}, based in {location}
           </span>
         </h1>
-        <nav aria-label="Links">
-          <a href="/profile" class="gui">
-            Profile
-          </a>
-          {notes.length > 0 && <a href="/notes">Notes</a>}
-          <a href={github}>
-            GitHub
-            <Fragment set:html={external} />
-          </a>
-          <a href={`mailto:${email}`} data-run="mail">
-            Email
-          </a>
-        </nav>
+        <SiteNav page="home" />
       </header>
 
       <main class="win" aria-label="Benny's homepage as a terminal">
