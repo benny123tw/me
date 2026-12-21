@@ -23,12 +23,7 @@ set -gx EDITOR nvim
 # Xcode's bundled Python works.
 set -gx npm_config_python /Applications/Xcode.app/Contents/Developer/usr/bin/python3
 
-set -gx PATH bin $PATH
 set -gx PATH ~/bin $PATH
-set -gx PATH ~/.local/bin $PATH
-
-# NodeJS
-set -gx PATH node_modules/.bin $PATH
 
 # Go
 set -g GOPATH $HOME/go
@@ -91,11 +86,6 @@ end
 # This won't be added again if you remove it.
 source ~/.orbstack/shell/init2.fish 2>/dev/null || :
 
-# Added by Spectra
-if not contains $HOME/.local/bin $PATH
-    set -gx PATH $HOME/.local/bin $PATH
-end
-
 # >>> grok installer >>>
 fish_add_path $HOME/.grok/bin
 # <<< grok installer <<<
@@ -105,3 +95,6 @@ set -gx PATH "$HOME/.local/bin" $PATH
 
 # kanban
 fish_add_path ~/.kanban/bin
+
+# The current project's own commands. Last, so that a project can't replace git or ls.
+set -gx PATH $PATH node_modules/.bin bin
