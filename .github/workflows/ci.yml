@@ -37,6 +37,9 @@ jobs:
       - name: Check formatting, lint, and types
         run: vp run check
 
+      - name: Run unit tests
+        run: vp run test
+
       - name: Test preview deployment guards
         run: vp run test:previews
 
