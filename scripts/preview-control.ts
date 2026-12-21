@@ -25,6 +25,7 @@ import {
   type PullRequest,
   type WorkflowRun,
 } from './preview-policy.ts';
+import { fetchWhenReady } from './preview-ready.ts';
 
 interface GitHubPullRequest extends PullRequest {
   number: number;
@@ -314,8 +315,7 @@ async function manage(): Promise<void> {
     console.log('PR changed during deployment; the next successful build will update its preview.');
     return;
   }
-  const response = await fetch(target.url, { signal: AbortSignal.timeout(20_000) });
-  assert.equal(response.status, 200, 'Preview homepage failed.');
+  const response = await fetchWhenReady(target.url);
   assert.ok(
     response.headers.get('x-robots-tag')?.includes('noindex'),
     'Preview noindex header missing.',
