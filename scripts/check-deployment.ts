@@ -6,6 +6,7 @@ assert.ok(['http:', 'https:'].includes(base.protocol), 'Provide an HTTP(S) site 
 for (const [path, status, contentType, marker] of [
   ['/', 200, 'text/html', '<html'],
   ['/favicon.svg', 200, 'image/svg+xml', '<svg'],
+  ['/curl/index.txt', 200, 'text/plain', 'Benny Yen'],
   ['/__deployment_check_missing_page__', 404, 'text/html', 'Page not found'],
 ] as const) {
   const url = new URL(path, base);

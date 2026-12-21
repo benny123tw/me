@@ -6,6 +6,8 @@ The homepage is a terminal. Type or click commands such as `whoami`, `fetch`, `g
 
 Readers who would rather skip the terminal can open [`/profile`](https://bennyyen.com/profile) from the header, or run `startx`: the same content as a game-menu style page.
 
+`curl bennyyen.com` works too, and `curl bennyyen.com/rain` plays a short animation.
+
 ## Stack
 
 Astro with Vue 3 and strict TypeScript, checked and formatted by [Vite+](https://viteplus.dev/). The site is static HTML, deployed with [Void](https://void.cloud/) to Cloudflare Workers.

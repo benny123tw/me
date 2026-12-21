@@ -29,6 +29,7 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 - `src/lib/terminal.ts`: turns the collections and the profile into the terminal's files (`README.md`, `about.md`, `contact.md`, `notes/<id>.md`, `work/<id>.md`, `.config/fish/…`) and views (`fetch`, `neofetch`, `git log`, `man`) at build time. The directories are worked out from the file paths.
 - `src/scripts/terminal.ts`: the shell and vim in the browser. `src/scripts/desk.ts`: the living dot grid behind the window.
 - `src/components/Prompt.astro`: the shell's prompt, modelled on Tide for fish. `print` in `src/scripts/terminal.ts` takes an exit code, which turns the next prompt red, and vim and `sleep` show how long they ran, from three seconds up. The Node.js version is the one that built the site, and the time is Taipei's when the prompt was drawn.
+- `src/lib/curl.ts`: what `curl bennyyen.com` prints, with unit tests. `src/pages/curl/` writes it to files, the terminal's own `curl` shows the same text, and `worker/rain.ts` plays the rain. See [curl](deployment.md#curl).
 - `src/lib/fish.ts`: quotes, variables, `set`, `sleep` times and the line-editing keys for the shell, with unit tests.
 - `src/styles/terminal.css`: styles for the homepage and 404.
 
@@ -51,7 +52,7 @@ pnpm test
 pnpm test:previews
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the pure logic in `src/lib/`: the terminal's paths and matching (`shell.ts`), its Markdown (`markdown.ts`), reading time (`reading.ts`), the résumé's rules (`resume-data.ts`) and the desk's drag wake (`wake.ts`). `pnpm test:previews` runs the PR preview tests with Node's test runner. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` and `.vue` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` and `.vue` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the pure logic in `src/lib/`: the terminal's paths and matching (`shell.ts`), the text for curl (`curl.ts`), its Markdown (`markdown.ts`), reading time (`reading.ts`), the résumé's rules (`resume-data.ts`) and the desk's drag wake (`wake.ts`). `pnpm test:previews` runs the PR preview tests with Node's test runner. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
 
 ## GitHub workflow
 

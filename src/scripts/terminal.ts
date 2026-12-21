@@ -6,6 +6,7 @@ import { esc } from '../lib/html';
 import { chevron, external } from '../lib/icons';
 import {
   completeLine,
+  curlTarget,
   fileToHash,
   fuzzy,
   ghostText,
@@ -39,6 +40,7 @@ const { files: FILES, notes: NOTES, email: EMAIL, views: V } = data;
 const FILE_NAMES = Object.keys(FILES);
 /** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
 const PDF = 'resume.pdf';
+const CURL = 'curl bennyyen.com';
 const PATHS = data.resume ? [...FILE_NAMES, PDF] : FILE_NAMES;
 const isPdf = (path: string) => data.resume && /^(?:~\/|\.\/|\.\.\/)?resume\.pdf$/.test(path);
 
@@ -56,14 +58,15 @@ const mailView = (note = '') =>
 const resumeView = (note = '') =>
   `${note ? `<p class="err">${note}</p>` : ''}<h2>Résumé</h2><p class="dim">One page, to read here or to keep.</p><p><a class="btn" href="/resume">Read it</a><a class="btn g" href="/${PDF}" download="Benny-Yen-Resume.pdf">Download PDF</a></p>`;
 
-async function copyMail(): Promise<boolean> {
+async function copy(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(EMAIL);
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;
   }
 }
+const copyMail = () => copy(EMAIL);
 
 /* ================= shell ================= */
 
@@ -110,6 +113,7 @@ const NAMES = [
   'fetch',
   'neofetch',
   'fastfetch',
+  'curl',
   'git',
   'man',
   ...(data.resume ? ['resume'] : []),
@@ -157,6 +161,7 @@ const SHCMDS = [
   'vim .',
   'vim README.md',
   'fetch',
+  'curl bennyyen.com',
   'git log',
   'man benny',
   ...(data.resume ? ['resume', `open ${PDF}`] : []),
@@ -333,6 +338,50 @@ function catHtml(f: string) {
   return `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">${page ? `<a class="run k" href="${page}">Read it on its own page</a>` : 'Read it in vim: '}${runBtn(`vim ${typed(f)}`)}</p>`;
 }
 
+/** The hidden `rain`, and what `curl bennyyen.com/rain` does here. */
+function rain(c: string) {
+  print(
+    c,
+    reduce
+      ? '<span class="dim">rain: reduced motion is on, so the desk stays calm.</span>'
+      : '<span class="dim">Rain on the desk. Look outside the window.</span>',
+  );
+  dispatchEvent(new Event('desk:rain'));
+}
+
+/** The real thing answers curl with text (src/lib/curl.ts). Here only my own address resolves. */
+function curl(c: string, args: string[]) {
+  const target = curlTarget(args);
+  if (!target) {
+    print(c, `<span class="err">curl: (2) no URL specified</span>  ${runBtn(CURL)}`, 2);
+    return;
+  }
+  const { host, path } = target;
+  if (!/^(?:www\.)?bennyyen\.com$/.test(host)) {
+    print(
+      c,
+      `<span class="err">curl: (6) Could not resolve host: ${esc(host)}</span>\n<span class="dim">Only my own site is reachable from here.</span> ${runBtn(CURL)}`,
+      6,
+    );
+    return;
+  }
+  const card = (html: string) =>
+    print(
+      c,
+      `<div class="ansi" tabindex="0">${html}</div><p class="dim tail">It works in your own terminal too. <button type="button" class="run k" data-copy="${esc(CURL + (path === '/' ? '' : path))}">Copy the command</button></p>`,
+    );
+  if (path === '/') card(V.curl);
+  else if (path === '/work') card(V.curlWork);
+  else if (path === '/fish') print(c, catHtml('.config/fish/config.fish'));
+  else if (path === '/rain') rain(c);
+  else
+    print(
+      c,
+      `<span class="err">curl: (22) The requested URL returned error: 404</span>  ${runBtn(CURL)}`,
+      22,
+    );
+}
+
 function shell(raw: string) {
   const c = raw.trim().replace(/\s+/g, ' ');
   if (!c) {
@@ -348,7 +397,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'ls -a', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. ls -a shows hidden files: my own setup is in ~/.config/fish.\nCtrl+C stops sleep. Ctrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'ls -a', 'cat about.md', 'vim .', 'fetch', 'curl bennyyen.com', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. ls -a shows hidden files: my own setup is in ~/.config/fish.\nCtrl+C stops sleep. Ctrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -588,13 +637,10 @@ function shell(raw: string) {
       print(c, `<span class="dim">There's no leaving. But you can ${runBtn('mail')}</span>`);
       return;
     case 'rain':
-      print(
-        c,
-        matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? '<span class="dim">rain: reduced motion is on, so the desk stays calm.</span>'
-          : '<span class="dim">Rain on the desk. Look outside the window.</span>',
-      );
-      dispatchEvent(new Event('desk:rain'));
+      rain(c);
+      return;
+    case 'curl':
+      curl(c, r);
       return;
     case 'emacs':
     case 'nano':
@@ -751,7 +797,19 @@ sh.addEventListener('click', (e) => {
     else if (a.dataset.href) location.assign(a.dataset.href);
     return;
   }
-  if (t.closest('[data-copy]')) {
+  const copied = t.closest<HTMLElement>('[data-copy]')?.dataset.copy;
+  if (copied) {
+    void copy(copied).then((ok) =>
+      log(
+        null,
+        ok
+          ? '<span class="ok">✓ copied. Paste it in your terminal.</span>'
+          : `<span class="err">Copy is unavailable here. Type ${esc(copied)}</span>`,
+      ),
+    );
+    return;
+  }
+  if (copied === '') {
     void copyMail().then((ok) =>
       print(
         'copy',
@@ -1852,7 +1910,9 @@ document.querySelector('.ssr')?.remove();
 chips();
 const intro = ['whoami', 'ls'];
 const deep = hashToFile(location.hash.slice(1));
-let skip = Boolean(deep);
+/** /rain in a browser ends up here. */
+const wet = location.hash === '#rain';
+let skip = Boolean(deep) || wet;
 promptIn.addEventListener(
   'keydown',
   () => {
@@ -1873,6 +1933,7 @@ function finishIntro() {
     `<span class="dim">New here? Click a command, or type one.</span>\n${runBtn('vim .', true)}${runBtn('cat about.md')}${runBtn('fetch')}${runBtn('git log')}${runBtn('mail')}${runBtn('help')}`,
   );
   if (deep) shell(`vim ${deep === 'README.md' ? '.' : deep}`);
+  if (wet) shell('rain');
 }
 addEventListener('hashchange', () => {
   const h = location.hash.slice(1);

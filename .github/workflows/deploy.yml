@@ -95,3 +95,10 @@ jobs:
           vp run check:deployment https://bennyyen.com
           vp run check:deployment https://www.bennyyen.com
           vp run check:deployment https://benny-personal-website.benny123tw.workers.dev
+
+      # Last, so that a problem with it never holds up the site.
+      - name: Upload the Worker behind `curl bennyyen.com/rain`
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: vp run deploy:rain

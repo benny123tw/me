@@ -14,7 +14,9 @@ import {
   role,
   talk,
   timezone,
+  website,
 } from '../data/profile';
+import { ansiHtml, card, workList } from './curl';
 import { highlight } from './highlight';
 import { esc } from './html';
 import { bold, code, dim, link, markdownHtml, mk } from './markdown';
@@ -50,7 +52,15 @@ export interface TerminalData {
   resume: boolean;
   email: string;
   github: string;
-  views: { whoami: string; fetch: string; neofetch: string; log: string; man: string };
+  views: {
+    whoami: string;
+    fetch: string;
+    neofetch: string;
+    log: string;
+    man: string;
+    curl: string;
+    curlWork: string;
+  };
 }
 
 class Doc {
@@ -311,6 +321,17 @@ export async function terminalData(): Promise<TerminalData> {
   const neoRow = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`;
 
   const views = {
+    // Its three commands run when clicked.
+    curl: ansiHtml(card({ name, role, location, lede, email, website })).replace(
+      /(curl \S+)(<span[^>]*>(\/\w+)<\/span>)/g,
+      '<button type="button" class="fv" data-run="$1$3">$1$2</button>',
+    ),
+    curlWork: ansiHtml(
+      workList(
+        work.map((w) => w.data),
+        website,
+      ),
+    ),
     whoami: `<span class="big">${esc(name)}<i>.</i></span>${esc(role)}, based in ${esc(location)}.\n${esc(lede)}`,
     fetch: [
       `<div class="fetch">${dotB()}<div class="fi">`,

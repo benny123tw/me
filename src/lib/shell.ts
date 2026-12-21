@@ -100,6 +100,18 @@ export function hashToFile(files: readonly string[], h: string): string | null {
   return [h, `${h}.md`, `work/${h}.md`].find((f) => files.includes(f)) ?? null;
 }
 
+/** curl options that take the next word as their value. */
+const CURL_VALUES =
+  /^(?:-[AHXdemou]|--(?:data|header|max-time|output|referer|request|user|user-agent))$/;
+
+/** The host and path in `curl <args>`, or null without an address. */
+export function curlTarget(args: readonly string[]): { host: string; path: string } | null {
+  const url = args.find((a, i) => !a.startsWith('-') && !CURL_VALUES.test(args[i - 1] ?? ''));
+  if (!url) return null;
+  const [, host, path] = /^(?:https?:\/\/)?([^/?#]*)([^?#]*)/i.exec(url) ?? [];
+  return host ? { host: host.toLowerCase(), path: path.replace(/\/$/, '') || '/' } : null;
+}
+
 /** Where `cd <input>` goes from cwd, or null when there is no such directory. */
 export function resolveDir(cwd: Cwd, input: string, files: readonly string[]): Cwd | null {
   const path = fromHome(cwd, input);
