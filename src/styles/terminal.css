@@ -398,6 +398,10 @@ a.run {
     flex-basis: 100%;
   }
 }
+/* Opening a file from its link: see the inline script in src/pages/index.astro. */
+.deep .sh {
+  visibility: hidden;
+}
 form.pf {
   display: flex;
   align-items: center;

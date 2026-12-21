@@ -1670,4 +1670,5 @@ function playIntro(i: number) {
   setTimeout(tick, i ? 0 : 450);
 }
 playIntro(0);
+document.documentElement.classList.remove('deep');
 promptIn.focus({ preventScroll: true });

@@ -32,6 +32,14 @@ const year = new Date().getFullYear();
       themeLight="#e4dcff"
       themeDark="#0e0b18"
     />
+    {/* A link to a file, such as /#about, opens vim: keep the plain summary from flashing up
+        first. terminal.ts lifts this, and so does the timeout if that script never arrives. */}
+    <script is:inline>
+      if (location.hash.length > 1) {
+        document.documentElement.classList.add('deep');
+        setTimeout(() => document.documentElement.classList.remove('deep'), 4000);
+      }
+    </script>
   </head>
   <body>
     <div class="desk">
