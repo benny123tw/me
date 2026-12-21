@@ -41,37 +41,58 @@ describe('inline', () => {
 });
 
 describe('markdownHtml', () => {
-  it('keeps list and quote marks in view', () => {
-    const lines = markdownHtml('- one\n1. **two**\n\n> a quote');
-    expect(lines.map((l) => rendered(l.h))).toEqual(['- one', '1. two', '', '&gt; a quote']);
-    expect(lines.some((l) => l.code)).toBe(false);
+  const shown = async (body: string) =>
+    (await markdownHtml(body)).map((l) => ({ ...l, h: rendered(l.h) }));
+
+  it('keeps list and quote marks in view', async () => {
+    expect(await shown('- one\n1. **two**\n\n> a quote')).toEqual([
+      { h: '- one' },
+      { h: '1. two' },
+      { h: '' },
+      { h: '&gt; a quote' },
+    ]);
   });
 
-  it('marks a fenced block, conceals its fences and leaves its text alone', () => {
-    const lines = markdownHtml(
-      'Before:\n\n```bash\n# **not bold**\n- not a list\n```\n\nAfter `x`',
-    );
-    expect(lines.map((l) => rendered(l.h))).toEqual([
-      'Before:',
-      '',
-      'bash',
-      '# **not bold**',
-      '- not a list',
-      '',
-      '',
-      'After x',
+  it('keeps heading marks in view and reports the plain heading', async () => {
+    expect(await shown('## Using `vim` **well**\nText.')).toEqual([
+      { h: '## Using vim well', heading: 'Using vim well' },
+      { h: 'Text.' },
     ]);
-    expect(lines.map((l) => Boolean(l.code))).toEqual([
-      false,
-      false,
-      true,
-      true,
-      true,
-      true,
-      false,
-      false,
+  });
+
+  it('marks a fenced block, conceals its fences and leaves its text alone', async () => {
+    const body = 'Before:\n\n```bash\n# **not bold**\n\n- not a list\n```\n\nAfter `x`';
+    expect(await shown(body)).toEqual([
+      { h: 'Before:' },
+      { h: '' },
+      { h: 'bash', code: true },
+      { h: '# **not bold**', code: true },
+      { h: '', code: true },
+      { h: '- not a list', code: true },
+      { h: '', code: true },
+      { h: '' },
+      { h: 'After x' },
     ]);
-    expect(source(lines[2].h)).toBe('```bash');
-    expect(source(lines[5].h)).toBe('```');
+    const lines = await markdownHtml(body);
+    expect(lines.map((l) => source(l.h)).join('\n')).toBe(body);
+  });
+
+  it('colours known languages and keeps unknown ones plain', async () => {
+    const [, known] = await markdownHtml('```ts\nconst a = "<b>";\n```');
+    expect(known.h).toContain('<span style="color:#');
+    expect(source(known.h)).toBe('const a = &quot;&lt;b&gt;&quot;;');
+    const [, unknown] = await markdownHtml('```nope\nconst a = 1;\n```');
+    expect(unknown.h).toBe('const a = 1;');
+  });
+
+  it('copes with an empty block and one that never closes', async () => {
+    expect(await shown('```\n```')).toEqual([
+      { h: '', code: true },
+      { h: '', code: true },
+    ]);
+    expect(await shown('```\nx')).toEqual([
+      { h: '', code: true },
+      { h: 'x', code: true },
+    ]);
   });
 });

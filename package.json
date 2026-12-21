@@ -19,12 +19,15 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
     "@astrojs/vue": "^7.1.7",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/hanken-grotesk": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "astro": "^7.5.2",
+    "shiki": "^4.6.1",
     "vue": "^3.5.47"
   },
   "devDependencies": {

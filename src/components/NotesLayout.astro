@@ -1,0 +1,82 @@
+---
+// The shell of /notes and /notes/<id>: the desk, the header and a sheet of paper on the desk.
+import '@fontsource/hanken-grotesk/latin-400.css';
+import '@fontsource/hanken-grotesk/latin-400-italic.css';
+import '@fontsource/hanken-grotesk/latin-600.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import { location, name, role } from '../data/profile';
+import '../styles/terminal.css';
+import '../styles/notes.css';
+import SiteHead from './SiteHead.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  lang?: string;
+  noIndex?: boolean;
+  /** Set on a note, not on the list. */
+  published?: Date;
+}
+
+const { title, description, lang = 'en', noIndex, published } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <SiteHead
+      title={title}
+      description={description}
+      noIndex={noIndex}
+      published={published}
+      feed
+      themeLight="#e4dcff"
+      themeDark="#0e0b18"
+    />
+  </head>
+  <body>
+    <div class="desk">
+      <header class="top" lang="en">
+        <div>
+          <a class="home" href="/">
+            <b>{name}</b>
+          </a>{' '}
+          <span>
+            {role}, based in {location}
+          </span>
+        </div>
+        <nav aria-label="Links">
+          <a href="/" class="gui">
+            Terminal
+          </a>
+          <a href="/notes" aria-current={published ? undefined : 'page'}>
+            Notes
+          </a>
+          <a href="/profile">Profile</a>
+        </nav>
+      </header>
+
+      <main class="paper">
+        <div class="strip">
+          <slot name="strip" />
+        </div>
+        <slot />
+      </main>
+
+      <footer lang="en">
+        <span>
+          &copy; {year} {name}
+        </span>
+        <a href="/notes/rss.xml">RSS</a>
+      </footer>
+    </div>
+    <script>
+      import { startDesk } from '../scripts/desk';
+      startDesk();
+    </script>
+  </body>
+</html>

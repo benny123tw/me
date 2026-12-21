@@ -130,6 +130,7 @@ input {
 }
 .top nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .top nav a,
@@ -153,6 +154,12 @@ input {
 .top nav button:hover {
   background: var(--ink);
   color: var(--desk);
+}
+
+@media (max-width: 380px) {
+  .top nav a {
+    padding: 0 10px;
+  }
 }
 
 /* The way out for readers who skip the terminal (#29): a filled pill, so it reads first. */
@@ -310,6 +317,11 @@ input {
     transform 0.15s;
   min-height: 32px;
 }
+a.run {
+  display: inline-block;
+  text-decoration: none;
+  line-height: 28px;
+}
 .run:hover {
   border-color: var(--pink);
   background: #2c2545;
@@ -351,6 +363,44 @@ input {
 .lsx .d {
   color: var(--cy);
   font-weight: 700;
+}
+/* ls notes: date, file, title */
+.lsn {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 2px 3ch;
+}
+.lsn > div {
+  display: contents;
+}
+.lsn button {
+  all: unset;
+  cursor: pointer;
+}
+.lsn button:hover {
+  text-decoration: underline;
+}
+.lsn em {
+  color: var(--lav);
+  font-style: normal;
+}
+@media (max-width: 700px) {
+  .lsn {
+    display: block;
+  }
+  .lsn > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 3ch;
+    margin-bottom: 8px;
+  }
+  .lsn em {
+    flex-basis: 100%;
+  }
+}
+/* Opening a file from its link: see the inline script in src/pages/index.astro. */
+.deep .sh {
+  visibility: hidden;
 }
 form.pf {
   display: flex;
@@ -459,7 +509,16 @@ form.pf input {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.wbar button {
+.wbar a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.wbar a[hidden] {
+  display: none;
+}
+.wbar button,
+.wbar a {
   margin-left: auto;
   background: none;
   border: 1px solid var(--faint);
@@ -478,7 +537,8 @@ form.pf input {
 .pnl.active > .wbar b {
   color: #fff;
 }
-.pnl.active > .wbar button {
+.pnl.active > .wbar button,
+.pnl.active > .wbar a {
   border-color: rgba(255, 255, 255, 0.5);
   color: #fff;
 }

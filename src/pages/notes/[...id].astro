@@ -1,0 +1,29 @@
+---
+// /notes and /notes/<id>. One route for both, so that the list exists only once a note does.
+import NoteList from '../../components/NoteList.astro';
+import NotePage from '../../components/NotePage.astro';
+import { getNotes, type Note } from '../../lib/notes';
+
+interface Props {
+  notes: Note[];
+  note?: Note;
+  /** The note before this one. */
+  older?: Note;
+}
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  if (!notes.length) return [];
+  return [
+    { params: { id: undefined }, props: { notes } },
+    ...notes.map((note, i) => ({
+      params: { id: note.id },
+      props: { notes, note, older: notes[i + 1] },
+    })),
+  ];
+}
+
+const { notes, note, older } = Astro.props;
+---
+
+{note ? <NotePage note={note} older={older} /> : <NoteList notes={notes} />}

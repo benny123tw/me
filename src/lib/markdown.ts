@@ -2,13 +2,9 @@
 // source stays in the output. The marks around bold, code and links carry the `con` class, which
 // vim hides on every line but the cursor's (src/styles/terminal.css).
 
+import { highlight } from './highlight';
+import { esc } from './html';
 import { markdownLines } from './shell';
-
-export const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-  );
 
 /** Markdown syntax that is always in view, such as `# ` and `- `. */
 export const mk = (s: string) => `<span class="mk">${esc(s)}</span>`;
@@ -53,17 +49,32 @@ export interface MarkdownLine {
   h: string;
   /** Part of a fenced code block, its fences included. */
   code?: boolean;
+  /** Set on a heading: its text, without Markdown. */
+  heading?: string;
 }
 
-export function markdownHtml(body: string): MarkdownLine[] {
-  let fenced = false;
-  return markdownLines(body).map((line) => {
-    const fence = /^(\s*```)(.*)$/.exec(line);
-    if (fence) {
-      fenced = !fenced;
-      const lang = fence[2] && `<span class="lang">${esc(fence[2])}</span>`;
-      return { h: con(fence[1]) + lang, code: true };
-    }
-    return fenced ? { h: esc(line), code: true } : { h: block(line) };
-  });
+export async function markdownHtml(body: string): Promise<MarkdownLine[]> {
+  const lines = markdownLines(body);
+  const out: MarkdownLine[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const heading = /^(#{1,6})\s+(.*)$/.exec(lines[i]);
+    const fence = /^(\s*```)(.*)$/.exec(lines[i]);
+    if (heading) {
+      const [, marks, text] = heading;
+      out.push({
+        h: `<span class="h${Math.min(marks.length, 3)}">${mk(`${marks} `)}${inline(text)}</span>`,
+        heading: text.replace(INLINE, (_, code, bold, label) => code ?? bold ?? label),
+      });
+    } else if (fence) {
+      const [, marks, lang] = fence;
+      let end = lines.findIndex((l, k) => k > i && /^\s*```/.test(l));
+      if (end < 0) end = lines.length;
+      const text = await highlight(lines.slice(i + 1, end).join('\n'), lang.trim());
+      out.push({ h: con(marks) + (lang && `<span class="lang">${esc(lang)}</span>`), code: true });
+      if (end > i + 1) out.push(...text.map((h) => ({ h, code: true })));
+      if (end < lines.length) out.push({ h: con(lines[end]), code: true });
+      i = end;
+    } else out.push({ h: block(lines[i]) });
+  }
+  return out;
 }

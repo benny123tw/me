@@ -1,0 +1,36 @@
+---
+import { isoDate, type Note } from '../lib/notes';
+import NotesLayout from './NotesLayout.astro';
+
+interface Props {
+  notes: Note[];
+}
+
+const { notes } = Astro.props;
+---
+
+<NotesLayout title="Notes · Benny Yen" description="Benny Yen’s notes on life and tech.">
+  <span slot="strip" aria-hidden="true">
+    ~ <i>❯</i> ls notes
+  </span>
+  <div class="sheet">
+    <h1>Notes</h1>
+    <p class="intro">
+      Notes on life and tech. <a href="/notes/rss.xml">Follow by RSS</a>
+    </p>
+    <ul class="list">
+      {notes.map(({ id, data }) => (
+        <li>
+          <time datetime={isoDate(data.date)}>{isoDate(data.date)}</time>
+          <div>
+            <h2 lang={data.lang}>
+              <a href={`/notes/${id}`}>{data.title}</a>
+            </h2>
+            <p lang={data.lang}>{data.summary}</p>
+            <small>{[data.draft && 'draft', ...data.tags].filter(Boolean).join(', ')}</small>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</NotesLayout>

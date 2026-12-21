@@ -43,7 +43,8 @@ export interface OutsideItem {
   text: [string, Link?, string?];
 }
 
-export const outside: OutsideItem[] = [
+/** The outside-work items; `hasNotes` is whether /notes exists yet (src/lib/notes.ts). */
+export const outside = (hasNotes: boolean): OutsideItem[] => [
   {
     title: 'Gaming',
     text: [`FPS games, mostly ${games.join(' and ')}.`],
@@ -58,6 +59,8 @@ export const outside: OutsideItem[] = [
   },
   {
     title: 'Writing',
-    text: ['Notes on life and tech, starting here soon.'],
+    text: hasNotes
+      ? ['I keep ', { href: '/notes', label: 'notes on life and tech' }, '.']
+      : ['Notes on life and tech, starting here soon.'],
   },
 ];
