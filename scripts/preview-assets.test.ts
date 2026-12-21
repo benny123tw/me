@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createStaticEdgeHandler } from 'void/edge';
-import { prepareAssets } from './preview-assets.mjs';
+import { prepareAssets } from './preview-assets.ts';
 
 await test('artifact preparation adds noindex without executing PR files and strips routing overrides', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'preview-assets-'));

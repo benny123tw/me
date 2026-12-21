@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, lstatSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export function prepareAssets(directory) {
+export function prepareAssets(directory: string): void {
   let files = 0;
-  function visit(path) {
+  function visit(path: string): void {
     const stat = lstatSync(path);
     assert.ok(!stat.isSymbolicLink(), 'Symlinks are forbidden in preview artifacts.');
     if (stat.isDirectory()) {

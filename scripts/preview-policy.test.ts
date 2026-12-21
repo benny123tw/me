@@ -7,7 +7,7 @@ import {
   isDocsOnly,
   previewNumbers,
   previewTarget,
-} from './preview-policy.mjs';
+} from './preview-policy.ts';
 
 const repository = 'benny123tw/me';
 const pr = {

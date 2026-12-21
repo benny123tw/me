@@ -2,7 +2,7 @@
 // Set CHROME to its path if it is not in the usual place.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { findChrome } from '../chrome.mjs';
+import { findChrome } from '../chrome.ts';
 
 const page = pathToFileURL(fileURLToPath(new URL('og.html', import.meta.url)));
 const out = fileURLToPath(new URL('../../public/og.png', import.meta.url));

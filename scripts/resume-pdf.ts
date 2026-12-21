@@ -8,9 +8,10 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { findChrome } from './chrome.mjs';
+import type { AstroIntegration } from 'astro';
+import { findChrome } from './chrome.ts';
 
-const TYPES = {
+const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -22,7 +23,7 @@ const TYPES = {
 const FONTS = ['HankenGrotesk', 'SpaceGrotesk'];
 
 /** What is wrong with a printed résumé, or null. */
-export function problem(/** @type {Buffer} */ pdf) {
+export function problem(pdf: Buffer): string | null {
   const text = pdf.toString('latin1');
   const pages = text.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
   if (pages === 0) return 'Chrome printed no page.';
@@ -33,20 +34,20 @@ export function problem(/** @type {Buffer} */ pdf) {
 }
 
 /** Prints dir/resume.html to dir/resume.pdf. */
-async function print(/** @type {string} */ dir) {
+async function print(dir: string): Promise<void> {
   // The page's styles and fonts have absolute addresses, so serve the folder instead of opening
   // the file.
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname);
     readFile(join(dir, path)).then(
       (body) => {
-        const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(path))];
+        const type = TYPES[extname(path)];
         response.writeHead(200, { 'content-type': type ?? 'application/octet-stream' }).end(body);
       },
       () => response.writeHead(404).end(),
     );
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   const port = typeof address === 'object' ? address?.port : undefined;
   const profile = await mkdtemp(join(tmpdir(), 'resume-chrome-'));
@@ -75,8 +76,7 @@ async function print(/** @type {string} */ dir) {
   if (wrong) throw new Error(wrong);
 }
 
-/** @returns {import('astro').AstroIntegration} */
-export function resumePdf() {
+export function resumePdf(): AstroIntegration {
   return {
     name: 'resume-pdf',
     hooks: {
