@@ -12,6 +12,12 @@ export default defineConfig({
   // Styles go in the page. Right after a deployment, Cloudflare can serve a page from one version
   // and miss the files of the other, and a page without its stylesheet is bare text.
   build: { format: 'file', inlineStylesheets: 'always' },
+  // These answer curl with text (docs/deployment.md). A browser gets the same thing on a page.
+  redirects: {
+    '/fish': '/#.config/fish/config.fish',
+    '/work': '/profile',
+    '/rain': '/#rain',
+  },
   markdown: { shikiConfig: { theme: codeTheme } },
   integrations: [vue(), resumePdf()],
 });

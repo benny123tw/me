@@ -14,6 +14,21 @@ The workflow checks all three after each deployment.
 
 Both custom domains are managed in the Cloudflare dashboard under **Workers & Pages → benny-personal-website → Domains**, as Production entries for `bennyyen.com` (root and `www`). Cloudflare handles DNS and certificates. Keep `routes` out of `void.config.ts` so deployments leave the dashboard settings alone and need no zone write access.
 
+## curl
+
+`curl bennyyen.com` gets text instead of a page, and so do `/fish`, `/work` and `/rain`. The build writes the texts to `/curl/*.txt` (`src/lib/curl.ts`), which any preview serves too: `curl <preview>/curl/index.txt`. Two settings of the `bennyyen.com` zone in the Cloudflare dashboard send curl there. They are not in the repository because changing them needs more access than the deploy token has. Browsers never match the first, and every page and asset is still served without running a Worker.
+
+1. **Rules → URL rewrite rules.** Two rules, each rewriting the path to a static value or expression:
+
+   | Name             | When                                                                                   | Rewrite the path to                              |
+   | ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------ |
+   | `curl home`      | `starts_with(http.user_agent, "curl/") and http.request.uri.path eq "/"`               | `/curl/index.txt`                                |
+   | `curl fish work` | `starts_with(http.user_agent, "curl/") and http.request.uri.path in {"/fish" "/work"}` | `concat("/curl", http.request.uri.path, ".txt")` |
+
+2. **Workers routes.** `bennyyen.com/rain` and `www.bennyyen.com/rain` run `benny-personal-website-rain` (`worker/rain.ts`), which sends `/curl/rain.txt` a frame at a time. It passes browsers on to the site's own `/rain`. Set both routes to fail open. The production workflow uploads the Worker with `pnpm deploy:rain`; that leaves the routes as they are.
+
+In a browser, `/fish`, `/work` and `/rain` redirect to the same thing on a page (`redirects` in `astro.config.ts`). To fetch the homepage's HTML with curl, pass another user agent: `curl -A x https://bennyyen.com`.
+
 ## Cloudflare token
 
 The workflows use one repository Actions secret, `CLOUDFLARE_API_TOKEN`. The account ID and Workers subdomain are pinned in the workflows, and the Worker name and account ID in `void.config.ts`. No `VOID_TOKEN` is needed.
@@ -47,4 +62,4 @@ Run the smoke check afterwards. The next deployment from `main` replaces a manua
 
 ## Costs and limits
 
-Everything runs on Workers Free. Static assets are free, but Void routes requests through a small Worker, so those invocations count toward the daily request quota. Check [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [limits](https://developers.cloudflare.com/workers/platform/limits/) before adding runtime features or large assets.
+Everything runs on Workers Free. Pages and files are static assets, which are free. `/rain` runs a Worker, so those requests count toward the daily request quota. Check [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [limits](https://developers.cloudflare.com/workers/platform/limits/) before adding runtime features or large assets.

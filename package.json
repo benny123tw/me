@@ -12,6 +12,7 @@
     "format:check": "vp fmt --check .",
     "build": "astro build",
     "deploy": "void deploy --platform cloudflare",
+    "deploy:rain": "node scripts/deploy-rain.ts",
     "check:deployment": "node scripts/check-deployment.ts",
     "og": "node scripts/og/render.ts",
     "resume": "node scripts/resume.ts",

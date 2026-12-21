@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
   completeLine,
+  curlTarget,
   fileToHash,
   fuzzy,
   ghostText,
@@ -295,6 +296,23 @@ describe('fuzzy', () => {
 
   it('prefers the shorter target when the letters match the same way', () => {
     expect(rank('about', ['about-me.md', 'about.md'])).toEqual(['about.md', 'about-me.md']);
+  });
+});
+
+describe('curlTarget', () => {
+  it.each([
+    ['bennyyen.com', 'bennyyen.com', '/'],
+    ['https://BennyYen.com/', 'bennyyen.com', '/'],
+    ['bennyyen.com/fish/', 'bennyyen.com', '/fish'],
+    ['-sL http://www.bennyyen.com/work?x=1', 'www.bennyyen.com', '/work'],
+    ['-o config.fish bennyyen.com/fish', 'bennyyen.com', '/fish'],
+    ['--output x -s wttr.in/Taipei', 'wttr.in', '/Taipei'],
+  ])('reads %s', (args, host, path) => {
+    expect(curlTarget(args.split(' '))).toEqual({ host, path });
+  });
+
+  it.each(['', '-s', '-o file', 'https://'])('finds no address in "%s"', (args) => {
+    expect(curlTarget(args.split(' ').filter(Boolean))).toBeNull();
   });
 });
 

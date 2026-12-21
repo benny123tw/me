@@ -630,6 +630,11 @@ form.pf input {
   border-left: 2px solid var(--line);
   padding-left: 14px;
 }
+/* curl's own text: its columns only line up unwrapped, so narrow screens scroll it sideways. */
+.ansi {
+  white-space: pre;
+  overflow-x: auto;
+}
 .cat .h1 {
   font-size: 22px;
 }
