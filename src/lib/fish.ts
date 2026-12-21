@@ -1,4 +1,5 @@
-// The parts of fish that the homepage shell copies: quotes, variables, `set` and `sleep` times.
+// The parts of fish that the homepage shell copies: quotes, variables, `set`, `sleep` times and line
+// editing.
 // Like src/lib/shell.ts, this file has no DOM and no Astro, so unit tests can import it.
 
 /** A fish variable is a list of values. */
@@ -82,4 +83,30 @@ export function sleepMs(time: string): number | null {
   const m = /^(\d+\.?\d*|\.\d+)([smhd]?)$/.exec(time);
   if (!m) return null;
   return Number(m[1]) * { '': 1000, s: 1000, m: 6e4, h: 36e5, d: 864e5 }[m[2] as 's']!;
+}
+
+/** The prompt's line, its selection (or the cursor, when from equals to) and the last cut text. */
+export interface Edit {
+  line: string;
+  from: number;
+  to: number;
+  cut: string;
+}
+
+/**
+ * fish's keys for the line, all with Ctrl: `u` cuts everything before the cursor, `k` everything
+ * after it, and `y` puts the last cut back. A selection is part of what they cut or replace.
+ */
+export function editLine(key: 'u' | 'k' | 'y', { line, from, to, cut }: Edit): Edit {
+  if (key === 'y') {
+    const at = from + cut.length;
+    return { line: line.slice(0, from) + cut + line.slice(to), from: at, to: at, cut };
+  }
+  const [start, end] = key === 'u' ? [0, to] : [from, line.length];
+  return {
+    line: line.slice(0, start) + line.slice(end),
+    from: start,
+    to: start,
+    cut: line.slice(start, end) || cut,
+  };
 }

@@ -549,6 +549,7 @@ form.pf:not([data-slow]) .dur {
 }
 .st-ok {
   display: none;
+  background: #241f3a;
   color: var(--mint);
 }
 .st-bad {

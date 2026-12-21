@@ -1,7 +1,7 @@
 // Client side of the terminal homepage: a small shell, and a read-only vim that `vim .` opens.
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
-import { set, sleepMs, words, type Vars } from '../lib/fish';
+import { editLine, set, sleepMs, words, type Vars } from '../lib/fish';
 import { esc } from '../lib/html';
 import { chevron, external } from '../lib/icons';
 import {
@@ -342,7 +342,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. Ctrl+C stops sleep.\nA few commands are not listed here. The man page gives one away.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. Ctrl+C stops sleep.\nCtrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -602,7 +602,26 @@ pf.addEventListener('submit', (e) => {
 });
 for (const ev of ['input', 'keyup', 'click']) promptIn.addEventListener(ev, renderGhost);
 
+/** What Ctrl+U or Ctrl+K last cut, for Ctrl+Y. */
+let cut = '';
 promptIn.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && /^[uky]$/.test(e.key)) {
+    // In some browsers these view the source, open a search or redo.
+    e.preventDefault();
+    const { selectionStart, selectionEnd, value: line } = promptIn;
+    const end = line.length;
+    const next = editLine(e.key as 'u' | 'k' | 'y', {
+      line,
+      from: selectionStart ?? end,
+      to: selectionEnd ?? end,
+      cut,
+    });
+    cut = next.cut;
+    promptIn.value = next.line;
+    promptIn.setSelectionRange(next.from, next.to);
+    renderGhost();
+    return;
+  }
   if (interrupt) {
     if (e.key === 'c' && e.ctrlKey) {
       e.preventDefault();
