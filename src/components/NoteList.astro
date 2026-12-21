@@ -1,6 +1,6 @@
 ---
 import { isoDate, type Note } from '../lib/notes';
-import NotesLayout from './NotesLayout.astro';
+import PaperLayout from './PaperLayout.astro';
 
 interface Props {
   notes: Note[];
@@ -9,7 +9,11 @@ interface Props {
 const { notes } = Astro.props;
 ---
 
-<NotesLayout title="Notes · Benny Yen" description="Benny Yen’s notes on life and tech.">
+<PaperLayout
+  page="notes"
+  title="Notes · Benny Yen"
+  description="Benny Yen’s notes on life and tech."
+>
   <span slot="strip" aria-hidden="true">
     ~ <i>❯</i> ls notes
   </span>
@@ -33,4 +37,4 @@ const { notes } = Astro.props;
       ))}
     </ul>
   </div>
-</NotesLayout>
+</PaperLayout>

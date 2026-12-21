@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import { isoDate, type Note } from '../lib/notes';
 import { readingMinutes } from '../lib/reading';
-import NotesLayout from './NotesLayout.astro';
+import PaperLayout from './PaperLayout.astro';
 
 interface Props {
   note: Note;
@@ -40,7 +40,8 @@ const text = {
 const tagText = tags.map((tag) => text.tags[tag]).join(lang === 'en' ? ', ' : '、');
 ---
 
-<NotesLayout
+<PaperLayout
+  page="note"
   title={`${title} · Benny Yen`}
   description={summary}
   lang={lang}
@@ -81,7 +82,7 @@ const tagText = tags.map((tag) => text.tags[tag]).join(lang === 'en' ? ', ' : '�
     <span>{text.minutes}</span>
     <em id="read" hidden></em>
   </div>
-</NotesLayout>
+</PaperLayout>
 
 <script>
   // Reading progress in the status line, in vim's words: All, Top, a percentage, then Bot.

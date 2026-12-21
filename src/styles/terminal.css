@@ -161,6 +161,16 @@ input {
     padding: 0 10px;
   }
 }
+/* Five links fit on one row of a phone. */
+@media (max-width: 460px) {
+  .top nav:has(a:nth-of-type(5)) {
+    column-gap: 3px;
+    a {
+      padding: 0 8px;
+      font-size: 13px;
+    }
+  }
+}
 
 /* The way out for readers who skip the terminal (#29): a filled pill, so it reads first. */
 .top nav a.gui {

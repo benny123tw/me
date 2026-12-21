@@ -1,0 +1,19 @@
+---
+// /resume. A dynamic route, so that the page exists only once the résumé is not a draft.
+import ResumePage from '../components/ResumePage.astro';
+import { getResume } from '../lib/resume';
+import type { Resume } from '../lib/resume-data';
+
+interface Props {
+  resume: Resume;
+}
+
+export async function getStaticPaths() {
+  const resume = await getResume();
+  return resume ? [{ params: { resume: 'resume' }, props: { resume } }] : [];
+}
+
+const { resume } = Astro.props;
+---
+
+<ResumePage resume={resume} />

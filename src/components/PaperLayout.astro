@@ -1,5 +1,5 @@
 ---
-// The shell of /notes and /notes/<id>: the desk, the header and a sheet of paper on the desk.
+// The shell of /notes, /notes/<id> and /resume: the desk, the header and a sheet of paper on it.
 import '@fontsource/hanken-grotesk/latin-400.css';
 import '@fontsource/hanken-grotesk/latin-400-italic.css';
 import '@fontsource/hanken-grotesk/latin-600.css';
@@ -14,15 +14,17 @@ import SiteHead from './SiteHead.astro';
 import SiteNav from './SiteNav.astro';
 
 interface Props {
+  page: 'notes' | 'note' | 'resume';
   title: string;
   description: string;
   lang?: string;
   noIndex?: boolean;
-  /** Set on a note, not on the list. */
+  /** Set on a note. */
   published?: Date;
 }
 
-const { title, description, lang = 'en', noIndex, published } = Astro.props;
+const { page, title, description, lang = 'en', noIndex, published } = Astro.props;
+const isNotes = page !== 'resume';
 const year = new Date().getFullYear();
 ---
 
@@ -34,7 +36,7 @@ const year = new Date().getFullYear();
       description={description}
       noIndex={noIndex}
       published={published}
-      feed
+      feed={isNotes}
       themeLight="#e4dcff"
       themeDark="#0e0b18"
     />
@@ -50,7 +52,7 @@ const year = new Date().getFullYear();
             {role}, based in {location}
           </span>
         </div>
-        <SiteNav page={published ? 'note' : 'notes'} />
+        <SiteNav page={page} />
       </header>
 
       <main class="paper">
@@ -64,7 +66,7 @@ const year = new Date().getFullYear();
         <span>
           &copy; {year} {name}
         </span>
-        <a href="/notes/rss.xml">RSS</a>
+        {isNotes && <a href="/notes/rss.xml">RSS</a>}
       </footer>
     </div>
     <script>

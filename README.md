@@ -24,10 +24,27 @@ pnpm check
 
 - `src/content/work/*.md`: one file per project, shown as `work/<id>.md` in the terminal.
 - `src/content/notes/*.md`: posts, shown at `/notes/<file name>`, in the RSS feed and as `notes/` in the terminal. To write one, copy `sample-note.md` and remove `draft: true`. Nothing on the live site mentions notes until one is not a draft.
+- `src/content/resume/resume.yaml`: the résumé, shown at `/resume` and printed to `/resume.pdf`. See [Résumé](#résumé).
 - `src/content/path/*.md`: career stages, shown in `about.md` and `git log`.
 - `src/data/profile.ts`: name, role, email, introduction and the outside-work items.
 
 The schema in `src/content.config.ts` makes `pnpm check` and `pnpm build` fail on a missing or misspelled field.
+
+## Résumé
+
+Edit `src/content/resume/resume.yaml`, on GitHub or locally, and open a pull request. Its order is the order on the page. The preview shows both the page and the PDF, and CI fails with the reason when a field is missing or misspelled, a date is wrong, or the PDF does not fit on one page.
+
+While the file says `draft: true`, the résumé shows only in `pnpm dev` and pull request previews, with every `TODO` in yellow. To put it online, replace each `TODO` and delete the `draft` line.
+
+This repository is public, and so is its history. For details that should not be, such as an employer's name, create `src/content/resume/resume.private.yaml` on your machine with only what differs. A job is found by its title:
+
+```yaml
+experience:
+  - title: Backend Engineer
+    company: Example Company
+```
+
+`pnpm resume` then writes `Benny-Yen-Resume.pdf` with those details. Git ignores both files, and nothing else reads the private one.
 
 ## More
 

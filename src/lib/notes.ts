@@ -2,15 +2,13 @@
 // While there is no note to show, none of those exist and nothing links to them.
 
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { showDrafts } from './drafts';
 
 export type Note = CollectionEntry<'notes'>;
 
-/** Drafts show in `pnpm dev` and in pull request previews (DRAFTS, set in ci.yml), not live. */
-const DRAFTS = import.meta.env.DEV || process.env.DRAFTS === 'true';
-
 /** Every note to show, newest first. */
 export async function getNotes(): Promise<Note[]> {
-  const notes = await getCollection('notes', ({ data }) => DRAFTS || !data.draft);
+  const notes = await getCollection('notes', ({ data }) => showDrafts || !data.draft);
   return notes.sort(
     (a, b) => b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id),
   );

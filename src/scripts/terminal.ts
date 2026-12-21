@@ -36,6 +36,10 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
 const { files: FILES, root: ROOT, dirs: DIRS, notes: NOTES, email: EMAIL, views: V } = data;
 const FILE_NAMES = Object.keys(FILES);
+/** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
+const PDF = 'resume.pdf';
+const HOME = data.resume ? [...ROOT, PDF] : ROOT;
+const isPdf = (path: string) => data.resume && /^(?:~\/|\.\/|\.\.\/)?resume\.pdf$/.test(path);
 
 /* ================= files ================= */
 
@@ -47,6 +51,9 @@ function setHash(h: string) {
 
 const mailView = (note = '') =>
   `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${EMAIL}</p><p><button class="btn" type="button" data-copy>Copy address</button><a class="btn g" href="mailto:${EMAIL}">Open mail app</a><a class="btn g" href="${data.github}">GitHub${external}</a></p>`;
+
+const resumeView = (note = '') =>
+  `${note ? `<p class="err">${note}</p>` : ''}<h2>Résumé</h2><p class="dim">One page, to read here or to keep.</p><p><a class="btn" href="/resume">Read it</a><a class="btn g" href="/${PDF}" download="Benny-Yen-Resume.pdf">Download PDF</a></p>`;
 
 async function copyMail(): Promise<boolean> {
   try {
@@ -89,6 +96,8 @@ const NAMES = [
   'fastfetch',
   'git',
   'man',
+  ...(data.resume ? ['resume'] : []),
+  'open',
   'mail',
   'contact',
   'copy',
@@ -110,7 +119,7 @@ const NAMES = [
   'nano',
   'rain',
 ];
-const PATHCMDS = ['cat', 'less', 'bat', 'vim', 'nvim', 'vi', 'ls', 'll', 'cd'];
+const PATHCMDS = ['cat', 'less', 'bat', 'vim', 'nvim', 'vi', 'ls', 'll', 'cd', 'open'];
 const SHCMDS = [
   'help',
   'whoami',
@@ -125,6 +134,7 @@ const SHCMDS = [
   'fetch',
   'git log',
   'man benny',
+  ...(data.resume ? ['resume', `open ${PDF}`] : []),
   'mail',
   'copy',
   'date',
@@ -138,7 +148,7 @@ const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
 const absDir = (input: string) => resolveDir(cwd, input, DIRS);
-const entries = () => listDir(cwd, ROOT, DIRS);
+const entries = () => listDir(cwd, HOME, DIRS);
 
 function hiCmd(v: string, sug = ''): string {
   const [, lead = '', w = '', rest = ''] = /^(\s*)(\S*)(.*)$/s.exec(v) ?? [];
@@ -216,14 +226,14 @@ function print(cmdText: string | null, html = '') {
 }
 
 const lsBtn = (f: string, dir: boolean) =>
-  `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : 'cat'} ${f.replace(/\/$/, '')}">${f.replace(/^\w+\/(?=.)/, '')}</button>`;
+  `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : f === PDF ? 'open' : 'cat'} ${f.replace(/\/$/, '')}">${f.replace(/^\w+\/(?=.)/, '')}</button>`;
 
 function lsHtml(arg: string): string | null {
   const dir = absDir(arg);
   if (!dir) return null;
   if (dir === '~/notes')
     return `<div class="lsn">${NOTES.map((n) => `<div><span class="dim">${n.date}</span>${lsBtn(`notes/${n.file}`, false)}<em lang="${n.lang}">${esc(n.title)}</em></div>`).join('')}</div><span class="dim">${NOTES.length === 1 ? '1 note' : `${NOTES.length} notes, newest first`}</span>`;
-  const list = listDir(dir, ROOT, DIRS).filter((f) => f !== '../');
+  const list = listDir(dir, HOME, DIRS).filter((f) => f !== '../');
   return `<div class="lsx">${list.map((f) => (f.endsWith('/') ? lsBtn(f, true) : lsBtn(dir === '~' ? f : `${dir.slice(2)}/${f}`, false))).join('')}</div>`;
 }
 
@@ -249,7 +259,7 @@ function shell(raw: string) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here. The man page gives one away.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -265,6 +275,10 @@ function shell(raw: string) {
     case 'cat':
     case 'less':
     case 'bat': {
+      if (isPdf(a)) {
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        return;
+      }
       const f = resolve(fromHome(cwd, a));
       print(
         c,
@@ -283,6 +297,10 @@ function shell(raw: string) {
         enterVim(`${name}/${DIRS[name]?.[0]}`, true);
         return;
       }
+      if (isPdf(a)) {
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        return;
+      }
       const f = !a || a === '.' ? 'README.md' : resolve(fromHome(cwd, a));
       if (!f) {
         print(
@@ -293,6 +311,30 @@ function shell(raw: string) {
       }
       print(c);
       enterVim(f, !a || a === '.');
+      return;
+    }
+    case 'resume':
+      if (!data.resume) break;
+      print(c, resumeView());
+      return;
+    case 'open': {
+      if (isPdf(a) || (data.resume && a === 'resume')) {
+        print(c);
+        location.assign(a === 'resume' ? '/resume' : `/${PDF}`);
+        return;
+      }
+      const f = a && resolve(fromHome(cwd, a));
+      if (!f) {
+        print(
+          c,
+          `<span class="err">${a ? `open: ${esc(a)}: No such file` : 'open: which file?'}</span>`,
+        );
+        return;
+      }
+      print(c);
+      const page = pageOf(f);
+      if (page) location.assign(page);
+      else enterVim(f, false);
       return;
     }
     case 'fetch':

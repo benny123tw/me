@@ -10,3 +10,8 @@ dist/
 !.env.example
 .DS_Store
 .pnpm-store/
+
+# The résumé with private details (pnpm resume)
+resume.private.yaml
+.resume/
+/Benny-Yen-Resume.pdf

@@ -18,6 +18,7 @@ import {
 import { esc } from './html';
 import { bold, code, dim, link, markdownHtml, mk } from './markdown';
 import { getNotes, isoDate } from './notes';
+import { getResume } from './resume';
 import { markdownLines, type Dirs } from './shell';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
@@ -45,6 +46,8 @@ export interface TerminalData {
   dirs: Dirs;
   /** What `ls notes` prints, newest first. */
   notes: { file: string; title: string; date: string; lang: string }[];
+  /** Whether /resume and /resume.pdf exist. */
+  resume: boolean;
   email: string;
   github: string;
   views: { whoami: string; fetch: string; neofetch: string; log: string; man: string };
@@ -90,6 +93,7 @@ export async function terminalData(): Promise<TerminalData> {
   const work = (await getCollection('work')).sort(byOrder);
   const path = (await getCollection('path')).sort(byOrder);
   const notes = await getNotes();
+  const resume = (await getResume()) !== null;
   const files: Record<string, Line[]> = {};
   const ghLabel = github.replace(/^https?:\/\//, '');
 
@@ -138,6 +142,11 @@ export async function terminalData(): Promise<TerminalData> {
       vt: 'Enter to open',
     },
   );
+  if (resume)
+    readme.line(`${dim('- ')}<a data-href="/resume">resume.pdf</a>  ${dim('One page')}`, {
+      href: '/resume',
+      vt: 'Enter to open',
+    });
   readme.line(`${dim('- ')}<a data-file="contact.md">contact.md</a>  ${dim('Say hello')}`, {
     file: 'contact.md',
     vt: 'Enter to open',
@@ -378,6 +387,7 @@ export async function terminalData(): Promise<TerminalData> {
       date: isoDate(data.date),
       lang: data.lang,
     })),
+    resume,
     email,
     github,
     views,
