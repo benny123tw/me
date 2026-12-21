@@ -6,18 +6,30 @@ export type Cwd = '~' | '~/work';
 
 /**
  * Turns a Markdown body into logical lines: wrapped paragraphs and list items become one line
- * each (the browser wraps them), and blank lines between blocks stay.
+ * each (the browser wraps them), and blank lines between blocks stay. Fenced code is copied line
+ * by line, indentation and blank lines included.
  */
 export function markdownLines(body: string): string[] {
   const out: string[] = [];
-  for (const block of body.trim().split(/\n\s*\n/)) {
-    if (out.length) out.push('');
-    const items: string[] = [];
-    for (const raw of block.split('\n')) {
-      if (/^\s*(?:[-*]|\d+\.)\s/.test(raw) || !items.length) items.push(raw.trimEnd());
-      else items[items.length - 1] += ' ' + raw.trim();
+  let fenced = false;
+  // Whether the next line of text continues the last one.
+  let open = false;
+  for (const raw of body.trim().split('\n')) {
+    const line = raw.trimEnd();
+    const fence = /^\s*```/.test(line);
+    if (fenced || fence) {
+      out.push(line);
+      if (fence) fenced = !fenced;
+      open = false;
+    } else if (!line) {
+      if (out.at(-1) !== '') out.push('');
+      open = false;
+    } else if (open && !/^\s*(?:[-*]|\d+\.)\s/.test(line)) {
+      out[out.length - 1] += ' ' + line.trim();
+    } else {
+      out.push(line);
+      open = true;
     }
-    out.push(...items);
   }
   return out;
 }

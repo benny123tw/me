@@ -15,6 +15,7 @@ import {
   talk,
   timezone,
 } from '../data/profile';
+import { bold, code, dim, esc, link, markdownHtml, mk } from './markdown';
 import { markdownLines } from './shell';
 
 /** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
@@ -32,6 +33,8 @@ export interface Line {
   cmd?: string;
   /** Hint shown after the cursor line. */
   vt?: string;
+  /** Part of a fenced code block. */
+  code?: boolean;
 }
 
 export interface TerminalData {
@@ -41,34 +44,6 @@ export interface TerminalData {
   email: string;
   github: string;
   views: { whoami: string; fetch: string; neofetch: string; log: string; man: string };
-}
-
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-  );
-
-const mk = (s: string) => `<span class="mk">${esc(s)}</span>`;
-const dim = (s: string) => `<span class="q">${esc(s)}</span>`;
-
-/** Inline Markdown: keeps the syntax visible, the way an editor shows a source file. */
-function inline(text: string): string {
-  return esc(text)
-    .replace(/\*\*(.+?)\*\*/g, (_, t: string) => `${mk('**')}<b class="b">${t}</b>${mk('**')}`)
-    .replace(/`([^`]+)`/g, (_, t: string) => `<span class="code">${t}</span>`)
-    .replace(
-      /\[([^\]]+)\]\(([^)]+)\)/g,
-      (_, t: string, u: string) => `${mk('[')}<a data-href="${u}">${t}</a>${mk(']')}`,
-    );
-}
-
-function highlight(line: string): string {
-  const list = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(line);
-  if (list) return `${list[1]}${mk(list[2] + ' ')}${inline(list[3])}`;
-  const quote = /^>\s?(.*)$/.exec(line);
-  if (quote) return `${dim('> ')}<span class="em">${inline(quote[1])}</span>`;
-  return inline(line);
 }
 
 class Doc {
@@ -95,7 +70,7 @@ class Doc {
   }
 
   markdown(body: string) {
-    for (const l of markdownLines(body)) this.line(highlight(l));
+    for (const { h, ...extra } of markdownHtml(body)) this.line(h, extra);
   }
 }
 
@@ -137,13 +112,13 @@ export async function terminalData(): Promise<TerminalData> {
       3,
       entry.data.title,
       { file, vt: `Enter → ${file}` },
-      `  <span class="code">${esc(entry.data.stack.slice(0, 3).join(', '))}</span>`,
+      `  ${code(entry.data.stack.slice(0, 3).join(', '))}`,
     );
     readme.line(esc(entry.data.summary));
     readme.blank();
   }
   readme.line(
-    `${dim('<!-- ')}${esc(talk.before)}${talk.links.map((l) => `<a data-href="${l.href}">${esc(l.label)}</a>`).join(' and ')}${esc(talk.after)}${dim(' -->')}`,
+    `${dim('<!-- ')}${esc(talk.before)}${talk.links.map((l) => link(l.label, l.href)).join(' and ')}${esc(talk.after)}${dim(' -->')}`,
     { href: talk.links[0].href, vt: 'Enter to open the newer talk' },
   );
   readme.blank();
@@ -175,13 +150,11 @@ export async function terminalData(): Promise<TerminalData> {
   }
   about.heading(2, 'Outside work');
   for (const { title, text } of outside) {
-    const [before, link, after = ''] = text;
-    const body = link
-      ? `${esc(before)}<a data-href="${link.href}">${esc(link.label)}</a>${esc(after)}`
-      : esc(before);
+    const [before, site, after = ''] = text;
+    const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
     about.line(
-      `${mk('- ')}<b class="b">${esc(title)}</b>${dim(':')} ${body}`,
-      link ? { href: link.href, vt: 'Enter to open' } : {},
+      `${mk('- ')}${bold(title)}${dim(':')} ${body}`,
+      site ? { href: site.href, vt: 'Enter to open' } : {},
     );
   }
   files['about.md'] = about.lines;

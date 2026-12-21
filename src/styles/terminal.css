@@ -678,6 +678,18 @@ form.pf input {
   padding: 1px 6px;
   border-radius: 4px;
 }
+/* Like render-markdown.nvim: vim hides the marks around bold, code and links, except on the
+   cursor line or after :RenderMarkdown toggle. `cat` shows the whole source. */
+.lines:not(.raw) .ln:not(.cur) .con {
+  display: none;
+}
+.lines:not(.raw) .cb .tx {
+  background: #0d0b14;
+  box-shadow: -6px 0 #0d0b14;
+}
+.lang {
+  color: var(--yel);
+}
 .cm {
   color: var(--dim);
   font-style: italic;

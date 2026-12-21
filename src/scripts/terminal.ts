@@ -651,7 +651,7 @@ function openFile(f: string, line?: number) {
   real = FILES[f].length;
   linesEl.innerHTML = L.map(
     (l, i) =>
-      `<div class="ln" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
+      `<div class="ln${l.code ? ' cb' : ''}" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
   ).join('');
   rows = [...linesEl.querySelectorAll<HTMLElement>('.ln')];
   L.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
@@ -781,6 +781,7 @@ const CMDS = [
   { n: 'mail', d: 'Contact' },
   { n: 'cp email', d: 'Copy the email address' },
   { n: 'find', d: 'Fuzzy-find files and headings (Space Space)' },
+  { n: 'RenderMarkdown toggle', d: 'Show or hide the marks around bold, code and links' },
   { n: 'help', d: 'Keys and commands' },
   { n: 'q', d: 'Close split, or back to the shell' },
 ];
@@ -855,6 +856,16 @@ function vimRun(raw: string) {
       toggleTree();
       if (!wins.classList.contains('no-tree')) focusWin('tree');
       return;
+    case 'RenderMarkdown': {
+      if (a && !['toggle', 'enable', 'disable'].includes(a)) {
+        echo(`RenderMarkdown: unknown command: ${a}`, 'err');
+        return;
+      }
+      const raw = linesEl.classList.toggle('raw', a === 'toggle' ? undefined : a === 'disable');
+      move(cur);
+      echo(`RenderMarkdown: ${raw ? 'off, showing the source' : 'on'}`);
+      return;
+    }
     case 'q':
     case 'quit':
     case 'close':
