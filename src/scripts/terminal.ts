@@ -822,6 +822,27 @@ function focusWin(w: Win) {
   splitEl.classList.toggle('active', w === 'split');
   setMode(w === 'tree' ? 'TREE' : w === 'split' ? 'WINDOW' : 'NORMAL');
 }
+/**
+ * The windows to move between, from left to right. On narrow screens a split covers the buffer,
+ * so it is left out unless Escape already put the cursor there.
+ */
+function openWins(): Win[] {
+  const split = wins.classList.contains('has-split');
+  const open: Win[] = [];
+  if (!wins.classList.contains('no-tree')) open.push('tree');
+  if (!split || !narrow() || active === 'buf') open.push('buf');
+  if (split) open.push('split');
+  return open;
+}
+/** Moves to another window by key. Undefined, past the first or last one, stays put as in vim. */
+function switchWin(w: Win | undefined) {
+  echo('');
+  if (!w) return;
+  // A link or button left focused in the old window would still take Enter and Space.
+  (document.activeElement as HTMLElement | null)?.blur();
+  focusWin(w);
+  tabs();
+}
 
 /* tree */
 interface TreeItem {
@@ -1035,7 +1056,7 @@ const CMDS = [
   { n: 'q', d: 'Close split, or back to the shell' },
 ];
 const CMD_NAMES = CMDS.map((x) => x.n);
-const HELP = `<h2>help</h2><h3>normal mode</h3><dl class="kt"><dt>j k</dt><dd>Down, up (try 5j)</dd><dt>gg G</dt><dd>Top, bottom</dd><dt>]] [[</dt><dd>Next, previous heading</dd><dt>Enter</dt><dd>Open what is under the cursor</dd><dt>/ n N</dt><dd>Search</dd><dt>Space</dt><dd>Leader menu</dd><dt>Space Space</dt><dd>Find files and headings</dd><dt>Space e</dt><dd>File tree</dd><dt>Space w</dt><dd>Next window</dd></dl><h3>commands</h3><dl class="kt">${CMDS.map((x) => `<dt>:${x.n}</dt><dd>${x.d}</dd>`).join('')}</dl>`;
+const HELP = `<h2>help</h2><h3>normal mode</h3><dl class="kt"><dt>j k</dt><dd>Down, up (try 5j)</dd><dt>gg G</dt><dd>Top, bottom</dd><dt>]] [[</dt><dd>Next, previous heading</dd><dt>Enter</dt><dd>Open what is under the cursor</dd><dt>/ n N</dt><dd>Search</dd><dt>Space</dt><dd>Leader menu</dd><dt>Space Space</dt><dd>Find files and headings</dd><dt>Space e</dt><dd>File tree</dd><dt>Ctrl-H Ctrl-L</dt><dd>Window to the left, right</dd><dt>Space w</dt><dd>Next window</dd></dl><h3>commands</h3><dl class="kt">${CMDS.map((x) => `<dt>:${x.n}</dt><dd>${x.d}</dd>`).join('')}</dl>`;
 
 function vimRun(raw: string) {
   const c = raw.trim().replace(/\s+/g, ' ');
@@ -1512,14 +1533,8 @@ function wkDo(k: string) {
   if (action === '#fz') openFz();
   else if (action === '/') openLine('/');
   else if (action === '#w') {
-    const vis: Win[] = ['tree', 'buf', 'split'].filter(
-      (w): w is Win =>
-        w === 'buf' ||
-        (w === 'tree' && !wins.classList.contains('no-tree')) ||
-        (w === 'split' && wins.classList.contains('has-split')),
-    );
-    focusWin(vis[(vis.indexOf(active) + 1) % vis.length]);
-    echo('');
+    const open = openWins();
+    switchWin(open[(open.indexOf(active) + 1) % open.length]);
   } else {
     echo('');
     vimRun(action);
@@ -1583,7 +1598,17 @@ addEventListener('keydown', (e) => {
     } else wkDo(k);
     return;
   }
-  if (e.ctrlKey) return;
+  if (e.ctrlKey) {
+    // LazyVim's window keys, as in my nvim. Taken even with nowhere to go, or the browser
+    // would open its history or jump to the address bar on Windows and Linux.
+    if ((k === 'h' || k === 'l') && !e.shiftKey) {
+      e.preventDefault();
+      count = '';
+      const open = openWins();
+      switchWin(open[open.indexOf(active) + (k === 'h' ? -1 : 1)]);
+    }
+    return;
+  }
   if (/^[0-9]$/.test(k) && !(k === '0' && !count)) {
     count += k;
     echo(count);
