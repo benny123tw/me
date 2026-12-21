@@ -1,19 +1,31 @@
 /*
  * The desk behind the terminal: the dot grid swells like a sea, and a soft light
  * follows the pointer (or drifts on its own when the pointer is still). Moving the
- * pointer over the desk leaves a faint wake, and any click drops a ripple. Without
- * JavaScript, or with reduced motion (also when it is switched on later), the
- * static CSS dot grid stays as it is.
+ * pointer over the desk leaves a faint wake, any click drops a ripple, and dragging
+ * parts the dots like a finger through water (src/lib/wake.ts). Without JavaScript,
+ * or with reduced motion (also when it is switched on later), the static CSS dot
+ * grid stays as it is.
  *
  * The hidden `rain` command in the terminal starts a shower through the
  * `desk:rain` window event.
  */
+
+import {
+  createField,
+  expire,
+  extendStroke,
+  sampleWake,
+  type Pen,
+  type WakePoint,
+} from '../lib/wake';
 
 const GAP = 20;
 const IDLE_MS = 3500;
 const RIPPLE_MS = 3500;
 const MAX_RIPPLES = 60;
 const WAKE_STEP = 22; // px of pointer travel between wake drops
+// The bare desk: a drag that starts on the window, text, a link or a button is not a stroke.
+const BARE = 'html, body, .desk, .top, footer';
 
 /* A ripple spreads from a point at `speed` px/s, fading by `decay` per second. */
 interface Ripple {
@@ -80,6 +92,7 @@ export function startDesk() {
 
   let w = 0;
   let h = 0;
+  let field = createField(0, 0);
   const light = { x: 0, y: 0, tx: 0, ty: 0, moved: -Infinity };
   const ripples: Ripple[] = [];
   function drop(r: Partial<Ripple> & { x: number; y: number }, delay = 0) {
@@ -103,6 +116,7 @@ export function startDesk() {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    field = createField(Math.ceil(w / GAP + 0.5), Math.ceil(h / GAP + 0.5));
   }
   resize();
   light.x = light.tx = w * 0.72;
@@ -114,17 +128,52 @@ export function startDesk() {
     return !!box && x > box.left && x < box.right && y > box.top && y < box.bottom;
   };
 
+  // Dragging across the desk draws a stroke. On touch screens a vertical drag still
+  // scrolls the page: the browser then takes the pointer over and cancels it.
+  const stroke: WakePoint[] = [];
+  let pen: Pen | null = null;
+  let penId = -1;
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      const target = e.target as Element;
+      if (pen || calm.matches || !e.isPrimary || e.button !== 0 || !target.matches(BARE)) return;
+      pen = { x: e.clientX, y: e.clientY, t: performance.now() };
+      penId = e.pointerId;
+      // Keep following the pointer when it leaves the page.
+      target.setPointerCapture(penId);
+      // A click on the desk still clears a selection; blocking selectstart below stops
+      // the browser from doing it.
+      getSelection()?.removeAllRanges();
+    },
+    { passive: true },
+  );
+  const lift = (e: PointerEvent) => {
+    if (e.pointerId === penId) pen = null;
+  };
+  addEventListener('pointerup', lift);
+  addEventListener('pointercancel', lift);
+  // A stroke that crosses the page must not select its text.
+  document.addEventListener('selectstart', (e) => {
+    if (pen) e.preventDefault();
+  });
+
   // A faint wake trails the pointer across the desk: the faster it moves, the
   // stronger the wake. This is how visitors find out the desk reacts to them.
   const wake = { x: NaN, y: NaN, t: 0 };
   addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType === 'touch') return;
+      const drawing = pen !== null && e.pointerId === penId;
+      if (e.pointerType === 'touch' && !drawing) return;
       const now = performance.now();
       light.tx = e.clientX;
       light.ty = e.clientY;
       light.moved = now;
+      if (pen && drawing) {
+        pen = extendStroke(stroke, pen, e.clientX, e.clientY, now);
+        return;
+      }
       const dist = Math.hypot(e.clientX - wake.x, e.clientY - wake.y);
       if (!(dist < WAKE_STEP * 4)) {
         // First move, or the pointer jumped (it left and re-entered the page).
@@ -204,6 +253,10 @@ export function startDesk() {
         ripples.splice(i, 1);
     }
 
+    expire(stroke, now);
+    const parted = stroke.length > 0;
+    if (parted) sampleWake(field, stroke, now, GAP);
+
     // The light eases toward the pointer, and wanders once the pointer has been still.
     if (now - light.moved > IDLE_MS) {
       light.tx = w * (0.5 + 0.38 * Math.sin(time * 0.21));
@@ -225,11 +278,16 @@ export function startDesk() {
     const { base, alpha, crest: cc, light: lc } = palette;
     const radius = 300;
     ctx.clearRect(0, 0, w, h);
-    for (let y = GAP / 2; y < h + GAP; y += GAP) {
-      for (let x = GAP / 2; x < w + GAP; x += GAP) {
+    for (let row = 0; row < field.rows; row++) {
+      for (let col = 0; col < field.cols; col++) {
+        const x = (col + 0.5) * GAP;
+        const y = (row + 0.5) * GAP;
         if (box && x > box.left + 4 && x < box.right - 4 && y > box.top + 4 && y < box.bottom - 4)
           continue;
-        const height = swell(x, y, time) + ripple(x, y, now);
+        const k = row * field.cols + col;
+        const height = swell(x, y, time) + ripple(x, y, now) + (parted ? field.lift[k] : 0);
+        const px = parted ? x + field.pushX[k] : x;
+        const py = parted ? y + field.pushY[k] : y;
         const crest = Math.max(0, height);
         const dx = x - light.x;
         const dy = y - light.y;
@@ -247,7 +305,7 @@ export function startDesk() {
         ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`;
         ctx.beginPath();
         // The surface heaves: crests rise, troughs sink.
-        ctx.arc(x, y - height * 4, 1.2 + crest * 0.9 + lit * 0.5, 0, Math.PI * 2);
+        ctx.arc(px, py - height * 4, 1.2 + crest * 0.9 + lit * 0.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -262,7 +320,8 @@ export function startDesk() {
     document.documentElement.classList.toggle('live-desk', live);
     canvas.hidden = glow.hidden = !live;
     if (!live) {
-      ripples.length = 0;
+      ripples.length = stroke.length = 0;
+      pen = null;
       return;
     }
     if (document.hidden) return;
