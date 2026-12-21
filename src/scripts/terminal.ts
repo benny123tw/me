@@ -2,7 +2,7 @@
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
 import { esc } from '../lib/html';
-import { external } from '../lib/icons';
+import { chevron, external } from '../lib/icons';
 import {
   completeLine,
   fileToHash,
@@ -13,6 +13,7 @@ import {
   listDir,
   resolveDir,
   resolveFile,
+  took,
   vimMatches,
   type Cwd,
   type Dir,
@@ -71,13 +72,18 @@ const hist = byId('hist');
 const promptIn = byId<HTMLInputElement>('prompt');
 const pf = byId<HTMLFormElement>('pf');
 const ghost = byId('ghost');
-const ps = byId('ps');
+const cwdEl = byId('cwd');
+const codeEl = byId('code');
+const tookEl = byId('took');
+const rp = byId('rp');
 const title = byId('title');
 
 let shHist: string[] = [];
 let shI = 0;
 let busy = false;
 let cwd: Cwd = '~';
+/** Whether the last command failed: the next prompt's ❯ is red then. */
+let failed = false;
 
 const NAMES = [
   'help',
@@ -143,7 +149,6 @@ const SHCMDS = [
   'pwd',
 ];
 
-const psHtml = () => `<b>benny</b> <em>${cwd}</em> <span aria-hidden="true">❯</span>`;
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
@@ -213,16 +218,38 @@ function startx(c: string) {
   setTimeout(go, lines.length * 140 + 520);
 }
 
-function print(cmdText: string | null, html = '') {
+/** Adds to the log without running anything, so the prompt keeps its status. */
+function log(cmdText: string | null, html = '') {
   const d = document.createElement('div');
   d.className = 'blk';
   d.innerHTML =
     (cmdText === null
       ? ''
-      : `<div class="pl"><span class="ps">${psHtml()}</span><span>${hiCmd(cmdText)}</span></div>`) +
+      : `<div class="pl"><span class="ch${failed ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
     (html ? `<div class="out">${html}</div>` : '');
   hist.append(d);
   sh.scrollTop = sh.scrollHeight;
+}
+
+/** Updates the prompt after a command: its exit code, and its time once that is long enough. */
+function settle(code = 0, ms = 0) {
+  const time = took(ms);
+  failed = code !== 0;
+  pf.dataset.status = failed ? 'bad' : 'ok';
+  pf.dataset.dir = cwd === '~' ? 'home' : 'folder';
+  pf.toggleAttribute('data-slow', time !== '');
+  // The log is a live region: setting the same text again would make screen readers repeat it.
+  if (cwdEl.textContent !== cwd) cwdEl.textContent = cwd;
+  codeEl.textContent = String(code);
+  tookEl.textContent = time;
+  title.textContent = `benny@bennyyen.com: ${cwd}`;
+  restartAnimation(rp, 'in');
+}
+
+/** Logs a command with its output, and ends it with an exit code. */
+function print(cmdText: string, html = '', code = 0) {
+  log(cmdText, html);
+  settle(code);
 }
 
 const lsBtn = (f: string, dir: boolean) =>
@@ -250,7 +277,7 @@ function shell(raw: string) {
   const [h, ...r] = c.split(' ');
   const a = r.join(' ');
   if (!c) {
-    print('');
+    log('');
     return;
   }
   if (c !== 'history') shHist.push(c);
@@ -269,20 +296,21 @@ function shell(raw: string) {
     case 'll':
     case 'tree': {
       const o = lsHtml(a);
-      print(c, o ?? `<span class="err">ls: ${esc(a)}: No such file or directory</span>`);
+      print(c, o ?? `<span class="err">ls: ${esc(a)}: No such file or directory</span>`, o ? 0 : 1);
       return;
     }
     case 'cat':
     case 'less':
     case 'bat': {
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
       const f = resolve(fromHome(cwd, a));
       print(
         c,
         f ? catHtml(f) : `<span class="err">cat: ${esc(a)}: No such file or directory</span>`,
+        f ? 0 : 1,
       );
       return;
     }
@@ -298,7 +326,7 @@ function shell(raw: string) {
         return;
       }
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
       const f = !a || a === '.' ? 'README.md' : resolve(fromHome(cwd, a));
@@ -306,6 +334,7 @@ function shell(raw: string) {
         print(
           c,
           `<span class="err">"${esc(a)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}</span>`,
+          1,
         );
         return;
       }
@@ -328,6 +357,7 @@ function shell(raw: string) {
         print(
           c,
           `<span class="err">${a ? `open: ${esc(a)}: No such file` : 'open: which file?'}</span>`,
+          1,
         );
         return;
       }
@@ -351,12 +381,14 @@ function shell(raw: string) {
         a.startsWith('log')
           ? V.log
           : `<span class="err">git: '${esc(a)}' is not available here. Try git log</span>`,
+        a.startsWith('log') ? 0 : 1,
       );
       return;
     case 'man':
       print(
         c,
         !a || a === 'benny' ? V.man : `<span class="err">No manual entry for ${esc(a)}</span>`,
+        !a || a === 'benny' ? 0 : 1,
       );
       return;
     case 'mail':
@@ -372,6 +404,7 @@ function shell(raw: string) {
           ok
             ? `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`
             : `<span class="err">Copy is unavailable here. The address is ${EMAIL}</span>`,
+          ok ? 0 : 1,
         ),
       );
       return;
@@ -397,16 +430,17 @@ function shell(raw: string) {
     case 'clear':
     case 'cls':
       hist.innerHTML = '';
+      settle();
       return;
     case 'cd': {
       const t = absDir(a || '~');
       if (!t) {
-        print(c, `<span class="err">cd: no such file or directory: ${esc(a)}</span>`);
+        print(c, `<span class="err">cd: The directory '${esc(a)}' does not exist</span>`, 1);
         return;
       }
-      print(c);
+      log(c);
       cwd = t;
-      ps.innerHTML = psHtml();
+      settle();
       return;
     }
     case 'startx':
@@ -418,12 +452,14 @@ function shell(raw: string) {
         a === 'hire benny'
           ? `<span class="ok">[sudo] password for recruiter: not needed ✓</span>\n${mailView()}`
           : '<span class="err">benny is not in the sudoers file. This incident will be reported.</span>',
+        a === 'hire benny' ? 0 : 1,
       );
       return;
     case 'rm':
       print(
         c,
         '<span class="err">rm: refusing to remove anything from a homepage. Nice try.</span>',
+        1,
       );
       return;
     case 'exit':
@@ -444,10 +480,11 @@ function shell(raw: string) {
       print(
         c,
         `<span class="dim">${h}? Bold choice. This machine only has vim. ${runBtn('vim .', true)}</span>`,
+        127,
       );
       return;
   }
-  print(c, `<span class="err">zsh: command not found: ${esc(h)}</span>  ${runBtn('help')}`);
+  print(c, `<span class="err">fish: Unknown command: ${esc(h)}</span>  ${runBtn('help')}`, 127);
 }
 
 pf.addEventListener('submit', (e) => {
@@ -481,7 +518,7 @@ promptIn.addEventListener('keydown', (e) => {
       for (const x of m) while (!x.startsWith(p)) p = p.slice(0, -1);
       if (p.length > v.length) promptIn.value = p;
       else
-        print(
+        log(
           v,
           m
             .map((x) => `<span class="c-arg">${esc(x.slice(x.lastIndexOf(' ') + 1))}</span>`)
@@ -507,7 +544,7 @@ promptIn.addEventListener('keydown', (e) => {
     hist.innerHTML = '';
   } else if (e.key === 'c' && e.ctrlKey && !getSelection()?.toString()) {
     e.preventDefault();
-    print(`${promptIn.value}^C`);
+    log(`${promptIn.value}^C`);
     promptIn.value = '';
     renderGhost();
   }
@@ -571,6 +608,7 @@ sh.addEventListener('click', (e) => {
         ok
           ? '<span class="ok">✓ copied</span>'
           : '<span class="err">Copy is unavailable here.</span>',
+        ok ? 0 : 1,
       ),
     );
     return;
@@ -797,8 +835,10 @@ byId('sclose').addEventListener('click', () => {
 });
 
 /* enter / exit */
+let vimAt = 0;
 function enterVim(f: string, showTree: boolean) {
   vimOn = true;
+  vimAt = performance.now();
   sh.hidden = true;
   vimEl.hidden = false;
   promptIn.blur();
@@ -821,7 +861,8 @@ function exitVim() {
   sh.hidden = false;
   restartAnimation(sh, 'alt');
   setHash('');
-  title.textContent = 'benny@bennyyen.com: ~';
+  // Like a real shell, the prompt says how long vim was open.
+  settle(0, performance.now() - vimAt);
   chips();
   sh.scrollTop = sh.scrollHeight;
   promptIn.focus({ preventScroll: true });
@@ -1651,7 +1692,7 @@ function finishIntro() {
   shHist = [];
   shI = 0;
   busy = false;
-  print(
+  log(
     null,
     `<span class="dim">New here? Click a command, or type one.</span>\n${runBtn('vim .', true)}${runBtn('cat about.md')}${runBtn('fetch')}${runBtn('git log')}${runBtn('mail')}${runBtn('help')}`,
   );
