@@ -394,7 +394,7 @@ form.pf input {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.tabline span,
+.tabline > span,
 .tabline button {
   /* Keep each tab whole; the bar scrolls sideways on narrow screens instead of overlapping. */
   flex: none;
