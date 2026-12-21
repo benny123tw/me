@@ -27,7 +27,8 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 - `src/data/profile.ts`: email, GitHub, the introduction, outside-work items and the talk link.
 - `src/lib/terminal.ts`: turns the collections and the profile into the terminal's files (`README.md`, `about.md`, `contact.md`, `notes/<id>.md`, `work/<id>.md`) and views (`fetch`, `neofetch`, `git log`, `man`) at build time.
 - `src/scripts/terminal.ts`: the shell and vim in the browser. `src/scripts/desk.ts`: the living dot grid behind the window.
-- `src/components/Prompt.astro`: the shell's prompt, modelled on Tide for fish. `print` in `src/scripts/terminal.ts` takes an exit code, which turns the next prompt red, and closing vim after three seconds or more shows how long it was open.
+- `src/components/Prompt.astro`: the shell's prompt, modelled on Tide for fish. `print` in `src/scripts/terminal.ts` takes an exit code, which turns the next prompt red, and vim and `sleep` show how long they ran, from three seconds up. The Node.js version is the one that built the site, and the time is Taipei's when the prompt was drawn.
+- `src/lib/fish.ts`: quotes, variables, `set` and `sleep` times for the shell, with unit tests.
 - `src/styles/terminal.css`: styles for the homepage and 404.
 
 Use `.astro` components for static content. A `.vue` component ships JavaScript only when rendered with a client directive such as `client:visible`.

@@ -6,6 +6,7 @@
 import { chevron } from '../lib/icons';
 
 const glyphs = {
+  node: { w: 87, d: 'M43.5 0 87 25v50l-43.5 25L0 75V25Z' },
   apple: {
     w: 83.7,
     d: 'M83.7 73Q81.3 80.5 76.3 88Q68.6 99.8 60.9 99.8Q58 99.8 52.5 97.9Q47.4 96 43.4 96Q39.7 96 34.9 97.9Q29.9 100 26.9 100Q17.8 100 8.8 84.4Q0 68.8 0 54.2Q0 40.5 6.8 31.8Q13.6 23 23.9 23Q28.1 23 34.5 24.9Q40.6 26.7 42.8 26.7Q45.4 26.7 51.4 24.6Q57.5 22.6 61.8 22.6Q68.8 22.6 74.6 26.5Q77.6 28.6 80.8 32.5Q76 36.6 74 39.6Q70.1 45.2 70.1 52.1Q70.1 59.6 74.2 65.4Q78.3 71.3 83.7 73ZM61.1 2.5Q61.1 6.3 59.4 10.7Q57.5 15.2 53.8 19Q50.6 22.2 47.3 23.3Q45.3 24 41.1 24.3Q41.2 15.5 45.7 8.9Q50.2 2.5 60.7 0Q60.8 0.3 60.9 0.7Q61 1.2 61 1.4Q61 1.6 61.1 1.9Q61.1 2.3 61.1 2.5Z',
@@ -61,6 +62,12 @@ const icon = (name: keyof typeof glyphs, height: number) => {
       <Fragment set:html={icon('hourglass', 12)} />
       <span id="took"></span>
     </span>
+    {/* The Node.js version that built the site. */}
+    <span class="seg node">
+      <Fragment set:html={icon('node', 13)} />
+      {process.versions.node}
+    </span>
+    <span class="seg time" id="now"></span>
   </span>
 </div>
 <span class="ch" set:html={chevron} />

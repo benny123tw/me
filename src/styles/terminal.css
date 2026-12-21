@@ -503,7 +503,6 @@ form.pf::before {
 [data-dir='home'] .i-folder,
 [data-dir='folder'] .i-home,
 [data-status='ok'] .st-bad,
-[data-status='bad'] .st-ok,
 form.pf:not([data-slow]) .dur {
   display: none;
 }
@@ -512,9 +511,32 @@ form.pf:not([data-slow]) .dur {
   margin: 0 6px;
   background: radial-gradient(circle, #3a3456 1.2px, transparent 1.6px) 0 50% / 8.4px 8px repeat-x;
 }
+/* Each segment on the right starts with an arrow over the one before it. The first one has none
+   before it, so the group itself takes that segment's colour and cuts the ends to shape. */
 .rp {
+  --first: #17382f;
   display: flex;
-  isolation: isolate;
+  padding-left: var(--arrow);
+  /* Only as wide as the first arrow: any more would shine through at the edges. */
+  background: linear-gradient(var(--first) 0 0) 0 0 / calc(2 * var(--arrow)) 100% no-repeat;
+  clip-path: polygon(
+    var(--arrow) 0,
+    calc(100% - var(--arrow)) 0,
+    100% 50%,
+    calc(100% - var(--arrow)) 100%,
+    0 100%
+  );
+}
+[data-slow] .rp {
+  --first: var(--yel);
+}
+[data-status='bad'] .rp {
+  --first: var(--pink);
+}
+.rp .seg {
+  margin-left: calc(-1 * var(--arrow));
+  padding: 0 var(--pad);
+  clip-path: polygon(var(--arrow) 0, 100% 0, 100% 100%, var(--arrow) 100%, 0 50%);
 }
 .rp.in {
   animation: rp-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -525,52 +547,57 @@ form.pf:not([data-slow]) .dur {
     opacity: 0;
   }
 }
-.st-ok,
-.st-bad {
-  padding: 0 var(--pad);
-  background: #241f3a;
+.st-ok {
+  display: none;
   color: var(--mint);
-  clip-path: polygon(
-    var(--arrow) 0,
-    calc(100% - var(--arrow)) 0,
-    100% 50%,
-    calc(100% - var(--arrow)) 100%,
-    0 100%
-  );
 }
 .st-bad {
   background: var(--pink);
   color: #0f0c18;
 }
-/* The time lies over the status, which ends straight underneath it. */
 .dur {
-  z-index: 1;
-  margin-left: calc(-1 * var(--arrow));
-  padding: 0 var(--pad);
   background: var(--yel);
   color: #0f0c18;
-  clip-path: polygon(
-    var(--arrow) 0,
-    calc(100% - var(--arrow)) 0,
-    100% 50%,
-    calc(100% - var(--arrow)) 100%,
-    var(--arrow) 100%,
-    0 50%
-  );
 }
-@media (min-width: 561px) {
-  [data-slow] :is(.st-ok, .st-bad) {
-    clip-path: polygon(var(--arrow) 0, 100% 0, 100% 100%, 0 100%);
+.node {
+  background: #17382f;
+  color: #4fe3a3;
+}
+.time {
+  /* Eight characters, so nothing moves when the script fills it in. */
+  min-width: calc(8ch + 2 * var(--pad));
+  background: #241f3a;
+  color: #a79fc4;
+}
+/* While `sleep` runs, only the cursor stays. */
+.wait .tide,
+.wait .ch,
+form.wait::before {
+  visibility: hidden;
+}
+@media (max-width: 860px) {
+  .rp {
+    --first: #241f3a;
+  }
+  .seg.node {
+    display: none;
   }
 }
-/* Phones have no room for the time, and need smaller segments for a folder next to an error. */
-@media (max-width: 560px) {
+/* Phones only have room for the status, and need smaller segments for a folder next to it. */
+@media (max-width: 640px) {
   .tide {
     --arrow: 8px;
     --pad: 14px;
   }
-  form.pf .dur {
+  .rp .dur,
+  .rp .time {
     display: none;
+  }
+  [data-slow][data-status='ok'] .rp {
+    --first: #241f3a;
+  }
+  [data-status='ok'] .st-ok {
+    display: flex;
   }
 }
 @media (max-width: 374px) {
