@@ -32,13 +32,13 @@ const year = new Date().getFullYear();
       themeLight="#e4dcff"
       themeDark="#0e0b18"
     />
-    {/* A link to a file, such as /#about, opens vim: keep the plain summary from flashing up
-        first. terminal.ts lifts this, and so does the timeout if that script never arrives. */}
+    {/* The plain summary is for readers without JavaScript: keep it from flashing up before
+        terminal.ts clears it. A link to a file, such as /#about, opens vim, so hide the prompt
+        too. terminal.ts lifts both, and so does the timeout if that script never arrives. */}
     <script is:inline>
-      if (location.hash.length > 1) {
-        document.documentElement.classList.add('deep');
-        setTimeout(() => document.documentElement.classList.remove('deep'), 4000);
-      }
+      const boot = location.hash.length > 1 ? ['boot', 'deep'] : ['boot'];
+      document.documentElement.classList.add(...boot);
+      setTimeout(() => document.documentElement.classList.remove(...boot), 4000);
     </script>
   </head>
   <body>
