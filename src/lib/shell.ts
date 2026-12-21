@@ -174,3 +174,15 @@ export function fuzzy(query: string, s: string): { score: number; idx: number[] 
   }
   return j === q.length ? { score: score - t.length * 0.01, idx } : null;
 }
+
+/**
+ * How long a command took, as the prompt shows it: `4s`, `1m 5s` or `1h 0m 9s`. Like Tide, it
+ * stays empty below three seconds.
+ */
+export function took(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  if (s < 3) return '';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s / 60) % 60;
+  return `${h ? `${h}h ` : ''}${h || m ? `${m}m ` : ''}${s % 60}s`;
+}

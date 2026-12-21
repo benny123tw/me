@@ -10,6 +10,7 @@ import {
   markdownLines,
   resolveDir,
   resolveFile,
+  took,
   vimMatches,
 } from './shell';
 
@@ -260,5 +261,18 @@ describe('fuzzy', () => {
 
   it('prefers the shorter target when the letters match the same way', () => {
     expect(rank('about', ['about-me.md', 'about.md'])).toEqual(['about.md', 'about-me.md']);
+  });
+});
+
+describe('took', () => {
+  it.each([
+    [0, ''],
+    [2999, ''],
+    [3000, '3s'],
+    [59_999, '59s'],
+    [65_000, '1m 5s'],
+    [3_609_000, '1h 0m 9s'],
+  ])('shows %i ms as "%s"', (ms, text) => {
+    expect(took(ms)).toBe(text);
   });
 });

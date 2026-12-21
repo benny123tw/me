@@ -1,8 +1,9 @@
 // Client side of the terminal homepage: a small shell, and a read-only vim that `vim .` opens.
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
+import { set, sleepMs, words, type Vars } from '../lib/fish';
 import { esc } from '../lib/html';
-import { external } from '../lib/icons';
+import { chevron, external } from '../lib/icons';
 import {
   completeLine,
   fileToHash,
@@ -13,6 +14,7 @@ import {
   listDir,
   resolveDir,
   resolveFile,
+  took,
   vimMatches,
   type Cwd,
   type Dir,
@@ -71,13 +73,29 @@ const hist = byId('hist');
 const promptIn = byId<HTMLInputElement>('prompt');
 const pf = byId<HTMLFormElement>('pf');
 const ghost = byId('ghost');
-const ps = byId('ps');
+const cwdEl = byId('cwd');
+const codeEl = byId('code');
+const tookEl = byId('took');
+const nowEl = byId('now');
+const rp = byId('rp');
 const title = byId('title');
 
 let shHist: string[] = [];
 let shI = 0;
 let busy = false;
 let cwd: Cwd = '~';
+/** The last command's exit code: the next prompt's ❯ is red unless it is 0. */
+let last = 0;
+
+const HOME_DIR = '/home/benny';
+const FISH = '4.7.1';
+const vars: Vars = new Map([
+  ['EDITOR', ['nvim']],
+  ['HOME', [HOME_DIR]],
+  ['SHELL', ['/usr/bin/fish']],
+  ['USER', ['benny']],
+  ['version', [FISH]],
+]);
 
 const NAMES = [
   'help',
@@ -106,6 +124,13 @@ const NAMES = [
   'date',
   'pwd',
   'echo',
+  'set',
+  'fish',
+  'type',
+  'which',
+  'sleep',
+  'true',
+  'false',
   'history',
   'clear',
   'cls',
@@ -141,9 +166,13 @@ const SHCMDS = [
   'clear',
   'history',
   'pwd',
+  'set',
+  'echo $status',
+  'type vim',
+  'sleep 3',
 ];
+const BUILTINS = ['cd', 'echo', 'exit', 'false', 'history', 'pwd', 'set', 'true', 'type'];
 
-const psHtml = () => `<b>benny</b> <em>${cwd}</em> <span aria-hidden="true">❯</span>`;
 const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
@@ -213,16 +242,69 @@ function startx(c: string) {
   setTimeout(go, lines.length * 140 + 520);
 }
 
-function print(cmdText: string | null, html = '') {
+/** The time in the prompt is when it was drawn, on my clock. */
+const nowFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', timeStyle: 'medium' });
+const stamp = () => (nowEl.textContent = nowFmt.format(new Date()));
+stamp();
+
+/** Adds to the log without running anything, so the prompt keeps its status. */
+function log(cmdText: string | null, html = '') {
   const d = document.createElement('div');
   d.className = 'blk';
   d.innerHTML =
     (cmdText === null
       ? ''
-      : `<div class="pl"><span class="ps">${psHtml()}</span><span>${hiCmd(cmdText)}</span></div>`) +
+      : `<div class="pl"><span class="ch${last ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
     (html ? `<div class="out">${html}</div>` : '');
   hist.append(d);
+  stamp();
   sh.scrollTop = sh.scrollHeight;
+}
+
+/** Updates the prompt after a command: its exit code, and its time once that is long enough. */
+function settle(code = 0, ms = 0) {
+  const time = took(ms);
+  last = code;
+  pf.dataset.status = code ? 'bad' : 'ok';
+  pf.dataset.dir = cwd === '~' ? 'home' : 'folder';
+  pf.toggleAttribute('data-slow', time !== '');
+  // The log is a live region: setting the same text again would make screen readers repeat it.
+  if (cwdEl.textContent !== cwd) cwdEl.textContent = cwd;
+  // Tide names the signal that stopped a command.
+  codeEl.textContent = code === 130 ? 'INT' : String(code);
+  tookEl.textContent = time;
+  stamp();
+  if (!vimOn) title.textContent = `benny@bennyyen.com: ${cwd}`;
+  restartAnimation(rp, 'in');
+}
+
+/** Logs a command with its output, and ends it with an exit code. */
+function print(cmdText: string, html = '', code = 0) {
+  log(cmdText, html);
+  settle(code);
+}
+
+/** Set while `sleep` runs: ends it early, as Ctrl+C does. */
+let interrupt: (() => void) | null = null;
+
+/** Waits with the prompt hidden, as a terminal does while a command runs. */
+function sleep(ms: number) {
+  const from = performance.now();
+  const end = (code: number) => {
+    clearTimeout(timer);
+    interrupt = null;
+    busy = false;
+    pf.classList.remove('wait');
+    settle(code, performance.now() - from);
+    renderGhost();
+  };
+  const timer = setTimeout(() => end(0), ms);
+  interrupt = () => {
+    log(null, '^C');
+    end(130);
+  };
+  busy = true;
+  pf.classList.add('wait');
 }
 
 const lsBtn = (f: string, dir: boolean) =>
@@ -247,19 +329,20 @@ function catHtml(f: string) {
 
 function shell(raw: string) {
   const c = raw.trim().replace(/\s+/g, ' ');
-  const [h, ...r] = c.split(' ');
-  const a = r.join(' ');
   if (!c) {
-    print('');
+    log('');
     return;
   }
+  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(last)]);
+  const [h = '', ...r] = words(raw, vars);
+  const a = r.join(' ');
   if (c !== 'history') shHist.push(c);
   shI = shHist.length;
   switch (h) {
     case 'help':
       print(
         c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nA few commands are not listed here. The man page gives one away.</span>`,
+        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'cat about.md', 'vim .', 'fetch', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. Ctrl+C stops sleep.\nA few commands are not listed here. The man page gives one away.</span>`,
       );
       return;
     case 'whoami':
@@ -269,20 +352,21 @@ function shell(raw: string) {
     case 'll':
     case 'tree': {
       const o = lsHtml(a);
-      print(c, o ?? `<span class="err">ls: ${esc(a)}: No such file or directory</span>`);
+      print(c, o ?? `<span class="err">ls: ${esc(a)}: No such file or directory</span>`, o ? 0 : 1);
       return;
     }
     case 'cat':
     case 'less':
     case 'bat': {
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
       const f = resolve(fromHome(cwd, a));
       print(
         c,
         f ? catHtml(f) : `<span class="err">cat: ${esc(a)}: No such file or directory</span>`,
+        f ? 0 : 1,
       );
       return;
     }
@@ -298,7 +382,7 @@ function shell(raw: string) {
         return;
       }
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`));
+        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
         return;
       }
       const f = !a || a === '.' ? 'README.md' : resolve(fromHome(cwd, a));
@@ -306,6 +390,7 @@ function shell(raw: string) {
         print(
           c,
           `<span class="err">"${esc(a)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}</span>`,
+          1,
         );
         return;
       }
@@ -328,6 +413,7 @@ function shell(raw: string) {
         print(
           c,
           `<span class="err">${a ? `open: ${esc(a)}: No such file` : 'open: which file?'}</span>`,
+          1,
         );
         return;
       }
@@ -351,12 +437,14 @@ function shell(raw: string) {
         a.startsWith('log')
           ? V.log
           : `<span class="err">git: '${esc(a)}' is not available here. Try git log</span>`,
+        a.startsWith('log') ? 0 : 1,
       );
       return;
     case 'man':
       print(
         c,
         !a || a === 'benny' ? V.man : `<span class="err">No manual entry for ${esc(a)}</span>`,
+        !a || a === 'benny' ? 0 : 1,
       );
       return;
     case 'mail':
@@ -372,6 +460,7 @@ function shell(raw: string) {
           ok
             ? `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`
             : `<span class="err">Copy is unavailable here. The address is ${EMAIL}</span>`,
+          ok ? 0 : 1,
         ),
       );
       return;
@@ -382,10 +471,57 @@ function shell(raw: string) {
       );
       return;
     case 'pwd':
-      print(c, cwd.replace('~', '/home/benny'));
+      print(c, cwd.replace('~', HOME_DIR));
       return;
     case 'echo':
       print(c, esc(a));
+      return;
+    case 'set': {
+      const { out, code } = set(r, vars);
+      print(c, code ? `<span class="err">${esc(out)}</span>` : esc(out), code);
+      return;
+    }
+    case 'fish':
+      print(
+        c,
+        /^(?:-v|--version)$/.test(a)
+          ? `fish, version ${FISH}`
+          : `Welcome to fish, the friendly interactive shell\nType ${runBtn('help')} for instructions on how to use fish`,
+      );
+      return;
+    case 'type':
+    case 'which': {
+      const known = NAMES.includes(a);
+      const missing =
+        h === 'type' ? `<span class="err">type: Could not find '${esc(a)}'</span>` : '';
+      print(
+        c,
+        !known
+          ? missing
+          : h === 'type'
+            ? `${a} is ${BUILTINS.includes(a) ? 'a builtin' : `/usr/bin/${a}`}`
+            : `/usr/bin/${a}`,
+        known ? 0 : 1,
+      );
+      return;
+    }
+    case 'sleep': {
+      const ms = sleepMs(a);
+      if (ms === null || ms > 10_000) {
+        print(
+          c,
+          `<span class="err">sleep: ${ms === null ? `invalid time interval: ${esc(a)}` : 'this homepage waits 10 seconds at most'}</span>`,
+          1,
+        );
+        return;
+      }
+      log(c);
+      sleep(ms);
+      return;
+    }
+    case 'true':
+    case 'false':
+      print(c, '', h === 'true' ? 0 : 1);
       return;
     case 'history':
       print(
@@ -397,16 +533,17 @@ function shell(raw: string) {
     case 'clear':
     case 'cls':
       hist.innerHTML = '';
+      settle();
       return;
     case 'cd': {
       const t = absDir(a || '~');
       if (!t) {
-        print(c, `<span class="err">cd: no such file or directory: ${esc(a)}</span>`);
+        print(c, `<span class="err">cd: The directory '${esc(a)}' does not exist</span>`, 1);
         return;
       }
-      print(c);
+      log(c);
       cwd = t;
-      ps.innerHTML = psHtml();
+      settle();
       return;
     }
     case 'startx':
@@ -418,12 +555,14 @@ function shell(raw: string) {
         a === 'hire benny'
           ? `<span class="ok">[sudo] password for recruiter: not needed ✓</span>\n${mailView()}`
           : '<span class="err">benny is not in the sudoers file. This incident will be reported.</span>',
+        a === 'hire benny' ? 0 : 1,
       );
       return;
     case 'rm':
       print(
         c,
         '<span class="err">rm: refusing to remove anything from a homepage. Nice try.</span>',
+        1,
       );
       return;
     case 'exit':
@@ -444,14 +583,18 @@ function shell(raw: string) {
       print(
         c,
         `<span class="dim">${h}? Bold choice. This machine only has vim. ${runBtn('vim .', true)}</span>`,
+        127,
       );
       return;
   }
-  print(c, `<span class="err">zsh: command not found: ${esc(h)}</span>  ${runBtn('help')}`);
+  if (!h) print(c, '<span class="err">fish: The expanded command was empty.</span>', 123);
+  else
+    print(c, `<span class="err">fish: Unknown command: ${esc(h)}</span>  ${runBtn('help')}`, 127);
 }
 
 pf.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (interrupt) return;
   const v = promptIn.value;
   promptIn.value = '';
   renderGhost();
@@ -460,6 +603,13 @@ pf.addEventListener('submit', (e) => {
 for (const ev of ['input', 'keyup', 'click']) promptIn.addEventListener(ev, renderGhost);
 
 promptIn.addEventListener('keydown', (e) => {
+  if (interrupt) {
+    if (e.key === 'c' && e.ctrlKey) {
+      e.preventDefault();
+      interrupt();
+    }
+    return;
+  }
   if (e.key === 'ArrowUp' && shHist.length) {
     e.preventDefault();
     shI = Math.max(0, shI - 1);
@@ -481,7 +631,7 @@ promptIn.addEventListener('keydown', (e) => {
       for (const x of m) while (!x.startsWith(p)) p = p.slice(0, -1);
       if (p.length > v.length) promptIn.value = p;
       else
-        print(
+        log(
           v,
           m
             .map((x) => `<span class="c-arg">${esc(x.slice(x.lastIndexOf(' ') + 1))}</span>`)
@@ -507,7 +657,7 @@ promptIn.addEventListener('keydown', (e) => {
     hist.innerHTML = '';
   } else if (e.key === 'c' && e.ctrlKey && !getSelection()?.toString()) {
     e.preventDefault();
-    print(`${promptIn.value}^C`);
+    log(`${promptIn.value}^C`);
     promptIn.value = '';
     renderGhost();
   }
@@ -571,6 +721,7 @@ sh.addEventListener('click', (e) => {
         ok
           ? '<span class="ok">✓ copied</span>'
           : '<span class="err">Copy is unavailable here.</span>',
+        ok ? 0 : 1,
       ),
     );
     return;
@@ -797,8 +948,10 @@ byId('sclose').addEventListener('click', () => {
 });
 
 /* enter / exit */
+let vimAt = 0;
 function enterVim(f: string, showTree: boolean) {
   vimOn = true;
+  vimAt = performance.now();
   sh.hidden = true;
   vimEl.hidden = false;
   promptIn.blur();
@@ -821,7 +974,8 @@ function exitVim() {
   sh.hidden = false;
   restartAnimation(sh, 'alt');
   setHash('');
-  title.textContent = 'benny@bennyyen.com: ~';
+  // Like a real shell, the prompt says how long vim was open.
+  settle(0, performance.now() - vimAt);
   chips();
   sh.scrollTop = sh.scrollHeight;
   promptIn.focus({ preventScroll: true });
@@ -1651,7 +1805,7 @@ function finishIntro() {
   shHist = [];
   shI = 0;
   busy = false;
-  print(
+  log(
     null,
     `<span class="dim">New here? Click a command, or type one.</span>\n${runBtn('vim .', true)}${runBtn('cat about.md')}${runBtn('fetch')}${runBtn('git log')}${runBtn('mail')}${runBtn('help')}`,
   );

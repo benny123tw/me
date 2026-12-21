@@ -288,16 +288,19 @@ input {
 }
 .pl {
   display: flex;
-  flex-wrap: wrap;
   gap: 0 1ch;
 }
-.ps {
-  color: var(--pink);
-  white-space: nowrap;
-}
-.ps b {
+/* The prompt's ❯: green, or red after a command that failed. */
+.ch {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 1.6em;
   color: var(--mint);
-  font-weight: 500;
+}
+.ch.bad,
+[data-status='bad'] .ch {
+  color: var(--pink);
 }
 .out {
   margin: 2px 0 14px;
@@ -416,10 +419,191 @@ a.run {
   visibility: hidden;
 }
 form.pf {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 1ch;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+/* The frame that joins the prompt's two lines. */
+form.pf::before {
+  content: '';
+  position: absolute;
+  inset: 11px auto 13px 3px;
+  width: 13px;
+  border: 1.5px solid #6d6590;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+/* The prompt's first line (src/components/Prompt.astro). Each segment runs under the arrow of the
+   one before it, so no gap can show between them. The colours stay dark until something fails or
+   takes long. */
+.tide {
+  --arrow: 11px;
+  --pad: 20px;
+  flex: 0 0 100%;
+  display: flex;
+  height: 24px;
+  font-size: 14px;
+  line-height: 24px;
+  white-space: nowrap;
+  isolation: isolate;
+  /* The right side slides in from outside. */
+  overflow-x: clip;
+}
+.seg {
+  position: relative;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 1ch;
-  margin: 0;
+  gap: 7px;
+  padding: 0 9px;
+}
+.seg svg {
+  flex: none;
+}
+.os {
+  z-index: 2;
+  padding: 0 var(--pad);
+  background: #241f3a;
+  color: #a79fc4;
+  clip-path: polygon(
+    var(--arrow) 0,
+    calc(100% - var(--arrow)) 0,
+    100% 50%,
+    calc(100% - var(--arrow)) 100%,
+    var(--arrow) 100%,
+    0 50%
+  );
+}
+.pwd {
+  z-index: 1;
+  margin-left: calc(-1 * var(--arrow));
+  padding: 0 var(--pad);
+  background: #342b5e;
+  color: #cfc2ff;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--arrow)) 0,
+    100% 50%,
+    calc(100% - var(--arrow)) 100%,
+    0 100%
+  );
+}
+.git {
+  margin-left: calc(-1 * var(--arrow));
+  padding: 0 var(--pad);
+  background: #17382f;
+  color: #4fe3a3;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--arrow)) 100%, 0 100%);
+}
+[data-dir='home'] .i-folder,
+[data-dir='folder'] .i-home,
+[data-status='ok'] .st-bad,
+form.pf:not([data-slow]) .dur {
+  display: none;
+}
+.dots {
+  flex: 1;
+  margin: 0 6px;
+  background: radial-gradient(circle, #3a3456 1.2px, transparent 1.6px) 0 50% / 8.4px 8px repeat-x;
+}
+/* Each segment on the right starts with an arrow over the one before it. The first one has none
+   before it, so the group itself takes that segment's colour and cuts the ends to shape. */
+.rp {
+  --first: #17382f;
+  display: flex;
+  padding-left: var(--arrow);
+  /* Only as wide as the first arrow: any more would shine through at the edges. */
+  background: linear-gradient(var(--first) 0 0) 0 0 / calc(2 * var(--arrow)) 100% no-repeat;
+  clip-path: polygon(
+    var(--arrow) 0,
+    calc(100% - var(--arrow)) 0,
+    100% 50%,
+    calc(100% - var(--arrow)) 100%,
+    0 100%
+  );
+}
+[data-slow] .rp {
+  --first: var(--yel);
+}
+[data-status='bad'] .rp {
+  --first: var(--pink);
+}
+.rp .seg {
+  margin-left: calc(-1 * var(--arrow));
+  padding: 0 var(--pad);
+  clip-path: polygon(var(--arrow) 0, 100% 0, 100% 100%, var(--arrow) 100%, 0 50%);
+}
+.rp.in {
+  animation: rp-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes rp-in {
+  from {
+    transform: translateX(26px);
+    opacity: 0;
+  }
+}
+.st-ok {
+  display: none;
+  color: var(--mint);
+}
+.st-bad {
+  background: var(--pink);
+  color: #0f0c18;
+}
+.dur {
+  background: var(--yel);
+  color: #0f0c18;
+}
+.node {
+  background: #17382f;
+  color: #4fe3a3;
+}
+.time {
+  /* Eight characters, so nothing moves when the script fills it in. */
+  min-width: calc(8ch + 2 * var(--pad));
+  background: #241f3a;
+  color: #a79fc4;
+}
+/* While `sleep` runs, only the cursor stays. */
+.wait .tide,
+.wait .ch,
+form.wait::before {
+  visibility: hidden;
+}
+@media (max-width: 860px) {
+  .rp {
+    --first: #241f3a;
+  }
+  .seg.node {
+    display: none;
+  }
+}
+/* Phones only have room for the status, and need smaller segments for a folder next to it. */
+@media (max-width: 640px) {
+  .tide {
+    --arrow: 8px;
+    --pad: 14px;
+  }
+  .rp .dur,
+  .rp .time {
+    display: none;
+  }
+  [data-slow][data-status='ok'] .rp {
+    --first: #241f3a;
+  }
+  [data-status='ok'] .st-ok {
+    display: flex;
+  }
+}
+@media (max-width: 374px) {
+  .seg.git {
+    display: none;
+  }
 }
 form.pf input {
   flex: 1;
@@ -1388,10 +1572,6 @@ form.pf input {
   color: transparent;
   -webkit-text-fill-color: transparent;
   position: relative;
-}
-.ps em {
-  font-style: normal;
-  color: var(--lav);
 }
 .fz {
   position: absolute;

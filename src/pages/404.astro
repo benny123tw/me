@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/space-grotesk/latin-600.css';
 import SiteHead from '../components/SiteHead.astro';
+import { chevron } from '../lib/icons';
 import { location, name, role } from '../data/profile';
 import '../styles/terminal.css';
 ---
@@ -42,9 +43,7 @@ import '../styles/terminal.css';
           <div class="sh">
             <div class="blk">
               <div class="pl">
-                <span class="ps">
-                  <b>benny</b> <em>~</em> ❯
-                </span>
+                <span class="ch" set:html={chevron} />
                 <span>
                   <span class="c-ok">cd</span>{' '}
                   <span class="c-arg" id="path">
@@ -56,7 +55,7 @@ import '../styles/terminal.css';
                 <h1 class="big">
                   404<i>.</i>
                 </h1>
-                <span class="err">cd: no such file or directory</span>
+                <span class="err">cd: The directory does not exist</span>
                 <span class="dim">The link may be old, or the page hasn’t been written yet.</span>
                 <p>
                   <a class="btn" href="/">
