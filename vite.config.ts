@@ -8,8 +8,12 @@ export default defineConfig({
     ignorePatterns: ['pnpm-lock.yaml'],
   },
   test: {
-    // Unit tests for the pure modules; scripts/*.test.ts run on node:test (pnpm test:previews).
-    include: ['src/**/*.test.ts'],
+    // scripts/*.test.ts run on node:test (pnpm test:previews).
+    projects: [
+      { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      // Opens the built site in Chrome (pnpm test:browser).
+      { test: { name: 'browser', include: ['tests/**/*.test.ts'] } },
+    ],
   },
   lint: {
     plugins: ['typescript', 'unicorn', 'oxc'],
