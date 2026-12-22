@@ -131,25 +131,29 @@ export function listDir(dir: Cwd, files: readonly string[], all = false): string
   ];
 }
 
-export interface Completion {
-  /** Every command name. */
+export interface Completable {
   names: readonly string[];
-  /** Commands whose argument is a path. */
-  pathCmds: readonly string[];
+  /** What Tab offers after it. `files` includes the directories on the way to them. */
+  completes?: 'files' | 'directories';
+}
+
+export interface Completion {
+  commands: readonly Completable[];
   cwd: Cwd;
   files: readonly string[];
 }
 
 /**
  * Tab completion for the shell prompt: the command name while there is no space, then what is in
- * the directory typed so far for commands that take a path (only directories for `cd`). Hidden
- * names need their dot. Each result is the whole line.
+ * the directory typed so far for commands that take a path. Hidden names need their dot. Each
+ * result is the whole line.
  */
-export function completeLine(v: string, { names, pathCmds, cwd, files }: Completion): string[] {
+export function completeLine(v: string, { commands, cwd, files }: Completion): string[] {
   const i = v.lastIndexOf(' ');
-  if (i < 0) return names.filter((n) => n.startsWith(v));
-  const c = v.split(' ')[0];
-  if (!pathCmds.includes(c)) return [];
+  if (i < 0) return commands.flatMap(({ names }) => names).filter((n) => n.startsWith(v));
+  const name = v.split(' ')[0];
+  const completes = commands.find(({ names }) => names.includes(name))?.completes;
+  if (!completes) return [];
   const part = v.slice(Math.max(i, v.lastIndexOf('/')) + 1);
   const head = v.slice(0, v.length - part.length);
   const dir = resolveDir(cwd, head.slice(i + 1), files);
@@ -157,7 +161,7 @@ export function completeLine(v: string, { names, pathCmds, cwd, files }: Complet
   const list = listDir(dir, files, hidden(part));
   if (cwd !== '~' && head.length === i + 1) list.push('../');
   return list
-    .filter((e) => e.startsWith(part) && (c !== 'cd' || e.endsWith('/')))
+    .filter((e) => e.startsWith(part) && (completes === 'files' || e.endsWith('/')))
     .map((e) => head + e);
 }
 
