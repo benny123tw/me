@@ -223,7 +223,7 @@ export function startDesk() {
     }
   });
 
-  function ripple(x: number, y: number, now: number) {
+  function rippleHeight(x: number, y: number, now: number) {
     let sum = 0;
     for (const r of ripples) {
       if (r.t > now) break;
@@ -285,7 +285,7 @@ export function startDesk() {
         if (box && x > box.left + 4 && x < box.right - 4 && y > box.top + 4 && y < box.bottom - 4)
           continue;
         const k = row * field.cols + col;
-        const height = swell(x, y, time) + ripple(x, y, now) + (parted ? field.lift[k] : 0);
+        const height = swell(x, y, time) + rippleHeight(x, y, now) + (parted ? field.lift[k] : 0);
         const px = parted ? x + field.pushX[k] : x;
         const py = parted ? y + field.pushY[k] : y;
         const crest = Math.max(0, height);

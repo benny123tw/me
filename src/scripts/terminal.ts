@@ -36,7 +36,7 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
-const { files: FILES, notes: NOTES, email: EMAIL, views: V } = data;
+const { files: FILES, notes: NOTES, email: EMAIL, views } = data;
 const FILE_NAMES = Object.keys(FILES);
 /** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
 const PDF = 'resume.pdf';
@@ -82,12 +82,12 @@ const nowEl = byId('now');
 const rp = byId('rp');
 const title = byId('title');
 
-let shHist: string[] = [];
-let shI = 0;
+let shellHist: string[] = [];
+let shellHistIndex = 0;
 let busy = false;
 let cwd: Cwd = '~';
 /** The last command's exit code: the next prompt's ❯ is red unless it is 0. */
-let last = 0;
+let lastStatus = 0;
 
 const FISH = '4.7.1';
 const vars: Vars = new Map([
@@ -205,7 +205,7 @@ const complete = (v: string) =>
 
 function suggestion(v: string): string {
   if (busy) return '';
-  return ghostText(v, [...shHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []));
+  return ghostText(v, [...shellHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []));
 }
 
 function renderGhost() {
@@ -258,7 +258,7 @@ function log(cmdText: string | null, html = '') {
   d.innerHTML =
     (cmdText === null
       ? ''
-      : `<div class="pl"><span class="ch${last ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
+      : `<div class="pl"><span class="ch${lastStatus ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
     (html ? `<div class="out">${html}</div>` : '');
   hist.append(d);
   stamp();
@@ -268,7 +268,7 @@ function log(cmdText: string | null, html = '') {
 /** Updates the prompt after a command: its exit code, and its time once that is long enough. */
 function settle(code = 0, ms = 0) {
   const time = took(ms);
-  last = code;
+  lastStatus = code;
   pf.dataset.status = code ? 'bad' : 'ok';
   pf.dataset.dir = cwd === '~' ? 'home' : 'folder';
   pf.toggleAttribute('data-slow', time !== '');
@@ -370,8 +370,8 @@ function curl(c: string, args: string[]) {
       c,
       `<div class="ansi" tabindex="0">${html}</div><p class="dim tail">It works in your own terminal too. <button type="button" class="run k" data-copy="${esc(CURL + (path === '/' ? '' : path))}">Copy the command</button></p>`,
     );
-  if (path === '/') card(V.curl);
-  else if (path === '/work') card(V.curlWork);
+  if (path === '/') card(views.curl);
+  else if (path === '/work') card(views.curlWork);
   else if (path === '/fish') print(c, catHtml('.config/fish/config.fish'));
   else if (path === '/rain') rain(c);
   else
@@ -388,11 +388,11 @@ function shell(raw: string) {
     log('');
     return;
   }
-  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(last)]);
+  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(lastStatus)]);
   const [h = '', ...r] = words(raw, vars);
   const a = r.join(' ');
-  if (c !== 'history') shHist.push(c);
-  shI = shHist.length;
+  if (c !== 'history') shellHist.push(c);
+  shellHistIndex = shellHist.length;
   switch (h) {
     case 'help':
       print(
@@ -401,7 +401,7 @@ function shell(raw: string) {
       );
       return;
     case 'whoami':
-      print(c, V.whoami);
+      print(c, views.whoami);
       return;
     case 'ls':
     case 'll':
@@ -491,18 +491,18 @@ function shell(raw: string) {
       return;
     }
     case 'fetch':
-      print(c, V.fetch);
+      print(c, views.fetch);
       return;
     // Not listed anywhere: the site reports on itself, for whoever tries the real command.
     case 'neofetch':
     case 'fastfetch':
-      print(c, V.neofetch);
+      print(c, views.neofetch);
       return;
     case 'git':
       print(
         c,
         a.startsWith('log')
-          ? V.log
+          ? views.log
           : `<span class="err">git: '${esc(a)}' is not available here. Try git log</span>`,
         a.startsWith('log') ? 0 : 1,
       );
@@ -510,7 +510,7 @@ function shell(raw: string) {
     case 'man':
       print(
         c,
-        !a || a === 'benny' ? V.man : `<span class="err">No manual entry for ${esc(a)}</span>`,
+        !a || a === 'benny' ? views.man : `<span class="err">No manual entry for ${esc(a)}</span>`,
         !a || a === 'benny' ? 0 : 1,
       );
       return;
@@ -593,7 +593,7 @@ function shell(raw: string) {
     case 'history':
       print(
         c,
-        shHist.map((x, i) => `${String(i + 1).padStart(4)}  ${esc(x)}`).join('\n') ||
+        shellHist.map((x, i) => `${String(i + 1).padStart(4)}  ${esc(x)}`).join('\n') ||
           '<span class="dim">(empty)</span>',
       );
       return;
@@ -693,14 +693,14 @@ promptIn.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (e.key === 'ArrowUp' && shHist.length) {
+  if (e.key === 'ArrowUp' && shellHist.length) {
     e.preventDefault();
-    shI = Math.max(0, shI - 1);
-    promptIn.value = shHist[shI];
-  } else if (e.key === 'ArrowDown' && shHist.length) {
+    shellHistIndex = Math.max(0, shellHistIndex - 1);
+    promptIn.value = shellHist[shellHistIndex];
+  } else if (e.key === 'ArrowDown' && shellHist.length) {
     e.preventDefault();
-    shI = Math.min(shHist.length, shI + 1);
-    promptIn.value = shHist[shI] ?? '';
+    shellHistIndex = Math.min(shellHist.length, shellHistIndex + 1);
+    promptIn.value = shellHist[shellHistIndex] ?? '';
   } else if (e.key === 'Escape') {
     // Let keyboard users leave the prompt; Tab then moves on through the page.
     promptIn.blur();
@@ -842,10 +842,10 @@ const splitEl = byId('split');
 
 let vimOn = false;
 let file = 'README.md';
-let L: BufLine[] = [];
+let buffer: BufLine[] = [];
 let rows: HTMLElement[] = [];
 let cur = 0;
-let real = 0;
+let lineCount = 0;
 let active: Win = 'buf';
 const pos: Record<string, number> = {};
 let tcur = 0;
@@ -957,26 +957,28 @@ document.addEventListener('click', (e) => {
 });
 
 function openFile(f: string, line?: number) {
-  if (L.length) pos[file] = cur;
+  if (buffer.length) pos[file] = cur;
   // Search hits are line numbers in the old buffer.
   term = '';
   hits = [];
   clearHl();
   file = f;
-  L = [
+  buffer = [
     ...FILES[f],
     ...Array.from({ length: 3 }, () => ({
       h: '<span class="tilde" aria-hidden="true">~</span>',
       tilde: true,
     })),
   ];
-  real = FILES[f].length;
-  linesEl.innerHTML = L.map(
-    (l, i) =>
-      `<div class="ln${l.code ? ' cb' : ''}" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
-  ).join('');
+  lineCount = FILES[f].length;
+  linesEl.innerHTML = buffer
+    .map(
+      (l, i) =>
+        `<div class="ln${l.code ? ' cb' : ''}" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
+    )
+    .join('');
   rows = [...linesEl.querySelectorAll<HTMLElement>('.ln')];
-  L.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
+  buffer.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
   byId('bname').textContent = f;
   const page = pageOf(f);
   bpage.hidden = !page;
@@ -990,14 +992,14 @@ function openFile(f: string, line?: number) {
   drawTree();
   focusWin('buf');
   tabs();
-  echo(`"${f}" [readonly] ${real}L`);
+  echo(`"${f}" [readonly] ${lineCount}L`);
   setHash(fileToHash(f));
 }
 
 function numbers() {
   rows.forEach((r, i) => {
     const nr = r.firstElementChild;
-    if (nr) nr.textContent = L[i].tilde ? '' : String(i === cur ? i + 1 : Math.abs(i - cur));
+    if (nr) nr.textContent = buffer[i].tilde ? '' : String(i === cur ? i + 1 : Math.abs(i - cur));
   });
 }
 function restartAnimation(node: HTMLElement, className: string) {
@@ -1013,7 +1015,7 @@ function beacon() {
 }
 function move(target: number, smooth = false, flash = false) {
   ownScroll();
-  const i = Math.max(0, Math.min(real - 1, target));
+  const i = Math.max(0, Math.min(lineCount - 1, target));
   const jump = Math.abs(i - cur) > 1;
   const prev = rows[cur];
   prev?.classList.remove('cur');
@@ -1023,7 +1025,7 @@ function move(target: number, smooth = false, flash = false) {
   const r = rows[cur];
   r.classList.add('cur');
   const vt = r.querySelector('.vt');
-  if (vt) vt.textContent = L[cur].vt ?? '';
+  if (vt) vt.textContent = buffer[cur].vt ?? '';
   numbers();
   const bar = 32;
   const so = 72;
@@ -1033,10 +1035,14 @@ function move(target: number, smooth = false, flash = false) {
   else if (top + r.offsetHeight + so > bufEl.scrollTop + bufEl.clientHeight - bar)
     bufEl.scrollTo({ top: top + r.offsetHeight + so - bufEl.clientHeight + bar, behavior });
   if (jump || flash) beacon();
-  byId('sec').textContent = L[cur].sec ? `§ ${L[cur].sec}` : '';
+  byId('sec').textContent = buffer[cur].sec ? `§ ${buffer[cur].sec}` : '';
   const pct =
-    cur === 0 ? 'Top' : cur === real - 1 ? 'Bot' : `${Math.round((cur / (real - 1)) * 100)}%`;
-  byId('pos').textContent = `Ln ${cur + 1}/${real} · ${pct}`;
+    cur === 0
+      ? 'Top'
+      : cur === lineCount - 1
+        ? 'Bot'
+        : `${Math.round((cur / (lineCount - 1)) * 100)}%`;
+  byId('pos').textContent = `Ln ${cur + 1}/${lineCount} · ${pct}`;
 }
 
 /* split */
@@ -1130,10 +1136,10 @@ function vimRun(raw: string) {
       echo(vimEl.dataset.who ?? '', 'ok');
       return;
     case 'fetch':
-      openSplit('fetch', V.fetch);
+      openSplit('fetch', views.fetch);
       return;
     case 'neofetch':
-      openSplit('neofetch', V.neofetch);
+      openSplit('neofetch', views.neofetch);
       return;
     case 'find':
     case 'Telescope':
@@ -1142,10 +1148,10 @@ function vimRun(raw: string) {
       openFz();
       return;
     case 'log':
-      openSplit('git log', V.log);
+      openSplit('git log', views.log);
       return;
     case 'man':
-      openSplit('man benny(1)', V.man);
+      openSplit('man benny(1)', views.man);
       return;
     case 'mail':
     case 'contact':
@@ -1229,27 +1235,27 @@ function vimRun(raw: string) {
 const cmd = byId<HTMLInputElement>('cmd');
 const pre = byId('pre');
 const wild = byId('wild');
-let cm: ':' | '/' | null = null;
-const vh: string[] = [];
-let vhi = 0;
-let wi = -1;
-let saved = 0;
+let linePrefix: ':' | '/' | null = null;
+const vimHist: string[] = [];
+let vimHistIndex = 0;
+let wildIndex = -1;
+let searchStart = 0;
 
 function openLine(p: ':' | '/') {
-  cm = p;
+  linePrefix = p;
   pre.textContent = p;
   cmd.hidden = false;
   echo('');
   cmd.value = '';
   cmd.focus();
   setMode(p === ':' ? 'COMMAND' : 'SEARCH');
-  vhi = vh.length;
-  saved = cur;
+  vimHistIndex = vimHist.length;
+  searchStart = cur;
   closeWk();
   suggest();
 }
 function closeLine() {
-  cm = null;
+  linePrefix = null;
   pre.textContent = '';
   cmd.hidden = true;
   wild.hidden = true;
@@ -1258,12 +1264,12 @@ function closeLine() {
 }
 const matches = (v: string) => vimMatches(v, FILE_NAMES, CMD_NAMES);
 function suggest() {
-  if (cm !== ':') {
+  if (linePrefix !== ':') {
     wild.hidden = true;
     return;
   }
   const m = matches(cmd.value);
-  wi = -1;
+  wildIndex = -1;
   if (!m.length) {
     wild.hidden = true;
     return;
@@ -1276,10 +1282,10 @@ function suggest() {
 }
 function finish() {
   const v = cmd.value;
-  const p = cm;
+  const p = linePrefix;
   closeLine();
   if (p === ':') {
-    if (v.trim()) vh.push(v.trim());
+    if (v.trim()) vimHist.push(v.trim());
     vimRun(v);
   } else if (p === '/') search(v, true);
 }
@@ -1298,32 +1304,32 @@ byId('cmdf').addEventListener('submit', (e) => {
 });
 cmd.addEventListener('input', () => {
   suggest();
-  if (cm === '/') search(cmd.value, false);
+  if (linePrefix === '/') search(cmd.value, false);
 });
 cmd.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (cm === '/') move(saved);
+    if (linePrefix === '/') move(searchStart);
     closeLine();
     echo('');
     clearHl();
-  } else if (e.key === 'Tab' && cm === ':') {
+  } else if (e.key === 'Tab' && linePrefix === ':') {
     e.preventDefault();
     const s = [...wild.querySelectorAll('span')];
     if (!s.length) return;
-    wi = (wi + (e.shiftKey ? -1 : 1) + s.length) % s.length;
-    s.forEach((x, i) => x.classList.toggle('on', i === wi));
-    const t = s[wi].textContent ?? '';
+    wildIndex = (wildIndex + (e.shiftKey ? -1 : 1) + s.length) % s.length;
+    s.forEach((x, i) => x.classList.toggle('on', i === wildIndex));
+    const t = s[wildIndex].textContent ?? '';
     cmd.value = t + (t === 'e' ? ' ' : '');
     if (cmd.value === 'e ') suggest();
-  } else if (e.key === 'ArrowUp' && vh.length) {
+  } else if (e.key === 'ArrowUp' && vimHist.length) {
     e.preventDefault();
-    vhi = Math.max(0, vhi - 1);
-    cmd.value = vh[vhi];
-  } else if (e.key === 'ArrowDown' && vh.length) {
+    vimHistIndex = Math.max(0, vimHistIndex - 1);
+    cmd.value = vimHist[vimHistIndex];
+  } else if (e.key === 'ArrowDown' && vimHist.length) {
     e.preventDefault();
-    vhi = Math.min(vh.length, vhi + 1);
-    cmd.value = vh[vhi] ?? '';
+    vimHistIndex = Math.min(vimHist.length, vimHistIndex + 1);
+    cmd.value = vimHist[vimHistIndex] ?? '';
   } else if (e.key === 'Backspace' && !cmd.value) {
     e.preventDefault();
     closeLine();
@@ -1366,7 +1372,9 @@ function paint(ci: number) {
 function search(v: string, commit: boolean) {
   term = v;
   const q = v.toLowerCase();
-  hits = v ? L.flatMap((l, i) => (!l.tilde && l.txt?.toLowerCase().includes(q) ? [i] : [])) : [];
+  hits = v
+    ? buffer.flatMap((l, i) => (!l.tilde && l.txt?.toLowerCase().includes(q) ? [i] : []))
+    : [];
   if (!v) {
     clearHl();
     return;
@@ -1376,7 +1384,7 @@ function search(v: string, commit: boolean) {
     if (commit) echo(`E486: Pattern not found: ${v}`, 'err');
     return;
   }
-  const nx = hits.find((i) => i >= saved) ?? hits[0];
+  const nx = hits.find((i) => i >= searchStart) ?? hits[0];
   move(nx, true);
   paint(nx);
   if (commit) echo(`/${v}  [${hits.indexOf(nx) + 1}/${hits.length}]  n next · N previous`);
@@ -1605,9 +1613,9 @@ wk.addEventListener('click', (e) => {
 
 /* keys */
 let count = '';
-let pend = '';
+let pendingKey = '';
 function act() {
-  const l = L[cur];
+  const l = buffer[cur];
   if (l.file) openFile(l.file);
   else if (l.cmd) vimRun(l.cmd);
   else if (l.href) {
@@ -1616,17 +1624,17 @@ function act() {
   } else echo('Nothing to open on this line');
 }
 function nextSec(d: 1 | -1) {
-  const js = L.flatMap((l, i) => (l.jump ? [i] : []));
+  const js = buffer.flatMap((l, i) => (l.jump ? [i] : []));
   const t = d > 0 ? js.find((i) => i > cur) : js.reverse().find((i) => i < cur);
   if (t !== undefined) move(t, true);
 }
 function pending(k: string, then: () => void) {
-  if (pend === k) {
-    pend = '';
+  if (pendingKey === k) {
+    pendingKey = '';
     then();
   } else {
-    pend = k;
-    setTimeout(() => (pend = ''), 600);
+    pendingKey = k;
+    setTimeout(() => (pendingKey = ''), 600);
   }
 }
 
@@ -1717,7 +1725,7 @@ addEventListener('keydown', (e) => {
       return;
     case 'G':
       if (sp) sp.scrollTo({ top: sp.scrollHeight });
-      else move(had ? n - 1 : real - 1, true);
+      else move(had ? n - 1 : lineCount - 1, true);
       return;
     case ']':
       pending(']', () => nextSec(1));
@@ -1783,7 +1791,7 @@ linesEl.addEventListener('click', (e) => {
   const r = t.closest<HTMLElement>('.ln');
   if (!r) return;
   const i = Number(r.dataset.i);
-  if (L[i].tilde) return;
+  if (buffer[i].tilde) return;
   focusWin('buf');
   move(i);
   if (a) {
@@ -1791,7 +1799,7 @@ linesEl.addEventListener('click', (e) => {
     if (a.dataset.cmd) vimRun(a.dataset.cmd);
     else if (a.dataset.file) openFile(a.dataset.file);
     else if (a.dataset.href) location.assign(a.dataset.href);
-  } else if (L[i].file && L[i].jump) openFile(L[i].file);
+  } else if (buffer[i].file && buffer[i].jump) openFile(buffer[i].file);
 });
 treeEl.addEventListener('mousedown', () => focusWin('tree'));
 splitEl.addEventListener('click', (e) => {
@@ -1925,8 +1933,8 @@ promptIn.addEventListener(
 );
 
 function finishIntro() {
-  shHist = [];
-  shI = 0;
+  shellHist = [];
+  shellHistIndex = 0;
   busy = false;
   log(
     null,
