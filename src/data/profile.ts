@@ -72,7 +72,12 @@ export const ownTalks: { intro: string; items: Item[] } = {
         ', and how Gitea Actions differs from GitHub Actions.',
       ],
     },
-    { title: 'HITCON 2025', text: ['What I saw and heard at the security conference.'] },
+    {
+      title: 'Security',
+      text: [
+        'What I learned from attending HITCON 2025, with a demo of an attack run by AI tools.',
+      ],
+    },
   ],
 };
 
