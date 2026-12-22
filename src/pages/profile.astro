@@ -30,6 +30,7 @@ import {
 } from '../data/profile';
 import { getContent } from '../lib/content';
 import { external } from '../lib/icons';
+import { profileColor } from '../lib/palette';
 import '../styles/profile.css';
 
 const { work, path, hasNotes, hasResume } = await getContent();
@@ -48,8 +49,7 @@ const year = new Date().getFullYear();
     <SiteHead
       title="Benny Yen · Profile"
       description="Benny Yen is a software engineer in Taiwan. His work, career path and contact details on one page."
-      themeLight="#e6e6e0"
-      themeDark="#0f0f0f"
+      themeColor={profileColor}
     />
   </head>
   <body>

@@ -20,6 +20,8 @@
         src: url('../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2');
       }
       :root {
+        color-scheme: light;
+        --desk: light-dark(#e4dcff, #0e0b18);
         --bg: #14121c;
         --bg2: #1b1826;
         --bg3: #24203a;
@@ -54,7 +56,7 @@
         background:
           radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55), transparent 32%),
           radial-gradient(rgba(70, 40, 170, 0.2) 1.6px, transparent 2px) 0 0 / 24px 24px,
-          #e4dcff;
+          var(--desk);
         display: grid;
         place-items: center;
       }

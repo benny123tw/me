@@ -3,13 +3,17 @@
   color-scheme: light dark;
   --bg: light-dark(#e6e6e0, #0f0f0f);
   --panel: light-dark(#f6f6f2, #191919);
-  --ink: light-dark(#0e0e0e, #f1f1ec);
-  --mut: light-dark(#5a5a55, #a4a49d);
+  --ink: light-dark(var(--dark), var(--on-dark));
+  --mut: light-dark(#5a5a55, var(--on-dark-mut));
   --line: light-dark(#c9c9c1, #2d2d2d);
   --stripe: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.025));
   --y: #e2ff1f;
-  --yt: light-dark(#566300, #e2ff1f);
+  --yt: light-dark(#566300, var(--y));
   --on-y: #0e0e0e;
+  /* The blocks that are dark in both colour schemes. */
+  --dark: #0e0e0e;
+  --on-dark: #f1f1ec;
+  --on-dark-mut: #a4a49d;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --cut: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
@@ -180,7 +184,7 @@ kbd {
   background: rgba(128, 128, 128, 0.22);
 }
 .tabs a.on {
-  background: light-dark(var(--y), #0e0e0e);
+  background: light-dark(var(--y), var(--dark));
   color: light-dark(var(--on-y), var(--y));
 }
 .pill {
@@ -189,13 +193,13 @@ kbd {
   gap: 8px;
   /* The top bar turns light in dark mode; there the pills turn black, so their yellow icons
      still sit on black (#58). */
-  background: light-dark(transparent, #0e0e0e);
-  border: 1.5px solid light-dark(rgba(128, 128, 128, 0.5), #0e0e0e);
+  background: light-dark(transparent, var(--dark));
+  border: 1.5px solid light-dark(rgba(128, 128, 128, 0.5), var(--dark));
   border-radius: 99px;
   min-height: 44px;
   padding: 0 14px;
   cursor: pointer;
-  color: light-dark(var(--bg), #f1f1ec);
+  color: light-dark(var(--bg), var(--on-dark));
   font-family: var(--disp);
   font-weight: 700;
   font-size: 16px;
@@ -493,9 +497,9 @@ kbd {
 
 /* loadout */
 .load {
-  background: #0e0e0e;
-  color: #f1f1ec;
-  --mut: #a4a49d;
+  background: var(--dark);
+  color: var(--on-dark);
+  --mut: var(--on-dark-mut);
 }
 .load .head {
   display: flex;
@@ -532,7 +536,7 @@ kbd {
   transition:
     background 0.25s,
     transform 0.25s var(--ease);
-  color: #f1f1ec;
+  color: var(--on-dark);
 }
 .ab:hover {
   background: #262626;
@@ -544,12 +548,12 @@ kbd {
 }
 .ab kbd {
   justify-self: start;
-  background: #f1f1ec;
-  color: #0e0e0e;
+  background: var(--on-dark);
+  color: var(--dark);
   box-shadow: none;
 }
 .ab[aria-selected='true'] kbd {
-  background: #0e0e0e;
+  background: var(--dark);
   color: var(--y);
 }
 .ab b {
@@ -568,7 +572,7 @@ kbd {
   left: 0;
   bottom: 0;
   height: 4px;
-  background: #0e0e0e;
+  background: var(--dark);
   width: 0;
 }
 .ab[aria-selected='true'] .cd {
@@ -616,7 +620,7 @@ kbd {
   top: 10px;
   font-family: var(--disp);
   font-weight: 600;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
   font-size: 15px;
 }
 .dt h3 {
@@ -672,7 +676,7 @@ kbd {
 .dt .stat2 {
   margin-top: 14px;
   font-size: 15px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .dt .stat2 b {
   color: #fff;
@@ -709,15 +713,15 @@ kbd {
 }
 .hintk {
   margin-top: 14px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
   font-size: 15px;
 }
 .hintk kbd {
   min-width: 28px;
   height: 28px;
   font-size: 15px;
-  background: #f1f1ec;
-  color: #0e0e0e;
+  background: var(--on-dark);
+  color: var(--dark);
   box-shadow: none;
   margin-right: 4px;
 }
@@ -771,7 +775,7 @@ kbd {
 @keyframes lit {
   to {
     background: var(--y);
-    color: #0e0e0e;
+    color: var(--on-y);
     border-color: var(--y);
   }
 }
@@ -780,7 +784,7 @@ kbd {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  background: #0e0e0e;
+  background: var(--dark);
   color: var(--y);
   font: italic 800 18px var(--disp);
   padding: 8px 14px;
@@ -815,7 +819,7 @@ kbd {
   fill: var(--y);
 }
 .gw text.hub {
-  fill: #0e0e0e;
+  fill: var(--on-y);
   font: italic 800 20px var(--disp);
 }
 .tests {
@@ -890,7 +894,7 @@ kbd {
   font:
     600 14px Barlow,
     sans-serif;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .ns i {
   width: 44px;
@@ -1019,13 +1023,13 @@ kbd {
   margin-top: 12px;
 }
 .inv {
-  background: #0e0e0e;
-  color: #f1f1ec;
+  background: var(--dark);
+  color: var(--on-dark);
   padding: 24px 26px;
   clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
 }
 .inv .lbl {
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .inv a.mail {
   display: block;
@@ -1043,8 +1047,8 @@ kbd {
   gap: 10px;
 }
 .inv .btn.k {
-  background: #f1f1ec;
-  color: #0e0e0e;
+  background: var(--on-dark);
+  color: var(--dark);
 }
 .cs {
   min-height: 1.5em;
@@ -1098,8 +1102,8 @@ footer kbd {
   grid-template-columns: auto 1fr;
   gap: 2px 14px;
   align-items: center;
-  background: #0e0e0e;
-  color: #f1f1ec;
+  background: var(--dark);
+  color: var(--on-dark);
   padding: 14px 18px 14px 14px;
   min-width: 260px;
   max-width: calc(100vw - 32px);
@@ -1136,8 +1140,8 @@ footer kbd {
   top: 72px;
   z-index: 55;
   width: min(360px, calc(100vw - 32px));
-  background: #0e0e0e;
-  color: #f1f1ec;
+  background: var(--dark);
+  color: var(--on-dark);
   padding: 18px;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px));
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
@@ -1175,7 +1179,7 @@ footer kbd {
 }
 .panel li span {
   font-size: 14px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .spray {
   position: fixed;
@@ -1185,6 +1189,16 @@ footer kbd {
   margin: -60px 0 0 -60px;
   pointer-events: none;
   animation: sp 8s ease forwards;
+}
+.spray path {
+  fill: var(--y);
+  stroke: var(--on-y);
+  stroke-width: 4;
+}
+.spray text {
+  fill: var(--on-y);
+  font: italic 800 40px var(--disp);
+  text-anchor: middle;
 }
 @keyframes sp {
   0% {
@@ -1241,7 +1255,7 @@ footer kbd {
   .sdk i,
   .ci i {
     background: var(--y);
-    color: #0e0e0e;
+    color: var(--on-y);
   }
   .scan,
   .from-startx body::after {

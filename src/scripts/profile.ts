@@ -1,6 +1,7 @@
 // /profile: turns the stacked work entries into a loadout of tabs with keys, and adds the
 // achievements, the copy button and the T spray. Without this script every entry stays visible.
 
+import { FOLDED_STORIES } from '../lib/breakpoints';
 import { byId, restartAnimation } from './dom';
 
 const STORE = 'benny-achievements';
@@ -195,7 +196,7 @@ export function startProfile() {
 
   /* open world: stories fold on a phone, and a preview plays only while it is on screen */
   const stories = document.querySelectorAll<HTMLDetailsElement>('.ow-more');
-  const phone = matchMedia('(max-width: 760px)');
+  const phone = matchMedia(FOLDED_STORIES);
   const fold = () => {
     for (const story of stories) story.open = !phone.matches;
   };
@@ -243,10 +244,10 @@ export function startProfile() {
       s.style.left = `${x}px`;
       s.style.top = `${y}px`;
       s.style.setProperty('--r', `${Math.random() * 30 - 15}deg`);
-      s.innerHTML =
-        '<path d="M60 8 104 32v56L60 112 16 88V32Z" fill="#e2ff1f" stroke="#0e0e0e" stroke-width="4"/><text x="60" y="72" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-style="italic" font-weight="800" font-size="40" fill="#0e0e0e">GG</text>';
+      s.innerHTML = '<path d="M60 8 104 32v56L60 112 16 88V32Z"/><text x="60" y="72">GG</text>';
+      // It fades out, or motion is switched off meanwhile.
+      s.onanimationend = s.onanimationcancel = () => s.remove();
       document.body.append(s);
-      setTimeout(() => s.remove(), 8000);
     }
     unlock('spray');
   }

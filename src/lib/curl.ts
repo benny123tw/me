@@ -2,10 +2,11 @@
 // /curl/*.txt (src/pages/curl/), and the terminal homepage shows the same text for its own curl.
 
 import { esc } from './html';
+import { palette } from './palette';
 
-/** The terminal's palette (src/styles/terminal.css), in the order the B sweeps through it. */
-const SWEEP = ['#ff5f87', '#ff9e64', '#ffd866', '#3ddc97', '#78dcff', '#8b6cf7', '#b9a5ff'];
-const [PINK, , , , , PURPLE] = SWEEP;
+const { pink, org, yel, mint, cy, pur, lav } = palette;
+/** The colours of the B, in the order it sweeps through them. */
+const SWEEP = [pink, org, yel, mint, cy, pur, lav];
 
 const ESC = '\x1b';
 const RESET = `${ESC}[0m`;
@@ -62,7 +63,7 @@ export interface Card {
 export function card({ name, role, location, lede, email, website }: Card): string {
   const host = new URL(website).host;
   const text = [
-    bold(name) + color(PINK, '.'),
+    bold(name) + color(pink, '.'),
     `${role}, based in ${location}.`,
     '',
     // The introduction up to its list of examples, which is too long for a card.
@@ -75,7 +76,7 @@ export function card({ name, role, location, lede, email, website }: Card): stri
     return `  ${dots.join(' ')}   ${text[y] ?? ''}`.trimEnd();
   });
   const more = (path: string, what: string) =>
-    `  ${dim('$')} curl ${host}${color(PINK, path)}    ${what}`;
+    `  ${dim('$')} curl ${host}${color(pink, path)}    ${what}`;
   return [
     '',
     ...rows,
@@ -84,7 +85,7 @@ export function card({ name, role, location, lede, email, website }: Card): stri
     more('/work', 'what I have built'),
     more('/rain', 'make it rain'),
     '',
-    `  ${dim('Everything else')}  ${color(PURPLE, website)}`,
+    `  ${dim('Everything else')}  ${color(pur, website)}`,
     `  ${dim('Say hello')}        ${email}`,
     '',
     '',
@@ -105,7 +106,7 @@ export function workList(
         `  ${color(SWEEP[i % SWEEP.length], '●')} ${title.padEnd(width)}${dim(fit(stack, 74 - width))}`,
     ),
     '',
-    `  ${dim('Details')}  ${color(PURPLE, `${website}/profile`)}`,
+    `  ${dim('Details')}  ${color(pur, `${website}/profile`)}`,
     '',
     '',
   ].join('\n');
@@ -165,7 +166,7 @@ export function rain(website: string): string {
     });
     return `${t ? `${ESC}[${HEIGHT}A` : '\n'}${rows.join('')}`;
   });
-  return `${frames.join('')}\n  ${dim('The desk is not waterproof.')}  ${color(PURPLE, website)}\n\n`;
+  return `${frames.join('')}\n  ${dim('The desk is not waterproof.')}  ${color(pur, website)}\n\n`;
 }
 
 /* ================= on the homepage ================= */
