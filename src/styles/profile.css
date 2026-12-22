@@ -75,6 +75,12 @@ button {
 html:not(.live) .js {
   display: none;
 }
+/* Hints about keys, on a device without any. */
+@media (hover: none) and (pointer: coarse) {
+  .kb {
+    display: none;
+  }
+}
 .vh {
   position: absolute;
   width: 1px;
@@ -1047,6 +1053,7 @@ kbd {
 footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 10px 24px;
   padding: 22px max(4vw, 16px);
@@ -1057,6 +1064,26 @@ footer kbd {
   height: 26px;
   min-width: 26px;
   font-size: 15px;
+}
+/* A real button, because a phone has no T to press. */
+.tkey {
+  min-height: 44px;
+  padding: 0 4px;
+  margin-left: -4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tkey kbd {
+  margin-left: 4px;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.tkey:active kbd {
+  transform: translateY(3px);
+  box-shadow: none;
 }
 
 /* achievements and the spray */
