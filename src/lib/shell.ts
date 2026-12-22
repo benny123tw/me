@@ -1,5 +1,5 @@
 // The terminal homepage's small pieces of logic, kept free of the DOM and of Astro so unit tests
-// can import them (src/lib/shell.test.ts). src/scripts/terminal.ts and src/lib/terminal.ts use
+// can import them (src/lib/shell.test.ts). src/scripts/terminal/ and src/lib/terminal.ts use
 // them with the site's real files and commands.
 
 // The file system is only a list of file paths from home, such as `work/oauth-sdks.md`. The

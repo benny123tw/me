@@ -22,7 +22,7 @@ const SITE: TerminalData = {
 
 const ran: string[] = [];
 const page = (name: string) => (arg: string) => void ran.push(`${name} ${arg}`.trim());
-const commands = vimCommands(SITE, () => [['j k', 'Down, up']], {
+const commands = vimCommands(SITE, [['j k', 'Down, up']], {
   edit: page('edit'),
   find: page('find'),
   tree: page('tree'),

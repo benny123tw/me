@@ -1,6 +1,6 @@
 // The homepage shell's commands: one table with their names and what each one prints. Like
 // src/lib/shell.ts, this file has no DOM and no Astro, so unit tests can import it. The commands
-// that need the browser, and `cd`, come from src/scripts/terminal.ts.
+// that need the browser, and `cd`, come from src/scripts/terminal/shell.ts.
 
 import { set, type Vars } from './fish';
 import { esc } from './html';

@@ -1,5 +1,5 @@
 // The parts of the homepage's vim that don't need the page, so that they can be tested: reading
-// keys, finding lines and moving between windows. src/scripts/terminal.ts draws the rest.
+// keys, finding lines and moving between windows. src/scripts/terminal/vim/ draws the rest.
 
 /** The start of a command: a count, then the first key of a pair. */
 export interface Typed {

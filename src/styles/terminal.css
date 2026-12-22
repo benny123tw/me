@@ -411,7 +411,7 @@ a.run {
     flex-basis: 100%;
   }
 }
-/* Until terminal.ts runs: see the inline script in src/pages/index.astro. */
+/* Until the terminal script runs: see the inline script in src/pages/index.astro. */
 .boot .ssr {
   display: none;
 }

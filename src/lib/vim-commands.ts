@@ -1,6 +1,6 @@
 // The commands on vim's `:` line, in one table. Like the shell's (src/lib/commands.ts), they need
 // no page, so unit tests can import them. The ones that change the page come from
-// src/scripts/terminal.ts.
+// src/scripts/terminal/vim/commands.ts.
 
 import { mailView } from './commands';
 import { base } from './shell';
@@ -31,10 +31,10 @@ export type VimPageCommands = Record<
 
 const error = (echo: string): Reply => ({ echo, kind: 'err' });
 
-/** `keyHelp` returns what `:help` says about keys. */
+/** `keyHelp` is what `:help` says about keys. */
 export function vimCommands(
   site: TerminalData,
-  keyHelp: () => HelpRow[],
+  keyHelp: HelpRow[],
   page: VimPageCommands,
 ): VimCommand[] {
   const { views } = site;
@@ -96,7 +96,7 @@ export function vimCommands(
       help: ['help', 'Keys and commands'],
       run: () => ({
         split: 'help',
-        html: `<h2>help</h2><h3>normal mode</h3>${helpList(keyHelp())}<h3>commands</h3>${helpList(
+        html: `<h2>help</h2><h3>normal mode</h3>${helpList(keyHelp)}<h3>commands</h3>${helpList(
           commands.flatMap(({ help }) => (help ? [[`:${help[0]}`, help[1]]] : [])),
         )}`,
       }),
