@@ -15,6 +15,7 @@
     "deploy:rain": "node scripts/deploy-rain.ts",
     "check:deployment": "node scripts/check-deployment.ts",
     "og": "node scripts/og/render.ts",
+    "icons": "node scripts/icons.ts",
     "resume": "node scripts/resume.ts",
     "dotfiles": "node scripts/dotfiles.ts",
     "test": "vp test",

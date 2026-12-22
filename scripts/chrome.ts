@@ -1,4 +1,4 @@
-// Finds the Chrome or Chromium that prints the résumé and renders the social preview image.
+// Finds the Chrome or Chromium that prints the résumé and renders the social preview image and icons.
 import { existsSync } from 'node:fs';
 
 const candidates = [

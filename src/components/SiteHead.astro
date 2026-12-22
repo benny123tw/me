@@ -27,7 +27,9 @@ const image = new URL('/og.png', Astro.site ?? Astro.url.origin);
 <meta name="theme-color" content={themeDark} media="(prefers-color-scheme: dark)" />
 {noIndex && <meta name="robots" content="noindex" />}
 <link rel="canonical" href={canonical} />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 {feed && <link rel="alternate" type="application/rss+xml" title="Notes" href="/notes/rss.xml" />}
 <meta property="og:type" content={published ? 'article' : 'website'} />
 {published && <meta property="article:published_time" content={published.toISOString()} />}
