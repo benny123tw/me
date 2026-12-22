@@ -47,10 +47,10 @@ async function press(page: Page, ...keys: string[]) {
   for (const key of keys) await page.keyboard.press(key);
 }
 
-describe('the terminal', () => {
-  const prompt = (page: Page) => page.getByLabel('Shell command');
-  const editor = (page: Page) => page.getByRole('region', { name: 'Editor' });
+const prompt = (page: Page) => page.getByLabel('Shell command');
+const editor = (page: Page) => page.getByRole('region', { name: 'Editor' });
 
+describe('the terminal', () => {
   it('types its intro, then runs a command', async () => {
     const page = await open('/', { reducedMotion: 'no-preference' });
     await page.getByText('New here?').waitFor();
@@ -99,23 +99,31 @@ describe('the profile', () => {
     expect(await tabs.nth(0).getAttribute('aria-selected')).toBe('true');
     await press(page, 'e');
     expect(await tabs.nth(1).getAttribute('aria-selected')).toBe('true');
-    expect(await page.getByRole('tabpanel').count()).toBe(1);
-    await page.getByText('Achievement unlocked').waitFor();
+    const panels = page.getByRole('tabpanel');
+    expect(await panels.count()).toBe(1);
+    expect(await panels.getAttribute('id')).toBe(await tabs.nth(1).getAttribute('aria-controls'));
+    await page.locator('#toast.on').getByText('First pick').waitFor();
   });
 });
 
 it('has no broken page or link', async () => {
-  const paths = new Set(['/', '/profile', '/sitemap.xml']);
+  const { origin } = new URL(`http://127.0.0.1:${server.port}`);
+  const urls = new Set(['/', '/profile', '/sitemap.xml']);
   // A Set also visits what is added to it on the way.
-  for (const path of paths) {
-    const response = await fetch(`http://127.0.0.1:${server.port}${path}`);
-    expect(response.status, path).toBe(200);
+  for (const url of urls) {
+    const response = await fetch(new URL(url, origin));
+    expect(response.status, url).toBe(200);
     if (!response.headers.get('content-type')?.includes('text/html')) continue;
-    const page = await open(path);
-    expect(await page.getByRole('heading', { level: 1 }).count(), path).toBe(1);
+    const page = await open(url);
+    expect(await page.getByRole('heading', { level: 1 }).count(), url).toBe(1);
+    const { pathname, hash } = new URL(url, origin);
+    // On the homepage a fragment names a file, which opens in vim.
+    if (hash && pathname === '/') expect(await editor(page).isVisible(), url).toBe(true);
+    else if (hash) expect(await page.locator(`[id="${hash.slice(1)}"]`).count(), url).toBe(1);
     const links = await page
-      .locator('a[href^="/"]')
-      .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).pathname));
-    for (const link of links) paths.add(link);
+      .locator('a[href]')
+      .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+    for (const link of links) if (link.startsWith(origin)) urls.add(link.slice(origin.length));
+    await page.close();
   }
 });
