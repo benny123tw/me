@@ -62,9 +62,11 @@ describe('the terminal', () => {
 
   it('opens vim and comes back to the shell', async () => {
     const page = await open('/');
-    await prompt(page).fill('vim .');
+    // The prompt has the focus from the start.
+    await page.keyboard.type('vim .');
     await press(page, 'Enter');
     await editor(page).getByText('README.md').waitFor();
+    expect(await page.locator('#buf').evaluate((el) => el.scrollTop)).toBe(0);
     await press(page, ':', 'q', 'Enter');
     await prompt(page).waitFor();
     expect(await editor(page).isVisible()).toBe(false);

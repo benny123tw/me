@@ -31,8 +31,8 @@ const year = new Date().getFullYear();
       feed={notes.length > 0}
     />
     {/* The plain summary is for readers without JavaScript: keep it from flashing up before
-        terminal.ts clears it. A link to a file, such as /#about, opens vim, so hide the prompt
-        too. terminal.ts lifts both, and so does the timeout if that script never arrives. */}
+        the script clears it. A link to a file, such as /#about, opens vim, so hide the prompt
+        too. The script lifts both, and so does the timeout if that script never arrives. */}
     <script is:inline>
       const boot = location.hash.length > 1 ? ['boot', 'deep'] : ['boot'];
       document.documentElement.classList.add(...boot);
