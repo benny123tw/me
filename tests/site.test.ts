@@ -96,6 +96,17 @@ describe('the terminal', () => {
       .waitFor();
   });
 
+  it('opens a work entry from anywhere on its line', async () => {
+    const page = await open('/');
+    await page.keyboard.type('vim README.md');
+    await press(page, 'Enter');
+    const line = page.locator('.ln:has(a[data-file^="work/"])').first();
+    await line.click({ position: { x: 5, y: 5 } });
+    await editor(page)
+      .getByText(/^work\/.*\.md$/)
+      .waitFor();
+  });
+
   it('opens a file from a line that cat shows', async () => {
     const page = await open('/');
     await page.keyboard.type('cat README.md');

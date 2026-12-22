@@ -190,12 +190,16 @@ byId('trl').addEventListener('click', (e) => {
   openSelected();
 });
 byId('lines').addEventListener('click', (e) => {
-  const r = (e.target as Element).closest<HTMLElement>('.ln');
+  const target = e.target as Element;
+  const r = target.closest<HTMLElement>('.ln');
   if (!r) return;
   const i = Number(r.dataset.i);
   if (buffer[i].tilde) return;
   focusWin('buf');
   move(i);
+  // A title that opens a file does so from anywhere on its line, which is easier to tap.
+  const link = linkUnderCursor();
+  if (buffer[i].jump && link?.dataset.file && !target.closest('a')) link.click();
 });
 byId('tree').addEventListener('mousedown', () => focusWin('tree'));
 splitEl.addEventListener('click', (e) => {
