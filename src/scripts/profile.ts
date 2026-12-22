@@ -164,22 +164,38 @@ export function startProfile() {
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.tabs a')];
   const xp = byId('xp');
   xp.style.setProperty('--x', '0%');
+  const ids = ['loadout', 'world', 'lore', 'party'];
+  const middle = new Set<string>(); // the sections across the middle of the window, two at an edge
+  let atEnd = false; // the last section can be too short to ever reach the middle
+  const mark = () => {
+    const hash = `#${atEnd ? 'party' : ids.findLast((id) => middle.has(id))}`;
+    for (const a of links) a.classList.toggle('on', a.hash === hash);
+  };
   const sections = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        links.forEach((a) =>
-          a.classList.toggle('on', a.getAttribute('href') === `#${e.target.id}`),
-        );
+        if (!e.isIntersecting) {
+          middle.delete(e.target.id);
+          continue;
+        }
+        middle.add(e.target.id);
         if (e.target.id === 'lore') {
           xp.style.setProperty('--x', '100%');
           unlock('lore');
         }
       }
+      mark();
     },
     { rootMargin: '-45% 0px -50% 0px' },
   );
-  for (const id of ['loadout', 'world', 'lore', 'party']) sections.observe(byId(id));
+  for (const id of ids) sections.observe(byId(id));
+  new IntersectionObserver(
+    (entries) => {
+      atEnd = entries[entries.length - 1].intersectionRatio >= 0.99;
+      mark();
+    },
+    { threshold: 0.99 },
+  ).observe(byId('party'));
 
   /* open world: stories fold on a phone, and a preview plays only while it is on screen */
   const stories = document.querySelectorAll<HTMLDetailsElement>('.ow-more');
