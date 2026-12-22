@@ -36,7 +36,7 @@ With the [global Vite+ CLI](https://viteplus.dev/guide/), use `vp run dev`, `vp 
 - `src/lib/vim.ts`: how vim reads keys, finds lines and moves between windows, with unit tests.
 - `src/lib/vim-commands.ts`: the commands on vim's `:` line in one table, with unit tests. `:help` and Tab list the ones with a `help` row. Vim's keys are in the `KEYS` and `LEADER` tables of `src/scripts/terminal/vim/keys.ts`, which `:help` reads too.
 - `src/lib/fish.ts`: quotes, variables, `set`, `sleep` times and the line-editing keys for the shell, with unit tests.
-- `src/styles/terminal.css`: styles for the homepage and 404.
+- `src/styles/base.css`: the colours, the desk, the header and the footer that every page but `/profile` shares. `terminal.css` is the window, `notes.css` the paper and the notes, and `resume.css` the résumé. Cascade layers decide which one wins, so the order in which they load doesn't matter. `/profile` has `profile.css` and `open-world.css`.
 
 Use `.astro` components for the markup and plain TypeScript for anything interactive. The longer scripts are in `src/scripts/`.
 
