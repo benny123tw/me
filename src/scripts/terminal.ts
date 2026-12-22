@@ -1501,21 +1501,21 @@ fzl.addEventListener('mousemove', (e) => {
 
 /* which-key */
 const wk = byId('wk');
-const WK: [key: string, label: string, run: () => void][] = [
-  ['f', 'find files and headings', openFz],
-  ['e', 'file tree', () => vimRun('Ex')],
-  ['i', 'info (fetch)', () => vimRun('fetch')],
-  ['l', 'career log', () => vimRun('log')],
-  ['m', 'man page', () => vimRun('man benny')],
-  ['c', 'contact', () => vimRun('mail')],
-  ['/', 'search', () => openLine('/')],
-  ['w', 'next window', nextWindow],
-  ['q', 'quit to shell', () => vimRun('q')],
-  ['?', 'help', () => vimRun('help')],
+const WK: { key: string; label: string; run: () => void }[] = [
+  { key: 'f', label: 'find files and headings', run: openFz },
+  { key: 'e', label: 'file tree', run: () => vimRun('Ex') },
+  { key: 'i', label: 'info (fetch)', run: () => vimRun('fetch') },
+  { key: 'l', label: 'career log', run: () => vimRun('log') },
+  { key: 'm', label: 'man page', run: () => vimRun('man benny') },
+  { key: 'c', label: 'contact', run: () => vimRun('mail') },
+  { key: '/', label: 'search', run: () => openLine('/') },
+  { key: 'w', label: 'next window', run: nextWindow },
+  { key: 'q', label: 'quit to shell', run: () => vimRun('q') },
+  { key: '?', label: 'help', run: () => vimRun('help') },
 ];
 byId('wkl').innerHTML = WK.map(
-  ([k, label]) =>
-    `<b aria-hidden="true">${esc(k)}</b><button type="button" data-k="${esc(k)}" aria-keyshortcuts="${esc(k)}">${label}</button>`,
+  ({ key, label }) =>
+    `<b aria-hidden="true">${esc(key)}</b><button type="button" data-k="${esc(key)}" aria-keyshortcuts="${esc(key)}">${label}</button>`,
 ).join('');
 let wkOn = false;
 // The menu is a dialog: focus moves to its first item, and goes back where it was on close.
@@ -1550,7 +1550,7 @@ function wkDo(k: string) {
   closeWk();
   echo('');
   if (k === ' ') openFz();
-  else WK.find(([key]) => key === k)?.[2]();
+  else WK.find(({ key }) => key === k)?.run();
 }
 wk.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-k]');
