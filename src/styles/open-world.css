@@ -78,6 +78,11 @@
 .ow-row .ow-lead {
   margin-top: 0;
 }
+.ow-row .ow-lead + .ow-lead {
+  margin-top: 12px;
+  font-size: 17px;
+  color: #cfcfc8;
+}
 .ow-more > p,
 .ow-more .lesson p {
   color: #cfcfc8;
@@ -859,6 +864,19 @@
 .ow-pick b {
   font-weight: 400;
   color: var(--y);
+}
+.ow-rule b {
+  font-weight: 400;
+  color: var(--y);
+  animation: ow-hook 8s steps(1) infinite;
+}
+@keyframes ow-hook {
+  0% {
+    color: #a4a49d;
+  }
+  85% {
+    color: var(--y);
+  }
 }
 @keyframes ow-pick {
   0% {

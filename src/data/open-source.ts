@@ -147,6 +147,7 @@ export const bumpkin: Story = {
     [
       'bumpp is made for JavaScript, so I built one for my Go tools, and I use it every day. Pick the version yourself, or let it decide from your commit messages.',
     ],
+    ['On one project, every new tag runs a hook that has an agent update the wiki.'],
   ],
   tools: ['Go', 'Bubble Tea'],
   install: 'go install github.com/benny123tw/bumpkin/cmd/bumpkin@latest',
