@@ -91,7 +91,7 @@ const kind = KINDS[id] ?? 'generic';
   {kind === 'ci' && (
     <>
       <div class="ci">
-        {['test', 'lint', 'PR title', 'AI review', 'security', 'skill scan'].map((c, j) => (
+        {['test', 'lint', 'PR title', 'AI review', 'AI security', 'vuln scan'].map((c, j) => (
           <i style={`--i:${j}`}>
             {c}
             <b>✓</b>
