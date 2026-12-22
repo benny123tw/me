@@ -81,6 +81,50 @@ describe('the terminal', () => {
     await page.getByText(/^\/talks {2}\[1\//).waitFor();
   });
 
+  it('follows the link on a line with Enter or a click', async () => {
+    const page = await open('/#contact');
+    const lines = page.locator('#lines');
+    await lines.getByText('copy the address').click();
+    await page.getByText(/yanked to clipboard|copy is unavailable/).waitFor();
+    await press(page, 'k', 'Enter');
+    await page.getByRole('heading', { name: 'Say hello' }).waitFor();
+    await press(page, ':', 'q', 'Enter', ':');
+    await page.keyboard.type('e README.md');
+    await press(page, 'Enter', ']', ']', ']', ']', 'Enter');
+    await editor(page)
+      .getByText(/^work\/.*\.md$/)
+      .waitFor();
+  });
+
+  it('opens a work entry from anywhere on its line', async () => {
+    const page = await open('/');
+    await page.keyboard.type('vim README.md');
+    await press(page, 'Enter');
+    const line = page.locator('.ln:has(a[data-file^="work/"])').first();
+    await line.click({ position: { x: 5, y: 5 } });
+    await editor(page)
+      .getByText(/^work\/.*\.md$/)
+      .waitFor();
+  });
+
+  it('opens a file from a line that cat shows', async () => {
+    const page = await open('/');
+    await page.keyboard.type('cat README.md');
+    await press(page, 'Enter');
+    await page.locator('.cat').getByText('about.md', { exact: true }).click();
+    await editor(page).getByText('about.md').waitFor();
+  });
+
+  it('copies the address without losing what is typed', async () => {
+    const page = await open('/');
+    await page.keyboard.type('mail');
+    await press(page, 'Enter');
+    await page.keyboard.type('ls wo');
+    await page.getByRole('button', { name: 'Copy address' }).click();
+    await page.getByText(/copied to clipboard|Copy is unavailable/).waitFor();
+    expect(await prompt(page).inputValue()).toBe('ls wo');
+  });
+
   it('keeps the count while Shift is pressed for G', async () => {
     const page = await open('/#about');
     await press(page, '5', 'Shift+G');

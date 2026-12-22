@@ -61,7 +61,7 @@ export const runBtn = (c: string, key = false) =>
   `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
 
 export const mailView = ({ email, github }: TerminalData, note = '') =>
-  `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${email}</p><p><button class="btn" type="button" data-copy>Copy address</button><a class="btn g" href="mailto:${email}">Open mail app</a><a class="btn g" href="${github}">GitHub${external}</a></p>`;
+  `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${email}</p><p><button class="btn" type="button" data-copy="${email}">Copy address</button><a class="btn g" href="mailto:${email}">Open mail app</a><a class="btn g" href="${github}">GitHub${external}</a></p>`;
 
 const resumeView = (note = '') =>
   `${note ? `<p class="err">${note}</p>` : ''}<h2>Résumé</h2><p class="dim">One page, to read here or to keep.</p><p><a class="btn" href="/resume">Read it</a><a class="btn g" href="/${PDF}" download="Benny-Yen-Resume.pdf">Download PDF</a></p>`;

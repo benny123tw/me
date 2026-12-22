@@ -6,6 +6,7 @@
 import { byId } from '../dom';
 import { drawChips } from './chips';
 import { playIntro } from './intro';
+import './links';
 import { hideShell, showShell } from './shell';
 import { hashToFile } from './site';
 import { openFile } from './vim/buffer';

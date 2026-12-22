@@ -30,4 +30,3 @@ export async function copy(text: string): Promise<boolean> {
     return false;
   }
 }
-export const copyMail = () => copy(site.email);

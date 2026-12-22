@@ -28,19 +28,14 @@ import { getResume } from './resume';
 import { markdownLines } from './shell';
 import { getPath, getWork, type Stage, type Work } from './work';
 
-/** One buffer line. `h` is trusted HTML built here; the rest drives Enter and the finder. */
+/** One buffer line. */
 export interface Line {
+  /** Trusted HTML built here. Enter follows its first link: see src/scripts/terminal/links.ts. */
   h: string;
   /** Heading the line belongs to, shown in the status bar. */
   sec?: string;
   /** Heading lines, so ]] and [[ can jump between them. */
   jump?: boolean;
-  /** Enter opens this file. */
-  file?: string;
-  /** Enter follows this link. */
-  href?: string;
-  /** Enter runs this vim command. */
-  cmd?: string;
   /** Hint shown after the cursor line. */
   vt?: string;
   /** Part of a fenced code block. */
@@ -73,19 +68,19 @@ class Doc {
   lines: Line[] = [];
   private sec = '';
 
-  heading(level: 1 | 2 | 3, text: string, extra: Partial<Line> = {}, after = '') {
+  heading(level: 1 | 2 | 3, text: string, after = '', file?: string) {
     this.sec = text;
     const marks = '#'.repeat(level) + ' ';
-    this.lines.push({
-      h: `<span class="h${level}">${mk(marks)}${esc(text)}</span>${after}`,
-      sec: text,
+    const h = `<span class="h${level}">${mk(marks)}${esc(text)}</span>${after}`;
+    this.line(file ? opens('file', file, h) : h, {
       jump: true,
-      ...extra,
+      vt: file && `Enter → ${file}`,
     });
   }
 
   line(h: string, extra: Partial<Line> = {}) {
-    this.lines.push({ h, sec: this.sec, ...extra });
+    const vt = h.includes('<a ') ? 'Enter to open' : undefined;
+    this.lines.push({ h, sec: this.sec, ...extra, vt: extra.vt ?? vt });
   }
 
   blank() {
@@ -106,51 +101,42 @@ const yaml = (key: string, value: string) =>
 const rich = (text: Text) =>
   text.map((t) => (typeof t === 'string' ? esc(t) : link(t.label, t.href))).join('');
 
-const opensLink = (href: string, vt = 'Enter to open') => ({ href, vt });
-const opensFile = (file: string, vt = 'Enter to open') => ({ file, vt });
-const opensFirstLink = (text: Text) => {
-  const site = text.find((t) => typeof t !== 'string');
-  return site ? opensLink(site.href) : {};
-};
+/** A link to a file or a page, or one that runs a command that both the shell and vim have. */
+const opens = (kind: 'file' | 'href' | 'run', target: string, html: string) =>
+  `<a data-${kind}="${esc(target)}">${html}</a>`;
 
 const ghLabel = github.replace(/^https?:\/\//, '');
 
 const mailLine = (d: Doc) =>
-  d.line(`${dim('→ ')}<a data-cmd="mail">${esc(email)}</a>`, { cmd: 'mail', vt: 'Enter → :mail' });
+  d.line(`${dim('→ ')}${opens('run', 'mail', esc(email))}`, { vt: 'Enter → :mail' });
 const githubLine = (d: Doc) =>
-  d.line(
-    `${dim('→ ')}<a data-href="${github}">${esc(ghLabel)}</a>`,
-    opensLink(github, 'Enter to open GitHub'),
-  );
+  d.line(`${dim('→ ')}${opens('href', github, esc(ghLabel))}`, { vt: 'Enter to open GitHub' });
 const backLine = (d: Doc) =>
-  d.line(
-    `${dim('← ')}<a data-file="README.md">back to README.md</a>`,
-    opensFile('README.md', 'Enter to go back'),
-  );
+  d.line(`${dim('← ')}${opens('file', 'README.md', 'back to README.md')}`, {
+    vt: 'Enter to go back',
+  });
 
-/** Titled entries as a list; Enter follows an entry's link. */
+/** Titled entries as a list. */
 function listItems(d: Doc, items: Item[]) {
-  for (const { title, text } of items)
-    d.line(`${mk('- ')}${bold(title)}${dim(':')} ${rich(text)}`, opensFirstLink(text));
+  for (const { title, text } of items) d.line(`${mk('- ')}${bold(title)}${dim(':')} ${rich(text)}`);
 }
 
 /** One entry of open-source.md: the story, then its links, each on a line Enter can follow. */
 function story(d: Doc, { name, kind, lead, rest, quote, lesson, install, links }: Story) {
-  d.heading(3, name, {}, `  ${code(kind)}`);
+  d.heading(3, name, `  ${code(kind)}`);
   d.line(esc(lead));
-  for (const text of rest) d.line(rich(text), opensFirstLink(text));
+  for (const text of rest) d.line(rich(text));
   if (quote) d.line(`${dim('> ')}<span class="em">“${esc(quote.text)}”</span> ${dim(quote.by)}`);
-  if (lesson)
-    d.line(`${dim('> ')}${bold('Lesson')}${dim(':')} ${rich(lesson)}`, opensFirstLink(lesson));
+  if (lesson) d.line(`${dim('> ')}${bold('Lesson')}${dim(':')} ${rich(lesson)}`);
   if (install) d.line(`${dim('$ ')}${code(install)}`);
-  for (const l of links) d.line(`${dim('→ ')}${link(l.label, l.href)}`, opensLink(l.href));
+  for (const l of links) d.line(`${dim('→ ')}${link(l.label, l.href)}`);
   d.blank();
 }
 
 function readme(work: Work[], hasResume: boolean): Line[] {
   const d = new Doc();
   const fileLine = (file: string, what: string) =>
-    d.line(`${dim('- ')}<a data-file="${file}">${file}</a>  ${dim(what)}`, opensFile(file));
+    d.line(`${dim('- ')}${opens('file', file, file)}  ${dim(what)}`);
 
   d.heading(1, name);
   d.line(`${esc(role)}, based in ${esc(location)}.`);
@@ -166,29 +152,20 @@ function readme(work: Work[], hasResume: boolean): Line[] {
   d.line('What I build and maintain.');
   d.blank();
   for (const { id, data } of work) {
-    const file = `work/${id}.md`;
-    d.heading(
-      3,
-      data.title,
-      opensFile(file, `Enter → ${file}`),
-      `  ${code(data.stack.slice(0, 3).join(', '))}`,
-    );
+    d.heading(3, data.title, `  ${code(data.stack.slice(0, 3).join(', '))}`, `work/${id}.md`);
     d.line(esc(data.summary));
     d.blank();
   }
   d.line(
     `${dim('<!-- ')}${esc(talk.before)}${talk.links.map((l) => link(l.label, l.href)).join(' and ')}${esc(talk.after)}${dim(' -->')}`,
-    opensLink(talk.links[0].href, 'Enter to open the newer talk'),
+    { vt: 'Enter to open the newer talk' },
   );
   d.blank();
   d.heading(2, 'More');
   fileLine('about.md', 'Path, talks, and life outside work');
   fileLine('open-source.md', 'Fixes for tools I use, and tools I built');
   if (hasResume)
-    d.line(
-      `${dim('- ')}<a data-href="/resume">resume.pdf</a>  ${dim('One page')}`,
-      opensLink('/resume'),
-    );
+    d.line(`${dim('- ')}${opens('href', '/resume', 'resume.pdf')}  ${dim('One page')}`);
   fileLine('contact.md', 'Say hello');
   return d.lines;
 }
@@ -221,8 +198,7 @@ function contact(): Line[] {
   d.line('Email is the best way to reach me.');
   d.blank();
   mailLine(d);
-  d.line(`${dim('→ ')}<a data-cmd="cp email">copy the address</a>`, {
-    cmd: 'cp email',
+  d.line(`${dim('→ ')}${opens('run', 'cp email', 'copy the address')}`, {
     vt: 'Enter → :cp email',
   });
   githubLine(d);
@@ -237,10 +213,7 @@ function openSource(): Line[] {
   d.heading(2, 'Assists');
   for (const entry of assists) story(d, entry);
   for (const { name: project, text, when, href } of fixes)
-    d.line(
-      `${mk('- ')}${link(project, href)}${dim(':')} ${esc(text)} ${dim(when)}`,
-      opensLink(href),
-    );
+    d.line(`${mk('- ')}${link(project, href)}${dim(':')} ${esc(text)} ${dim(when)}`);
   d.blank();
   d.heading(2, 'My builds');
   for (const entry of [...builds, bumpkin]) story(d, entry);

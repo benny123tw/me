@@ -1,8 +1,13 @@
 // Opening and leaving vim, and the commands on its `:` line (src/lib/vim-commands.ts).
 
-import { runVimCommand, vimCommands, type HelpRow } from '../../../lib/vim-commands';
+import {
+  findVimCommand,
+  runVimCommand,
+  vimCommands,
+  type HelpRow,
+} from '../../../lib/vim-commands';
 import { byId, restartAnimation } from '../../dom';
-import { copyMail, resolve, setHash, site } from '../site';
+import { copy, resolve, setHash, site } from '../site';
 import { cur, move, openFile } from './buffer';
 import { closeFinder, openFinder } from './finder';
 import { closeLeader } from './leader';
@@ -43,6 +48,11 @@ export function exitVim() {
   toggled(false, performance.now() - vimAt);
 }
 
+export async function yank(text: string) {
+  if (await copy(text)) echo(`"${text}" yanked to clipboard`, 'ok');
+  else echo('E353: Nothing in register + (copy is unavailable here)', 'err');
+}
+
 /** What `:help` says about keys. keys.ts, which imports this file, fills it in. */
 export const keyHelp: HelpRow[] = [];
 
@@ -60,10 +70,7 @@ export const VIM_COMMANDS = vimCommands(site, keyHelp, {
     showTree(false);
   },
   copy() {
-    void copyMail().then((ok) => {
-      if (ok) echo(`"${site.email}" yanked to clipboard`, 'ok');
-      else echo('E353: Nothing in register + (copy is unavailable here)', 'err');
-    });
+    void yank(site.email);
   },
   marks(arg) {
     if (arg && !['toggle', 'enable', 'disable'].includes(arg))
@@ -78,6 +85,9 @@ export const VIM_COMMANDS = vimCommands(site, keyHelp, {
   },
   quitAll: exitVim,
 });
+
+/** Whether vim has the command on this line. */
+export const hasCommand = (line: string) => findVimCommand(VIM_COMMANDS, line) !== undefined;
 
 export function vimRun(line: string) {
   if (!line.trim()) return;
