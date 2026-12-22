@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { accountId } from './preview-policy.ts';
+import config from '../void.config.ts';
 
 const NAME = 'benny-personal-website-rain';
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -21,7 +21,7 @@ form.append(
 form.append('rain.js', new Blob([code], { type: 'application/javascript+module' }), 'rain.js');
 
 const response = await fetch(
-  `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${NAME}`,
+  `https://api.cloudflare.com/client/v4/accounts/${config.cloudflare?.account_id}/workers/scripts/${NAME}`,
   {
     method: 'PUT',
     headers: { authorization: `Bearer ${token}` },

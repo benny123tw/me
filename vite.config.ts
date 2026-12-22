@@ -8,7 +8,6 @@ export default defineConfig({
     ignorePatterns: ['pnpm-lock.yaml'],
   },
   test: {
-    // scripts/*.test.ts run on node:test (pnpm test:previews).
     projects: [
       { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
       // Opens the built site in Chrome (pnpm test:browser).

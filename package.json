@@ -20,7 +20,6 @@
     "dotfiles": "node scripts/dotfiles.ts",
     "test": "vp test --project unit",
     "test:browser": "vp test --project browser",
-    "test:previews": "node --test scripts/preview-*.test.ts",
     "preview": "astro preview"
   },
   "dependencies": {

@@ -33,7 +33,7 @@ In a browser, `/fish`, `/work` and `/rain` redirect to the same thing on a page 
 
 The workflows use one repository Actions secret, `CLOUDFLARE_API_TOKEN`. The account ID and Workers subdomain are pinned in the workflows, and the Worker name and account ID in `void.config.ts`. No `VOID_TOKEN` is needed.
 
-Scope the token to this account. It must be able to deploy the production Worker and to list, create and delete Workers for the PR previews. Creating a Worker needs the Workers Admin role under Cloudflare's [granular Workers roles](https://developers.cloudflare.com/workers/authorization/workers/).
+Scope the token to this account and give it **Workers Scripts: Edit**. That covers production, its previews and the `/rain` Worker.
 
 Only the production deploy and the preview jobs that run from `main` receive the token; PR builds never do. Never put token values in source, command arguments, issues or pull requests.
 

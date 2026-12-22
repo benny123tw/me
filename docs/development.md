@@ -60,7 +60,6 @@ pnpm lint:fix
 pnpm format
 pnpm test
 pnpm build && pnpm test:browser
-pnpm test:previews
 ```
 
 Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the pure logic in `src/lib/`: the terminal's paths and matching (`shell.ts`), its commands (`commands.ts`), vim's keys and search (`vim.ts`) and commands (`vim-commands.ts`), the text for curl (`curl.ts`), its Markdown (`markdown.ts`), reading time (`reading.ts`), the résumé's rules (`resume-data.ts`) and the desk's drag wake (`wake.ts`). `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error. `pnpm test:previews` runs the PR preview tests with Node's test runner. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
