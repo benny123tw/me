@@ -47,7 +47,7 @@ pnpm deploy
 pnpm check:deployment https://bennyyen.com
 ```
 
-`pnpm deploy` builds before uploading. `check:deployment` verifies the homepage, the favicon, a missing page and TLS; it also works against `pnpm preview` at `http://localhost:4321`. Void's local state (`.void/`, `.void-wrangler.jsonc`) is ignored by git.
+`pnpm deploy` builds before uploading. `check:deployment` opens the homepage, `/profile`, the favicon, curl's text and a missing page. On `bennyyen.com` it also asks for `/`, `/work` and `/rain` the way curl does, which tests the dashboard settings above. It works against `pnpm preview` at `http://localhost:4321` too. Void's local state (`.void/`, `.void-wrangler.jsonc`) is ignored by git.
 
 ## Rollback
 
