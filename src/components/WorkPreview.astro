@@ -1,0 +1,111 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+
+// Small illustrative animations for each entry; a new entry gets the generic one.
+const KINDS: Record<string, string> = {
+  'agent-installer-cli': 'term',
+  'ci-quality-gates': 'ci',
+  'oauth-sdks': 'sdk',
+  'model-gateway': 'gw',
+  'testing-framework': 'tests',
+  'kubernetes-operations': 'ns',
+};
+const kind = KINDS[id] ?? 'generic';
+---
+
+<div class="prev" data-kind={kind} aria-hidden="true">
+  <span class="cap">Preview · {title}</span>
+  {kind === 'term' && (
+    <div class="term">
+      {[
+        ['$', 'install claude-code'],
+        ['', 'detecting platform … ok'],
+        ['$', 'auth login'],
+        ['', 'signed in through OAuth ✓'],
+        ['$', '--help'],
+        ['', 'commands grouped and ready'],
+      ].map(([p, t], j) => (
+        <div style={`--i:${j}`}>
+          {p && <i>{p} </i>}
+          {t}
+        </div>
+      ))}
+    </div>
+  )}
+  {kind === 'sdk' && (
+    <div class="sdk">
+      {['Go', 'Node.js', 'Python', 'Java', 'PHP', 'Rust'].map((l, j) => (
+        <i style={`--i:${j}`}>{l}</i>
+      ))}
+      <b>OAuth 2.0</b>
+    </div>
+  )}
+  {kind === 'gw' && (
+    <svg class="gw" viewBox="0 0 400 250">
+      {[60, 125, 190].flatMap((y) =>
+        [85, 165].map((y2) => <path d={`M112 ${y} L200 125 L330 ${y2}`} />),
+      )}
+      {[
+        ['Coding tools', 60],
+        ['Chat', 125],
+        ['Scripts', 190],
+      ].map(([t, y]) => (
+        <text x="12" y={Number(y) + 5}>
+          {t}
+        </text>
+      ))}
+      <text x="338" y="90">
+        Cloud
+      </text>
+      <text x="338" y="170">
+        On-prem
+      </text>
+      <rect class="hub" x="150" y="105" width="100" height="40" />
+      <text class="hub" x="200" y="132" text-anchor="middle">
+        Gateway
+      </text>
+    </svg>
+  )}
+  {kind === 'tests' && (
+    <>
+      <div class="tests">
+        {Array.from({ length: 48 }, (_, j) => (
+          <i style={`--i:${j}`} />
+        ))}
+      </div>
+      <span class="res">suite green</span>
+    </>
+  )}
+  {kind === 'ns' && (
+    <div class="ns">
+      {Array.from({ length: 7 }, (_, j) => (
+        <i style={`--i:${j}`} />
+      ))}
+    </div>
+  )}
+  {kind === 'ci' && (
+    <>
+      <div class="ci">
+        {['test', 'lint', 'PR title', 'AI review', 'security', 'skill scan'].map((c, j) => (
+          <i style={`--i:${j}`}>
+            {c}
+            <b>✓</b>
+          </i>
+        ))}
+      </div>
+      <span class="res">all checks passed</span>
+    </>
+  )}
+  {kind === 'generic' && (
+    <div class="tests">
+      {Array.from({ length: 24 }, (_, j) => (
+        <i style={`--i:${j}`} />
+      ))}
+    </div>
+  )}
+</div>

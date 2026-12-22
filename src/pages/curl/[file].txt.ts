@@ -2,13 +2,13 @@
 // A rule in Cloudflare and worker/rain.ts point it here (docs/deployment.md).
 
 import type { APIContext } from 'astro';
-import { getCollection } from 'astro:content';
 import * as profile from '../../data/profile';
 import fish from '../../dotfiles/fish/config.fish?raw';
 import { card, rain, workList } from '../../lib/curl';
+import { getWork } from '../../lib/work';
 
 export async function getStaticPaths() {
-  const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  const work = await getWork();
   const files = {
     index: card(profile),
     work: workList(

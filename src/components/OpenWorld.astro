@@ -2,6 +2,7 @@
 // The open-source section of /profile, from src/data/open-source.ts.
 import { assists, builds, bumpkin, fixes, intro } from '../data/open-source';
 import { external } from '../lib/icons';
+import RichText from './RichText.astro';
 import WorldPreview from './WorldPreview.astro';
 import WorldStory from './WorldStory.astro';
 import '../styles/open-world.css';
@@ -60,7 +61,7 @@ import '../styles/open-world.css';
           <div class="ow-txt">
             {bumpkin.rest.map((text) => (
               <p class="ow-lead">
-                {text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}
+                <RichText text={text} />
               </p>
             ))}
             <ul class="ow-tools" aria-label="Made with">

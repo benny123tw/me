@@ -8,10 +8,12 @@ import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Mark from '../components/Mark.astro';
 import OpenWorld from '../components/OpenWorld.astro';
+import RichText from '../components/RichText.astro';
 import SiteHead from '../components/SiteHead.astro';
+import WorkPreview from '../components/WorkPreview.astro';
 import {
   email,
   games,
@@ -29,26 +31,18 @@ import {
 import { external } from '../lib/icons';
 import { getNotes } from '../lib/notes';
 import { getResume } from '../lib/resume';
+import { getPath, getWork } from '../lib/work';
 import '../styles/profile.css';
 
-const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-const path = (await getCollection('path')).sort((a, b) => a.data.order - b.data.order);
+const work = await getWork();
+const path = await getPath();
 const notes = await getNotes();
 const hasResume = (await getResume()) !== null;
 const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
-// Ability keys, in work order. Entries past the fifth are listed without a key.
+// Ability keys, in work order. Entries past the sixth are listed without a key.
 const KEYS = ['Q', 'E', 'R', 'F', 'C', 'X'];
-// Small illustrative animations for each entry; a new entry gets the generic one.
-const PREVIEW: Record<string, string> = {
-  'agent-installer-cli': 'term',
-  'ci-quality-gates': 'ci',
-  'oauth-sdks': 'sdk',
-  'model-gateway': 'gw',
-  'testing-framework': 'tests',
-  'kubernetes-operations': 'ns',
-};
 const [firstName, ...rest] = name.split(' ');
 const year = new Date().getFullYear();
 ---
@@ -206,102 +200,9 @@ const year = new Date().getFullYear();
           </div>
           {work.map((entry, i) => {
             const { Content } = bodies[i];
-            const kind = PREVIEW[entry.id] ?? 'generic';
             return (
               <section class="det" id={`w-${entry.id}`} aria-labelledby={`h-${entry.id}`}>
-                <div class="prev" data-kind={kind} aria-hidden="true">
-                  <span class="cap">Preview · {entry.data.title}</span>
-                  {kind === 'term' && (
-                    <div class="term">
-                      {[
-                        ['$', 'install claude-code'],
-                        ['', 'detecting platform … ok'],
-                        ['$', 'auth login'],
-                        ['', 'signed in through OAuth ✓'],
-                        ['$', '--help'],
-                        ['', 'commands grouped and ready'],
-                      ].map(([p, t], j) => (
-                        <div style={`--i:${j}`}>
-                          {p && <i>{p} </i>}
-                          {t}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {kind === 'sdk' && (
-                    <div class="sdk">
-                      {['Go', 'Node.js', 'Python', 'Java', 'PHP', 'Rust'].map((l, j) => (
-                        <i style={`--i:${j}`}>{l}</i>
-                      ))}
-                      <b>OAuth 2.0</b>
-                    </div>
-                  )}
-                  {kind === 'gw' && (
-                    <svg class="gw" viewBox="0 0 400 250">
-                      {[60, 125, 190].flatMap((y) =>
-                        [85, 165].map((y2) => <path d={`M112 ${y} L200 125 L330 ${y2}`} />),
-                      )}
-                      {[
-                        ['Coding tools', 60],
-                        ['Chat', 125],
-                        ['Scripts', 190],
-                      ].map(([t, y]) => (
-                        <text x="12" y={Number(y) + 5}>
-                          {t}
-                        </text>
-                      ))}
-                      <text x="338" y="90">
-                        Cloud
-                      </text>
-                      <text x="338" y="170">
-                        On-prem
-                      </text>
-                      <rect class="hub" x="150" y="105" width="100" height="40" />
-                      <text class="hub" x="200" y="132" text-anchor="middle">
-                        Gateway
-                      </text>
-                    </svg>
-                  )}
-                  {kind === 'tests' && (
-                    <>
-                      <div class="tests">
-                        {Array.from({ length: 48 }, (_, j) => (
-                          <i style={`--i:${j}`} />
-                        ))}
-                      </div>
-                      <span class="res">suite green</span>
-                    </>
-                  )}
-                  {kind === 'ns' && (
-                    <div class="ns">
-                      {Array.from({ length: 7 }, (_, j) => (
-                        <i style={`--i:${j}`} />
-                      ))}
-                    </div>
-                  )}
-                  {kind === 'ci' && (
-                    <>
-                      <div class="ci">
-                        {['test', 'lint', 'PR title', 'AI review', 'security', 'skill scan'].map(
-                          (c, j) => (
-                            <i style={`--i:${j}`}>
-                              {c}
-                              <b>✓</b>
-                            </i>
-                          ),
-                        )}
-                      </div>
-                      <span class="res">all checks passed</span>
-                    </>
-                  )}
-                  {kind === 'generic' && (
-                    <div class="tests">
-                      {Array.from({ length: 24 }, (_, j) => (
-                        <i style={`--i:${j}`} />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <WorkPreview id={entry.id} title={entry.data.title} />
                 <div class="dt">
                   {KEYS[i] && <p class="lbl">Ability {KEYS[i]}</p>}
                   <h3 id={`h-${entry.id}`}>{entry.data.title}</h3>
@@ -382,9 +283,7 @@ const year = new Date().getFullYear();
                 <div>
                   <dt>{item.title}</dt>
                   <dd>
-                    {item.text[0]}
-                    {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
-                    {item.text[2]}
+                    <RichText text={item.text} />
                   </dd>
                 </div>
               ))}
@@ -397,9 +296,7 @@ const year = new Date().getFullYear();
                 <div>
                   <dt>{item.title}</dt>
                   <dd>
-                    {item.text[0]}
-                    {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
-                    {item.text[2]}
+                    <RichText text={item.text} />
                   </dd>
                 </div>
               ))}

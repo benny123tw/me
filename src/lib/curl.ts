@@ -16,8 +16,17 @@ const color = (hex: string, text: string) => {
   return `${ESC}[38;2;${rgb.join(';')}m${text}${RESET}`;
 };
 
-/** The B of the desk's dots, as `fetch` draws it too. */
-const B = ['######.', '##..##.', '##..##.', '#####..', '##...##', '##...##', '##...##', '######.'];
+/** The B of the desk's dots, which `fetch` draws too (src/lib/terminal.ts). */
+export const B_DOTS = [
+  '######.',
+  '##..##.',
+  '##..##.',
+  '#####..',
+  '##...##',
+  '##...##',
+  '##...##',
+  '######.',
+];
 const sweep = (x: number, y: number) => SWEEP[Math.min(6, Math.floor((x + y * 0.4) * 0.72))];
 
 function wrap(text: string, width: number): string[] {
@@ -59,8 +68,8 @@ export function card({ name, role, location, lede, email, website }: Card): stri
     // The introduction up to its list of examples, which is too long for a card.
     ...wrap(lede.replace(/:.*$/s, '.'), 54),
   ];
-  const rows = Array.from({ length: Math.max(B.length, text.length) }, (_, y) => {
-    const dots = (B[y] ?? '.......')
+  const rows = Array.from({ length: Math.max(B_DOTS.length, text.length) }, (_, y) => {
+    const dots = (B_DOTS[y] ?? '.......')
       .split('')
       .map((c, x) => (c === '#' ? color(sweep(x, y), '●') : ' '));
     return `  ${dots.join(' ')}   ${text[y] ?? ''}`.trimEnd();
@@ -132,7 +141,7 @@ export function rain(website: string): string {
 
   const dotAt = (x: number, y: number, t: number): [style: string, dot: string] => {
     const [bx, by] = [x - B_X, y - 1];
-    if (B[by]?.[bx] === '#' && t >= B_FROM + (bx + by) * 1.6) return [sweep(bx, by), '●'];
+    if (B_DOTS[by]?.[bx] === '#' && t >= B_FROM + (bx + by) * 1.6) return [sweep(bx, by), '●'];
     for (const d of drops) {
       const age = t - d.t;
       if (age < 0 || age > 13) continue;
