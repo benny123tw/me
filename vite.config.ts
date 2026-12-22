@@ -12,7 +12,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
   },
   lint: {
-    plugins: ['typescript', 'unicorn', 'oxc', 'vue'],
+    plugins: ['typescript', 'unicorn', 'oxc'],
     categories: { correctness: 'error' },
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
