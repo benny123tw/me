@@ -1,9 +1,6 @@
 // The "Open world" section of /profile and open-source.md in the terminal: what I changed in other
 // people's projects, and what I built myself. Only public work goes here.
-import { github, type Link } from './profile';
-
-/** A sentence or more, with links where the text needs them. */
-export type Text = (string | Link)[];
+import { github, type Link, type Text } from './profile';
 
 export interface Story {
   id: string;

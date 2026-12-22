@@ -21,6 +21,9 @@ export interface Link {
   label: string;
 }
 
+/** A sentence or more, with links where the text needs them. */
+export type Text = (string | Link)[];
+
 /** My manager's talks about my team's work, newest first. */
 export const talk = {
   before:
@@ -41,8 +44,7 @@ export const talk = {
 /** A short entry with a title, on /profile and in about.md. */
 export interface Item {
   title: string;
-  /** Plain text, with an optional link in the middle. */
-  text: [string, Link?, string?];
+  text: Text;
 }
 
 /** Talks I gave at work. The links open the public slides, which differ a little from the ones I used. */
@@ -53,7 +55,6 @@ export const ownTalks: { intro: string; items: Item[] } = {
     {
       title: 'TDD',
       text: [
-        '',
         {
           href: 'https://benny123tw.github.io/tdd-introduction/',
           label: 'From Gutter to Great: TDD in the Bowling Game Kata',
@@ -64,7 +65,6 @@ export const ownTalks: { intro: string; items: Item[] } = {
     {
       title: 'Gitea Actions',
       text: [
-        '',
         {
           href: 'https://benny123tw.github.io/gitea-action-introduction/',
           label: 'Write your first action',

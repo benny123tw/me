@@ -1,0 +1,11 @@
+---
+import type { Text } from '../data/profile';
+
+interface Props {
+  text: Text;
+}
+
+const { text } = Astro.props;
+---
+
+{text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}

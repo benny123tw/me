@@ -7,11 +7,19 @@ interface Props {
   published?: Date;
   /** Lets feed readers find the notes. */
   feed?: boolean;
-  themeLight: string;
-  themeDark: string;
+  themeLight?: string;
+  themeDark?: string;
 }
 
-const { title, description, noIndex = false, published, feed, themeLight, themeDark } = Astro.props;
+const {
+  title,
+  description,
+  noIndex = false,
+  published,
+  feed,
+  themeLight = '#e4dcff',
+  themeDark = '#0e0b18',
+} = Astro.props;
 // Pages are built as files (astro.config.ts), so the path ends in .html: drop it, and index too.
 const path = Astro.url.pathname.replace(/(index)?\.html$/, '');
 const canonical = new URL(path, Astro.site ?? Astro.url.origin);

@@ -1,8 +1,9 @@
 ---
 // One story in the open-source section. src/scripts/profile.ts folds the <details> on a phone;
 // it starts open, so nothing is hidden without JavaScript.
-import type { Story, Text } from '../data/open-source';
+import type { Story } from '../data/open-source';
 import { external } from '../lib/icons';
+import RichText from './RichText.astro';
 import WorldPreview from './WorldPreview.astro';
 
 interface Props {
@@ -12,7 +13,6 @@ interface Props {
 }
 
 const { story, layout } = Astro.props;
-const lesson: Text[] = story.lesson ? [story.lesson] : [];
 ---
 
 <article class:list={['ow-card', layout]} aria-labelledby={`ow-${story.id}`}>
@@ -28,7 +28,9 @@ const lesson: Text[] = story.lesson ? [story.lesson] : [];
         <span class="vh"> about {story.name}</span>
       </summary>
       {story.rest.map((text) => (
-        <p>{text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}</p>
+        <p>
+          <RichText text={text} />
+        </p>
       ))}
       {story.quote && (
         <figure class="ow-quote">
@@ -36,12 +38,14 @@ const lesson: Text[] = story.lesson ? [story.lesson] : [];
           <figcaption>{story.quote.by}</figcaption>
         </figure>
       )}
-      {lesson.map((text) => (
+      {story.lesson && (
         <div class="lesson">
           <span>Lesson</span>
-          <p>{text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}</p>
+          <p>
+            <RichText text={story.lesson} />
+          </p>
         </div>
-      ))}
+      )}
       {story.tools && (
         <ul class="ow-tools" aria-label="Made with">
           {story.tools.map((t) => (
