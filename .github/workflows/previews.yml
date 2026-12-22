@@ -1,131 +1,142 @@
 name: PR previews
 
+# CI builds pull requests without the Cloudflare token. This workflow has the token, always runs
+# from main, and only uploads the files of such a build (docs/previews.md).
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-  # Closed PRs are cleaned up by a sweep after each successful build of main and daily,
-  # because GitHub restricts pull_request_target on public repositories.
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number (not needed for sweep)
-        required: false
-        type: string
-      action:
-        description: Refresh from successful current CI, retry cleanup of a closed PR, or sweep all closed PRs
-        type: choice
-        options: [refresh, cleanup, sweep]
-        default: refresh
 
 permissions:
   contents: read
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
-  plan:
+  deploy:
+    name: Deploy preview
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-        (github.event.workflow_run.event == 'pull_request' ||
-          (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))) ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-    outputs:
-      number: ${{ steps.plan.outputs.number }}
-      mode: ${{ steps.plan.outputs.mode }}
-      run_id: ${{ steps.plan.outputs.run_id }}
-    steps:
-      - name: Check out trusted default-branch automation
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/heads/main
-          persist-credentials: false
-
-      - name: Set up the Node.js version that runs the TypeScript scripts
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
-      - name: Validate the PR, successful build, and changed files
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/preview-control.ts plan
-
-  preview:
-    needs: plan
-    if: needs.plan.outputs.number != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
       pull-requests: write
     concurrency:
-      group: pr-preview-${{ needs.plan.outputs.number }}
+      group: preview-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: false
+    env:
+      BUILD: ${{ github.event.workflow_run.id }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Check out trusted default-branch automation
+      # There is none when the pull request has closed or has newer commits by now.
+      - name: Find the open pull request of this build
+        id: pr
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/pulls" --jq '
+            map(select(.state == "open" and .head.sha == env.COMMIT and .head.repo.full_name == env.GITHUB_REPOSITORY))
+            | "number=\(.[0].number // "")"' >> "$GITHUB_OUTPUT"
+
+      - name: Check out main
+        if: steps.pr.outputs.number
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/main
           persist-credentials: false
 
-      # Every mode needs its Node.js, which runs the script below.
-      - name: Set up trusted Vite+ toolchain
+      - name: Set up Vite+
+        if: steps.pr.outputs.number
         uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           node-version-file: .node-version
           run-install: false
           cache: false
 
-      - name: Install only trusted default-branch dependencies
-        if: needs.plan.outputs.mode == 'deploy'
+      - name: Install dependencies of main
+        if: steps.pr.outputs.number
         run: vp install --frozen-lockfile
 
-      - name: Deploy static artifact or remove this PR preview
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PREVIEW_PR: ${{ needs.plan.outputs.number }}
-          PREVIEW_MODE: ${{ needs.plan.outputs.mode }}
-          PREVIEW_RUN: ${{ needs.plan.outputs.run_id }}
-        run: node scripts/preview-control.ts manage
+      # A link could publish a file of this machine.
+      - name: Download the built site
+        if: steps.pr.outputs.number
+        run: |
+          gh run download "$BUILD" --name pr-dist --dir dist
+          test -z "$(find dist -type l)"
 
-  sweep:
-    needs: plan
-    if: needs.plan.outputs.mode == 'sweep'
+      - name: Deploy the preview through Void
+        if: steps.pr.outputs.number
+        id: preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW: pr-${{ steps.pr.outputs.number }}
+        run: |
+          vp exec void deploy --platform cloudflare --dir dist --preview "$PREVIEW" --json > preview.json
+          echo "url=$(jq -er .previewUrl preview.json)" >> "$GITHUB_OUTPUT"
+
+      # Cloudflare adds this header to previews.
+      - name: Check that search engines are told to stay away
+        if: steps.pr.outputs.number
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        run: |
+          curl --silent --show-error --fail --head --retry 12 --retry-delay 5 --retry-all-errors "$URL" > headers.txt
+          grep -i '^x-robots-tag:.*noindex' headers.txt
+
+      - name: Link to the preview
+        if: steps.pr.outputs.number
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          URL: ${{ steps.preview.outputs.url }}
+        run: gh pr comment "$PR" --edit-last --create-if-none --body "**[Open the preview]($URL)** of $COMMIT. It is public, and goes away after the pull request closes."
+
+  # GitHub gives no secrets to a run that starts when Dependabot's pull requests close, so this
+  # looks for closed ones after each merge and once a day. Deleting a preview twice does no harm.
+  cleanup:
+    name: Delete previews of closed pull requests
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     concurrency:
-      group: pr-preview-sweep
+      group: preview-cleanup
       cancel-in-progress: false
     steps:
-      - name: Check out trusted default-branch automation
+      - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/main
           persist-credentials: false
 
-      - name: Set up the Node.js version that runs the TypeScript scripts
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           node-version-file: .node-version
-          package-manager-cache: false
+          run-install: false
+          cache: false
 
-      - name: Remove previews of closed PRs
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Delete the previews of the last two days
         env:
-          GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node scripts/preview-control.ts sweep
+        run: |
+          since="$(date --utc --date '2 days ago' +%F)"
+          gh pr list --state closed --search "closed:>=$since" --limit 100 --json number --jq '.[].number' |
+            xargs -P 8 -I {} vp exec void project preview delete pr-{} --platform cloudflare

@@ -40,9 +40,6 @@ jobs:
       - name: Run unit tests
         run: vp run test
 
-      - name: Test preview deployment guards
-        run: vp run test:previews
-
       # Pull request builds show draft notes, so also build once the way production does.
       - name: Build site without drafts
         if: github.event_name == 'pull_request'
@@ -51,17 +48,17 @@ jobs:
       - name: Build site
         env:
           DRAFTS: ${{ github.event_name == 'pull_request' }}
-          SITE_URL: ${{ github.event_name == 'pull_request' && format('https://benny-personal-website-pr-{0}.benny123tw.workers.dev', github.event.pull_request.number) || '' }}
+          SITE_URL: ${{ github.event_name == 'pull_request' && format('https://pr-{0}-benny-personal-website.benny123tw.workers.dev', github.event.pull_request.number) || '' }}
         run: vp run build
 
       - name: Test the built site in Chrome
         run: vp run test:browser
 
-      - name: Save static PR build for the trusted preview workflow
+      - name: Save the built site for its preview (previews.yml)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview-dist-${{ github.run_id }}
+          name: pr-dist
           path: dist/
           if-no-files-found: error
           retention-days: 7
