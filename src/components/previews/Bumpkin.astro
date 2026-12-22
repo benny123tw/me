@@ -1,0 +1,25 @@
+---
+const VERSIONS = [
+  ['patch', '0.6.2'],
+  ['minor', '0.7.0'],
+  ['major', '1.0.0'],
+];
+---
+
+<p class="ow-cmd">
+  $ <b>bumpkin</b>
+</p>
+<div class="ow-pick">
+  {VERSIONS.map(([bump, next]) => (
+    <p>
+      <span>{bump}</span>
+      <span>0.6.1 →</span>
+      <b>{next}</b>
+    </p>
+  ))}
+</div>
+<p class="ow-rule">
+  post-tag hook
+  <br />
+  <b>→ agent updates the wiki</b>
+</p>

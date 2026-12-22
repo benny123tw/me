@@ -28,16 +28,11 @@ import {
   talk,
   timezone,
 } from '../data/profile';
+import { getContent } from '../lib/content';
 import { external } from '../lib/icons';
-import { getNotes } from '../lib/notes';
-import { getResume } from '../lib/resume';
-import { getPath, getWork } from '../lib/work';
 import '../styles/profile.css';
 
-const work = await getWork();
-const path = await getPath();
-const notes = await getNotes();
-const hasResume = (await getResume()) !== null;
+const { work, path, hasNotes, hasResume } = await getContent();
 const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
@@ -292,7 +287,7 @@ const year = new Date().getFullYear();
           <div class="card off">
             <h3>Side quests</h3>
             <dl>
-              {outside(notes.length > 0).map((item) => (
+              {outside(hasNotes).map((item) => (
                 <div>
                   <dt>{item.title}</dt>
                   <dd>

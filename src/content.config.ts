@@ -32,7 +32,7 @@ const notes = defineCollection({
     summary: z.string(),
     tags: z.array(z.enum(['life', 'tech'])).default([]),
     lang: z.enum(['en', 'zh-Hant']).default('en'),
-    /** Shown only in `pnpm dev` and pull request previews (src/lib/notes.ts). */
+    /** Shown only in `pnpm dev` and pull request previews (src/lib/content.ts). */
     draft: z.boolean().default(false),
   }),
 });

@@ -16,7 +16,7 @@ const color = (hex: string, text: string) => {
   return `${ESC}[38;2;${rgb.join(';')}m${text}${RESET}`;
 };
 
-/** The B of the desk's dots, which `fetch` draws too (src/lib/terminal.ts). */
+/** The B of the desk's dots, which `fetch` draws too (src/lib/terminal-views.ts). */
 export const B_DOTS = [
   '######.',
   '##..##.',

@@ -3,7 +3,8 @@
 import { github, type Link, type Text } from './profile';
 
 export interface Story {
-  id: string;
+  /** Each one needs a preview in src/components/WorldPreview.astro. */
+  id: 'cline' | 'codex' | 'javite' | 'kanban' | 'bumpkin';
   name: string;
   /** The line under the name. */
   kind: string;

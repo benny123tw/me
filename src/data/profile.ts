@@ -81,7 +81,7 @@ export const ownTalks: { intro: string; items: Item[] } = {
   ],
 };
 
-/** The outside-work items; `hasNotes` is whether /notes exists yet (src/lib/notes.ts). */
+/** The outside-work items; `hasNotes` is whether /notes exists yet (src/lib/content.ts). */
 export const outside = (hasNotes: boolean): Item[] => [
   {
     title: 'Gaming',
