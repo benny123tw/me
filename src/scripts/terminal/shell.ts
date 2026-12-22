@@ -28,7 +28,7 @@ import {
   type Cwd,
 } from '../../lib/shell';
 import { byId, restartAnimation } from '../dom';
-import { copyMail, FILE_NAMES, PATHS, reduce, resolve, site, wait } from './site';
+import { copy, FILE_NAMES, PATHS, reduce, resolve, site, wait } from './site';
 import { enterVim, vimOpen } from './vim/commands';
 
 const sh = byId('sh');
@@ -253,7 +253,7 @@ const COMMANDS = shellCommands(site, {
     else enterVim(f, false);
   },
   copy({ line }) {
-    void copyMail().then((ok) => {
+    void copy(site.email).then((ok) => {
       if (ok) print(line, `<span class="ok">✓ ${site.email} copied to clipboard</span>`);
       else print(line, err(`Copy is unavailable here. The address is ${site.email}`), 1);
     });

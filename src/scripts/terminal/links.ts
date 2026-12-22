@@ -9,7 +9,7 @@ import { esc } from '../../lib/html';
 import { log, typeRun } from './shell';
 import { copy } from './site';
 import { openFile } from './vim/buffer';
-import { exitVim, hasCommand, vimOpen, vimRun } from './vim/commands';
+import { exitVim, hasCommand, vimOpen, vimRun, yank } from './vim/commands';
 import { echo } from './vim/windows';
 
 document.addEventListener('click', (e) => {
@@ -28,15 +28,16 @@ document.addEventListener('click', (e) => {
   else if (href) {
     echo(`opening ${href}`);
     location.assign(href);
-  } else if (text) void copyText(text);
+  } else if (text && vimOpen()) void yank(text);
+  else if (text) void copyInShell(text);
 });
 
-async function copyText(text: string) {
+async function copyInShell(text: string) {
   const ok = await copy(text);
   log(
     null,
     ok
-      ? '<span class="ok">✓ copied. Paste it in your terminal.</span>'
-      : err(`Copy is unavailable here. Type ${esc(text)}`),
+      ? `<span class="ok">✓ ${esc(text)} copied to clipboard</span>`
+      : err(`Copy is unavailable here, but here it is: ${esc(text)}`),
   );
 }

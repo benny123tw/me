@@ -104,6 +104,16 @@ describe('the terminal', () => {
     await editor(page).getByText('about.md').waitFor();
   });
 
+  it('copies the address without losing what is typed', async () => {
+    const page = await open('/');
+    await page.keyboard.type('mail');
+    await press(page, 'Enter');
+    await page.keyboard.type('ls wo');
+    await page.getByRole('button', { name: 'Copy address' }).click();
+    await page.getByText(/copied to clipboard|Copy is unavailable/).waitFor();
+    expect(await prompt(page).inputValue()).toBe('ls wo');
+  });
+
   it('keeps the count while Shift is pressed for G', async () => {
     const page = await open('/#about');
     await press(page, '5', 'Shift+G');
