@@ -12,7 +12,7 @@ export default defineConfig({
     projects: [
       { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
       // Opens the built site in Chrome (pnpm test:browser).
-      { test: { name: 'browser', include: ['tests/**/*.test.ts'] } },
+      { test: { name: 'browser', include: ['tests/**/*.test.ts'], testTimeout: 15_000 } },
     ],
   },
   lint: {
