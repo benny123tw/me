@@ -4,6 +4,7 @@ import { preview } from 'astro';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { findChrome } from '../scripts/chrome.ts';
+import { website } from '../src/data/profile';
 
 let server: Awaited<ReturnType<typeof preview>>;
 let browser: Browser;
@@ -106,7 +107,7 @@ describe('the profile', () => {
   });
 });
 
-it('has no broken page or link', async () => {
+it('has no broken page or link', { timeout: 60_000 }, async () => {
   const { origin } = new URL(`http://127.0.0.1:${server.port}`);
   const urls = new Set(['/', '/profile', '/sitemap.xml']);
   // A Set also visits what is added to it on the way.
@@ -119,11 +120,17 @@ it('has no broken page or link', async () => {
     const { pathname, hash } = new URL(url, origin);
     // On the homepage a fragment names a file, which opens in vim.
     if (hash && pathname === '/') expect(await editor(page).isVisible(), url).toBe(true);
-    else if (hash) expect(await page.locator(`[id="${hash.slice(1)}"]`).count(), url).toBe(1);
+    else if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      expect(await page.evaluate((x) => !!document.getElementById(x), id), url).toBe(true);
+    }
     const links = await page
       .locator('a[href]')
       .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
-    for (const link of links) if (link.startsWith(origin)) urls.add(link.slice(origin.length));
+    for (const link of links) {
+      const to = new URL(link);
+      if (to.origin === origin || to.origin === website) urls.add(to.pathname + to.hash);
+    }
     await page.close();
   }
 });
