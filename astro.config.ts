@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import vue from '@astrojs/vue';
 import { resumePdf } from './scripts/resume-pdf';
 import { website } from './src/data/profile';
 import { codeTheme } from './src/lib/code-theme';
@@ -19,5 +18,5 @@ export default defineConfig({
     '/rain': '/#rain',
   },
   markdown: { shikiConfig: { theme: codeTheme } },
-  integrations: [vue(), resumePdf()],
+  integrations: [resumePdf()],
 });

@@ -10,7 +10,7 @@ Readers who would rather skip the terminal can open [`/profile`](https://bennyye
 
 ## Stack
 
-Astro with Vue 3 and strict TypeScript, checked and formatted by [Vite+](https://viteplus.dev/). The site is static HTML, deployed with [Void](https://void.cloud/) to Cloudflare Workers.
+Astro and strict TypeScript, checked and formatted by [Vite+](https://viteplus.dev/). The site is static HTML, deployed with [Void](https://void.cloud/) to Cloudflare Workers.
 
 ## Run it
 
