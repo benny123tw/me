@@ -11,7 +11,7 @@ const prompt = byId<HTMLInputElement>('prompt');
 const deep = hashToFile(location.hash.slice(1));
 /** /rain in a browser ends up here. */
 const wet = location.hash === '#rain';
-let skip = Boolean(deep) || wet || reduce;
+let skip = Boolean(deep) || wet || reduce();
 
 prompt.addEventListener(
   'keydown',

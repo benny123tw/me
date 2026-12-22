@@ -99,8 +99,10 @@ cmd.addEventListener('keydown', (e) => {
     cmd.value = t + (t === 'e' ? ' ' : '');
     if (cmd.value === 'e ') suggest();
   } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const line = e.key === 'ArrowUp' ? history.older() : history.newer();
+    if (line === undefined) return;
     e.preventDefault();
-    cmd.value = (e.key === 'ArrowUp' ? history.older() : history.newer()) ?? cmd.value;
+    cmd.value = line;
   } else if (e.key === 'Backspace' && !cmd.value) {
     e.preventDefault();
     closeLine();

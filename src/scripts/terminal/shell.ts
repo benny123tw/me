@@ -137,7 +137,7 @@ function startx(c: string) {
     }
     location.href = '/profile';
   };
-  if (reduce) {
+  if (reduce()) {
     print(c, `<span class="dim">${lines.join('\n')}</span>`);
     go();
     return;
@@ -281,7 +281,7 @@ const COMMANDS = shellCommands(site, {
   rain() {
     dispatchEvent(new Event('desk:rain'));
     return {
-      html: `<span class="dim">${reduce ? 'rain: reduced motion is on, so the desk stays calm.' : 'Rain on the desk. Look outside the window.'}</span>`,
+      html: `<span class="dim">${reduce() ? 'rain: reduced motion is on, so the desk stays calm.' : 'Rain on the desk. Look outside the window.'}</span>`,
     };
   },
 });
@@ -425,7 +425,7 @@ export async function typeOut(c: string, { before, each, after, stopped }: Typin
 /** Types a command and runs it, for a click. */
 export async function typeRun(c: string) {
   if (busy) return;
-  await typeOut(c, reduce ? { each: 0, after: 0 } : { each: 28, after: 120 });
+  await typeOut(c, reduce() ? { each: 0, after: 0 } : { each: 28, after: 120 });
   shell(c);
   if (!vimOpen()) promptIn.focus({ preventScroll: true });
 }

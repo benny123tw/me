@@ -11,7 +11,9 @@ export const FILES = site.files;
 export const FILE_NAMES = Object.keys(FILES);
 export const PATHS = shellPaths(site);
 
-export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/** Whether the visitor asked for less motion. They can change it while the page is open. */
+export const reduce = () => reducedMotion.matches;
 export const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const resolve = (input: string, from?: Cwd) => resolveFile(FILE_NAMES, input, from);

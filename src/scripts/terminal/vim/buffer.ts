@@ -67,7 +67,7 @@ function numbers() {
 }
 export function beacon() {
   const r = rows[cur];
-  if (!r || reduce) return;
+  if (!r || reduce()) return;
   restartAnimation(r, 'beacon');
 }
 export function move(target: number, smooth = false, flash = false) {
@@ -87,7 +87,7 @@ export function move(target: number, smooth = false, flash = false) {
   const bar = 32;
   const so = 72;
   const top = r.offsetTop - bar;
-  const behavior: ScrollBehavior = smooth && !reduce ? 'smooth' : 'auto';
+  const behavior: ScrollBehavior = smooth && !reduce() ? 'smooth' : 'auto';
   if (top - so < bufEl.scrollTop) bufEl.scrollTo({ top: Math.max(0, top - so), behavior });
   else if (top + r.offsetHeight + so > bufEl.scrollTop + bufEl.clientHeight - bar)
     bufEl.scrollTo({ top: top + r.offsetHeight + so - bufEl.clientHeight + bar, behavior });
