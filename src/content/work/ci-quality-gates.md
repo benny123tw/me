@@ -28,8 +28,9 @@ lesson: >-
   built around that.
 - Connected Claude Code’s review and security actions, and Cisco’s skill-scanner, to our own model
   gateway.
-- Found where AI review pays off. Reviewing every pull request was slow and used a lot of tokens, so
-  now I use it mostly for security review, issue triage, and answering repeat issues.
+- Learned where Claude Code helps most in CI. Full reviews of every pull request were slow and used a
+  lot of tokens, so now it mostly runs security reviews, triages new issues, and answers ones we
+  have seen before.
 - Moved a legacy project from Drone to Gitea Actions and fixed what lint errors I could. It taught
   me to ask first how much upkeep a project still deserves.
 - Keep our tooling current, checking what leading open source projects use first.
