@@ -375,7 +375,11 @@ const year = new Date().getFullYear();
               {ownTalks.items.map((item) => (
                 <div>
                   <dt>{item.title}</dt>
-                  <dd>{item.text}</dd>
+                  <dd>
+                    {item.text[0]}
+                    {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
+                    {item.text[2]}
+                  </dd>
                 </div>
               ))}
             </dl>

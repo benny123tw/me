@@ -38,24 +38,46 @@ export const talk = {
   after: ' (in Chinese).',
 };
 
-/** Talks I gave inside the company, so there is nothing public to link to. */
-export const ownTalks = {
-  intro: 'Talks I gave at work, with slides made in Slidev.',
-  items: [
-    { title: 'TDD', text: 'An introduction to test-driven development.' },
-    { title: 'Gitea Actions', text: 'An introduction to Gitea’s built-in CI.' },
-    { title: 'HITCON 2025', text: 'What I saw and heard at the security conference.' },
-  ],
-};
-
-export interface OutsideItem {
+/** A short entry with a title, on /profile and in about.md. */
+export interface Item {
   title: string;
   /** Plain text, with an optional link in the middle. */
   text: [string, Link?, string?];
 }
 
+/** Talks I gave at work. The links open the public slides, which differ a little from the ones I used. */
+export const ownTalks: { intro: string; items: Item[] } = {
+  intro:
+    'Talks I gave to my team and colleagues in 2025, with slides made in Slidev. The links open the public versions.',
+  items: [
+    {
+      title: 'TDD',
+      text: [
+        '',
+        {
+          href: 'https://benny123tw.github.io/tdd-introduction/',
+          label: 'From Gutter to Great: TDD in the Bowling Game Kata',
+        },
+        '.',
+      ],
+    },
+    {
+      title: 'Gitea Actions',
+      text: [
+        '',
+        {
+          href: 'https://benny123tw.github.io/gitea-action-introduction/',
+          label: 'Write your first action',
+        },
+        ', and how Gitea Actions differs from GitHub Actions.',
+      ],
+    },
+    { title: 'HITCON 2025', text: ['What I saw and heard at the security conference.'] },
+  ],
+};
+
 /** The outside-work items; `hasNotes` is whether /notes exists yet (src/lib/notes.ts). */
-export const outside = (hasNotes: boolean): OutsideItem[] => [
+export const outside = (hasNotes: boolean): Item[] => [
   {
     title: 'Gaming',
     text: [`FPS games, mostly ${games.join(' and ')}.`],

@@ -15,6 +15,7 @@ import {
   role,
   talk,
   timezone,
+  type Item,
   website,
 } from '../data/profile';
 import { ansiHtml, card, workList } from './curl';
@@ -97,6 +98,18 @@ class Doc {
 
 const yaml = (key: string, value: string) =>
   `<span class="yk">${esc(key)}:</span> <span class="yv">${esc(value)}</span>`;
+
+/** Titled entries as a list; Enter follows an entry's link. */
+function listItems(d: Doc, items: Item[]) {
+  for (const { title, text } of items) {
+    const [before, site, after = ''] = text;
+    const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
+    d.line(
+      `${mk('- ')}${bold(title)}${dim(':')} ${body}`,
+      site ? { href: site.href, vt: 'Enter to open' } : {},
+    );
+  }
+}
 
 /** The config files `pnpm dotfiles` copied, by their path from this folder. */
 const dotfiles = import.meta.glob<string>('../dotfiles/**/*', {
@@ -185,18 +198,10 @@ export async function terminalData(): Promise<TerminalData> {
   }
   about.heading(2, 'Talks');
   about.line(esc(ownTalks.intro));
-  for (const { title, text } of ownTalks.items)
-    about.line(`${mk('- ')}${bold(title)}${dim(':')} ${esc(text)}`);
+  listItems(about, ownTalks.items);
   about.blank();
   about.heading(2, 'Outside work');
-  for (const { title, text } of outside(notes.length > 0)) {
-    const [before, site, after = ''] = text;
-    const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
-    about.line(
-      `${mk('- ')}${bold(title)}${dim(':')} ${body}`,
-      site ? { href: site.href, vt: 'Enter to open' } : {},
-    );
-  }
+  listItems(about, outside(notes.length > 0));
   files['about.md'] = about.lines;
 
   // contact.md
