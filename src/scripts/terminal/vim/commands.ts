@@ -1,6 +1,11 @@
 // Opening and leaving vim, and the commands on its `:` line (src/lib/vim-commands.ts).
 
-import { runVimCommand, vimCommands, type HelpRow } from '../../../lib/vim-commands';
+import {
+  findVimCommand,
+  runVimCommand,
+  vimCommands,
+  type HelpRow,
+} from '../../../lib/vim-commands';
 import { byId, restartAnimation } from '../../dom';
 import { copyMail, resolve, setHash, site } from '../site';
 import { cur, move, openFile } from './buffer';
@@ -78,6 +83,9 @@ export const VIM_COMMANDS = vimCommands(site, keyHelp, {
   },
   quitAll: exitVim,
 });
+
+/** Whether vim has the command on this line. */
+export const hasCommand = (line: string) => findVimCommand(VIM_COMMANDS, line) !== undefined;
 
 export function vimRun(line: string) {
   if (!line.trim()) return;

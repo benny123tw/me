@@ -28,8 +28,8 @@ import {
   type Cwd,
 } from '../../lib/shell';
 import { byId, restartAnimation } from '../dom';
-import { copy, copyMail, FILE_NAMES, PATHS, reduce, resolve, site, wait } from './site';
-import { enterVim, exitVim, vimOpen, vimRun } from './vim/commands';
+import { copyMail, FILE_NAMES, PATHS, reduce, resolve, site, wait } from './site';
+import { enterVim, vimOpen } from './vim/commands';
 
 const sh = byId('sh');
 const hist = byId('hist');
@@ -430,51 +430,8 @@ export async function typeRun(c: string) {
   if (!vimOpen()) promptIn.focus({ preventScroll: true });
 }
 
-document.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-run]');
-  if (!b) return;
-  e.preventDefault();
-  const c = b.dataset.run ?? '';
-  if (vimOpen()) {
-    if (c === 'mail') {
-      vimRun('mail');
-      return;
-    }
-    exitVim();
-  }
-  void typeRun(c);
-});
-
 sh.addEventListener('click', (e) => {
-  const t = e.target as Element;
-  const a = t.closest<HTMLElement>('a[data-file],a[data-cmd],a[data-href]');
-  if (a) {
-    e.preventDefault();
-    if (a.dataset.file) void typeRun(`vim ${a.dataset.file}`);
-    else if (a.dataset.cmd) void typeRun(a.dataset.cmd === 'cp email' ? 'copy' : a.dataset.cmd);
-    else if (a.dataset.href) location.assign(a.dataset.href);
-    return;
-  }
-  const copied = t.closest<HTMLElement>('[data-copy]')?.dataset.copy;
-  if (copied) {
-    void copy(copied).then((ok) =>
-      log(
-        null,
-        ok
-          ? '<span class="ok">✓ copied. Paste it in your terminal.</span>'
-          : err(`Copy is unavailable here. Type ${esc(copied)}`),
-      ),
-    );
-    return;
-  }
-  if (copied === '') {
-    void copyMail().then((ok) => {
-      if (ok) print('copy', '<span class="ok">✓ copied</span>');
-      else print('copy', err('Copy is unavailable here.'), 1);
-    });
-    return;
-  }
-  if (!t.closest('button,a') && !getSelection()?.toString())
+  if (!(e.target as Element).closest('button,a') && !getSelection()?.toString())
     promptIn.focus({ preventScroll: true });
 });
 

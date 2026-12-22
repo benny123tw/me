@@ -59,6 +59,8 @@ export function openFile(f: string, line?: number) {
   setHash(fileToHash(f));
 }
 
+export const linkUnderCursor = () => rows[cur].querySelector<HTMLElement>('a');
+
 function numbers() {
   rows.forEach((r, i) => {
     const nr = r.firstElementChild;

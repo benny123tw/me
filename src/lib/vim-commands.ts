@@ -133,10 +133,15 @@ export function vimCommands(
 const helpList = (rows: HelpRow[]) =>
   `<dl class="kt">${rows.map(([key, what]) => `<dt>${key}</dt><dd>${what}</dd>`).join('')}</dl>`;
 
-/** Finds and runs the command on the line. */
+export const findVimCommand = (commands: readonly VimCommand[], line: string) => {
+  const [name] = line.trim().split(/\s+/);
+  return commands.find(({ names }) => names.includes(name));
+};
+
+/** Runs the command on the line. */
 export function runVimCommand(commands: readonly VimCommand[], line: string): Reply | void {
-  const [name = '', ...args] = line.trim().split(/\s+/);
-  const command = commands.find(({ names }) => names.includes(name));
+  const [name, ...args] = line.trim().split(/\s+/);
+  const command = findVimCommand(commands, line);
   if (!command) return error(`E492: Not an editor command: ${[name, ...args].join(' ')}`);
   return command.run(args.join(' '));
 }

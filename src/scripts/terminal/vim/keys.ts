@@ -9,6 +9,7 @@ import {
   clearSearch,
   cur,
   lineCount,
+  linkUnderCursor,
   move,
   nextSec,
   openFile,
@@ -43,14 +44,11 @@ import {
 
 const splitEl = byId('split');
 
-function act() {
-  const l = buffer[cur];
-  if (l.file) openFile(l.file);
-  else if (l.cmd) vimRun(l.cmd);
-  else if (l.href) {
-    echo(`opening ${l.href}`);
-    location.assign(l.href);
-  } else echo('Nothing to open on this line');
+function openLink() {
+  // links.ts follows it, as after a real click.
+  const link = linkUnderCursor();
+  if (link) link.click();
+  else echo('Nothing to open on this line');
 }
 function openSelected() {
   const selected = selectedFile();
@@ -72,7 +70,7 @@ const MOVES: Record<Win, { by(lines: number): void; to(line?: number): void; ope
   buf: {
     by: (lines) => move(cur + lines),
     to: (line = lineCount) => move(line - 1, true),
-    open: act,
+    open: openLink,
   },
   split: {
     by: (lines) => splitEl.scrollBy({ top: SPLIT_LINE * lines }),
@@ -192,25 +190,16 @@ byId('trl').addEventListener('click', (e) => {
   openSelected();
 });
 byId('lines').addEventListener('click', (e) => {
-  const t = e.target as Element;
-  const a = t.closest<HTMLElement>('a');
-  const r = t.closest<HTMLElement>('.ln');
+  const r = (e.target as Element).closest<HTMLElement>('.ln');
   if (!r) return;
   const i = Number(r.dataset.i);
   if (buffer[i].tilde) return;
   focusWin('buf');
   move(i);
-  if (a) {
-    e.preventDefault();
-    if (a.dataset.cmd) vimRun(a.dataset.cmd);
-    else if (a.dataset.file) openFile(a.dataset.file);
-    else if (a.dataset.href) location.assign(a.dataset.href);
-  } else if (buffer[i].file && buffer[i].jump) openFile(buffer[i].file);
 });
 byId('tree').addEventListener('mousedown', () => focusWin('tree'));
 splitEl.addEventListener('click', (e) => {
   // The close button has already closed the split and focused the buffer.
   if ((e.target as Element).closest('#sclose')) return;
   focusWin('split');
-  if ((e.target as Element).closest('[data-copy]')) vimRun('cp email');
 });
