@@ -1,0 +1,68 @@
+---
+// One story in the open-source section. src/scripts/profile.ts folds the <details> on a phone;
+// it starts open, so nothing is hidden without JavaScript.
+import type { Story, Text } from '../data/open-source';
+import { external } from '../lib/icons';
+import WorldPreview from './WorldPreview.astro';
+
+interface Props {
+  story: Story;
+  /** Preview above the text, or beside it on a wide screen. */
+  layout: 'stack' | 'left' | 'right';
+}
+
+const { story, layout } = Astro.props;
+const lesson: Text[] = story.lesson ? [story.lesson] : [];
+---
+
+<article class:list={['ow-card', layout]} aria-labelledby={`ow-${story.id}`}>
+  <WorldPreview id={story.id} />
+  <div class="ow-txt">
+    <h3 id={`ow-${story.id}`}>{story.name}</h3>
+    <p class="ow-kind">{story.kind}</p>
+    <p class="ow-lead">{story.lead}</p>
+    <details class="ow-more" open>
+      <summary>
+        <span class="ow-read">Read the story</span>
+        <span class="ow-close">Close</span>
+        <span class="vh"> about {story.name}</span>
+      </summary>
+      {story.rest.map((text) => (
+        <p>{text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}</p>
+      ))}
+      {story.quote && (
+        <figure class="ow-quote">
+          <blockquote>“{story.quote.text}”</blockquote>
+          <figcaption>{story.quote.by}</figcaption>
+        </figure>
+      )}
+      {lesson.map((text) => (
+        <div class="lesson">
+          <span>Lesson</span>
+          <p>{text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}</p>
+        </div>
+      ))}
+      {story.tools && (
+        <ul class="ow-tools" aria-label="Made with">
+          {story.tools.map((t) => (
+            <li>{t}</li>
+          ))}
+        </ul>
+      )}
+      {story.install && (
+        <code class="ow-install">
+          <span aria-hidden="true">$ </span>
+          {story.install}
+        </code>
+      )}
+      <p class="ow-links">
+        {story.links.map((l, i) => (
+          <a class:list={['btn', { k: i > 0 }]} href={l.href}>
+            {l.label}
+            <Fragment set:html={external} />
+          </a>
+        ))}
+      </p>
+    </details>
+  </div>
+</article>

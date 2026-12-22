@@ -1,0 +1,174 @@
+---
+// The small looping animations in the open-source section. Illustrative only: each one shows what
+// its story says, and src/styles/open-world.css leaves the finished state when motion is reduced.
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const BUTTONS = [
+  'M8 3v10M3 8h10',
+  'M2.5 3h11v4h-11zM2.5 9h11v4h-11z',
+  'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M8 5v3l2 1.5',
+];
+const COMMANDS = [
+  ['npm', 'npm install -g'],
+  ['pnpm', 'pnpm add -g'],
+  ['Bun', 'bun add -g'],
+];
+const VERSIONS = [
+  ['patch', '0.6.2'],
+  ['minor', '0.7.0'],
+  ['major', '1.0.0'],
+];
+---
+
+<div class="ow-prev" data-kind={id} data-anim aria-hidden="true">
+  {id === 'cline' && (
+    <>
+      {['Cline', 'Roo Code'].map((app, i) => (
+        <>
+          {i === 1 && (
+            <div class="ow-later">
+              <i />
+              <span>a week later</span>
+            </div>
+          )}
+          <div class="ow-win">
+            <div>
+              <b>{app}</b>
+              {BUTTONS.map((d, j) => (
+                <span style={`--i:${j}`}>
+                  <svg viewBox="0 0 16 16">
+                    <path d={d} />
+                  </svg>
+                </span>
+              ))}
+            </div>
+            <p>
+              <i />
+              <i />
+              <i />
+              <i />
+            </p>
+          </div>
+        </>
+      ))}
+    </>
+  )}
+  {id === 'codex' && (
+    <>
+      <p class="ow-cmd">
+        $ <b>codex</b>
+      </p>
+      <div class="ow-box">
+        <span>
+          Update available! 1.0.0 → <b>2.0.0</b>
+        </span>
+        <span>To update, run</span>
+        <span class="ow-swap">
+          {COMMANDS.map(([, cmd], i) => (
+            <i style={`--i:${i}`}>{cmd} @openai/codex</i>
+          ))}
+        </span>
+      </div>
+      <p class="ow-pms">
+        {COMMANDS.map(([pm], i) => (
+          <span style={`--i:${i}`}>{pm}</span>
+        ))}
+      </p>
+    </>
+  )}
+  {id === 'javite' && (
+    <>
+      <div class="ow-ed">
+        <b>orders.css</b>
+        <p>
+          <i>1</i>
+          <span>.save &#123;</span>
+        </p>
+        <p class="on">
+          <i>2</i>
+          <span>
+            background:{' '}
+            <span class="ow-val">
+              <s>#c9c9c9;</s>
+              <em>#e2ff1f;</em>
+            </span>
+          </span>
+        </p>
+        <p>
+          <i>3</i>
+          <span>&#125;</span>
+        </p>
+      </div>
+      <div class="ow-wire">
+        <i />
+      </div>
+      <div class="ow-jsp">
+        <p>/orders.jsp</p>
+        <div>
+          <b>Orders</b>
+          <dl>
+            <dt>1001</dt>
+            <dd>Keyboard</dd>
+            <dt>1002</dt>
+            <dd>Mouse</dd>
+          </dl>
+          <p>
+            <span>Save</span>
+            <em>No reload</em>
+          </p>
+        </div>
+      </div>
+    </>
+  )}
+  {id === 'kanban' && (
+    <>
+      <p class="ow-cols">
+        <span>Working</span>
+        <span>Needs you</span>
+        <span>Done</span>
+      </p>
+      <p class="ow-task hot">
+        <small>KAN-1</small>
+        Fix login<span> page redirect</span>
+      </p>
+      <p class="ow-task a">
+        <small>KAN-2</small>
+        <span>Speed up search</span>
+        <em>Search</em>
+      </p>
+      <p class="ow-task b">
+        <small>KAN-3</small>
+        <span>Add a print view</span>
+        <em>Print view</em>
+      </p>
+      <p class="ow-ask">
+        KAN-1 needs you<span>: approve a command</span>
+      </p>
+    </>
+  )}
+  {id === 'bumpkin' && (
+    <>
+      <p class="ow-cmd">
+        $ <b>bumpkin</b>
+      </p>
+      <div class="ow-pick">
+        {VERSIONS.map(([bump, next]) => (
+          <p>
+            <span>{bump}</span>
+            <span>0.6.1 →</span>
+            <b>{next}</b>
+          </p>
+        ))}
+      </div>
+      <p class="ow-rule">
+        feat: → minor
+        <br />
+        fix: → patch
+      </p>
+    </>
+  )}
+</div>

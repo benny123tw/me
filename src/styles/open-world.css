@@ -1,0 +1,1133 @@
+/* The open-source section of /profile (src/components/OpenWorld.astro). Every preview is drawn in
+   its finished state, so it still makes sense when motion is reduced; the keyframes start from
+   the other end. src/scripts/profile.ts pauses the previews that are off screen. */
+.world {
+  --card: light-dark(#161616, #1a1a1a);
+  --row: light-dark(#0e0e0e, #1a1a1a);
+  --loop: 9s var(--ease) infinite;
+}
+.world [data-anim].wait *,
+.world [data-anim].wait ::before {
+  animation-play-state: paused;
+}
+.ow-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px 30px;
+  margin-bottom: 30px;
+}
+.ow-head p {
+  color: var(--mut);
+  max-width: 64ch;
+}
+.ow-h {
+  font-size: 32px;
+  margin: 40px 0 14px;
+}
+.ow-pair,
+.ow-builds {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* cards */
+.ow-card {
+  display: grid;
+  gap: 18px 32px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--card);
+  color: #f1f1ec;
+  padding: 28px 28px 34px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
+}
+@media (min-width: 960px) {
+  .ow-pair {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .ow-card.left {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .ow-card.right {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    align-items: center;
+  }
+  .ow-card.right .ow-prev {
+    order: 1;
+  }
+}
+.ow-txt h3 {
+  font-size: 44px;
+  color: #fff;
+}
+.ow-kind {
+  margin-top: 6px;
+  font: italic 700 20px/1.2 var(--disp);
+  color: var(--y);
+}
+.ow-lead {
+  margin-top: 14px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: #fff;
+}
+.ow-row .ow-lead {
+  margin-top: 0;
+}
+.ow-more > p,
+.ow-more .lesson p {
+  color: #cfcfc8;
+}
+.ow-more > p {
+  margin-top: 12px;
+}
+.ow-more p a:not(.btn) {
+  color: #fff;
+}
+.ow-more summary {
+  display: none;
+}
+.ow-quote {
+  margin: 18px 0 0;
+  padding: 22px 16px;
+  border-left: 4px solid var(--y);
+  background: #1f1f1f;
+}
+.ow-quote blockquote {
+  margin: 0;
+  font: italic 700 26px/1.2 var(--disp);
+  color: #fff;
+}
+.ow-quote figcaption {
+  margin-top: 6px;
+  font-size: 15px;
+  color: #a4a49d;
+}
+.ow-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+.ow-tools li {
+  font: 700 15px/1.5 var(--disp);
+  padding: 3px 14px;
+  background: #262626;
+  clip-path: var(--cut);
+}
+.ow-install {
+  display: block;
+  margin-top: 16px;
+  padding: 10px 12px;
+  font:
+    14px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  color: #d8d8d2;
+  background: #0b0b0b;
+  border: 1px solid #2f2f2f;
+  overflow-wrap: anywhere;
+}
+.ow-install span {
+  color: var(--y);
+}
+.ow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ow-more > .ow-links,
+.ow-row .ow-links {
+  margin-top: 18px;
+}
+.ow-links .btn {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 19px;
+}
+.ow-links .btn.k {
+  background: #2b2b2b;
+  color: #f1f1ec;
+}
+
+/* smaller contributions, one per row */
+.ow-feed {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  overflow-x: clip;
+}
+.ow-feed li {
+  animation: ow-feed 0.6s var(--ease) calc(var(--i) * 0.14s + 0.1s) backwards;
+}
+@keyframes ow-feed {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+.ow-feed a {
+  display: grid;
+  grid-template-columns: 22px 200px minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 18px;
+  min-height: 62px;
+  padding: 8px 30px;
+  background: var(--row);
+  color: #f1f1ec;
+  text-decoration: none;
+  clip-path: var(--cut);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.ow-feed a:hover {
+  background: var(--y);
+  color: var(--on-y);
+}
+.ow-feed b {
+  font: italic 800 24px/1.1 var(--disp);
+}
+.ow-feed small {
+  font-size: 15px;
+  color: #a4a49d;
+}
+.ow-feed .ext {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.ow-merge {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--y);
+  stroke-width: 2;
+}
+.ow-feed a:hover small {
+  color: inherit;
+}
+.ow-feed a:hover .ow-merge {
+  stroke: currentColor;
+}
+.ow-short {
+  display: none;
+}
+/* clip-path hides an outline outside the box, so focus is drawn inside these two. */
+.ow-feed a:focus-visible,
+.ow-row summary:focus-visible {
+  outline: 3px solid var(--y);
+  outline-offset: -8px;
+  box-shadow: none;
+}
+.ow-row summary:focus-visible {
+  outline-color: var(--on-y);
+}
+
+/* a row that opens to its preview */
+.ow-row summary {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 18px;
+  min-height: 68px;
+  padding: 8px 28px;
+  background: var(--y);
+  color: var(--on-y);
+  cursor: pointer;
+  list-style: none;
+}
+.ow-row summary::-webkit-details-marker,
+.ow-more summary::-webkit-details-marker {
+  display: none;
+}
+.ow-row summary b {
+  font: italic 800 30px/1.1 var(--disp);
+}
+.ow-row summary small {
+  font-size: 15px;
+  color: #3d4312;
+}
+.ow-chev {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  transition: transform 0.2s var(--ease);
+}
+.ow-row[open] .ow-chev {
+  transform: rotate(180deg);
+}
+
+/* previews */
+.ow-prev {
+  position: relative;
+  height: 270px;
+  padding: 24px;
+  display: flex;
+  overflow: hidden;
+  background: #0b0b0b;
+  background-image:
+    linear-gradient(#1a1a1a 1px, transparent 1px),
+    linear-gradient(90deg, #1a1a1a 1px, transparent 1px);
+  background-size: 28px 28px;
+  border: 1px solid #2f2f2f;
+  color: #d8d8d2;
+}
+.left .ow-prev,
+.right .ow-prev {
+  height: 330px;
+}
+.ow-prev i,
+.ow-prev em,
+.ow-prev s {
+  font-style: normal;
+  text-decoration: none;
+}
+.ow-cmd,
+.ow-box,
+.ow-ed p,
+.ow-jsp > p,
+.ow-pick,
+.ow-rule {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 14px;
+}
+.ow-cmd b {
+  font-weight: 400;
+  color: #fff;
+}
+
+/* Cline: the buttons turn up here first, then in Roo Code */
+[data-kind='cline'] {
+  align-items: center;
+}
+.ow-win {
+  flex: 0 1 212px;
+  background: #161616;
+  border: 1px solid #3a3a3a;
+}
+.ow-win > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding-right: 8px;
+  background: #0b0b0b;
+  border-bottom: 1px solid #3a3a3a;
+}
+.ow-win b {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  padding: 0 14px;
+  background: #161616;
+  border-top: 2px solid var(--y);
+  font: 700 17px/1 var(--disp);
+  white-space: nowrap;
+  color: #fff;
+}
+.ow-win span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--y);
+  color: #0e0e0e;
+  animation: ow-pop var(--loop);
+  animation-delay: calc(var(--i) * 0.18s);
+  animation-fill-mode: backwards;
+}
+.ow-later ~ .ow-win span {
+  animation-name: ow-pop-later;
+}
+.ow-win svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.ow-win p {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+.ow-win p i {
+  height: 8px;
+  width: 78%;
+  background: #2c2c2c;
+}
+.ow-win p i:nth-child(2) {
+  width: 56%;
+}
+.ow-win p i:nth-child(3) {
+  width: 66%;
+}
+.ow-win p i:nth-child(4) {
+  width: 34%;
+}
+.ow-later {
+  flex: 1 0 60px;
+  position: relative;
+  height: 3px;
+}
+.ow-later i {
+  position: absolute;
+  inset: 0;
+  background: var(--y);
+  transform-origin: left;
+  animation: ow-draw var(--loop);
+}
+.ow-later span {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  text-align: center;
+  font: 700 16px/1.1 var(--disp);
+  color: #f1f1ec;
+}
+@keyframes ow-pop {
+  0%,
+  8% {
+    transform: scale(0);
+  }
+  13%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+@keyframes ow-pop-later {
+  0%,
+  48% {
+    transform: scale(0);
+  }
+  53%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+@keyframes ow-draw {
+  0%,
+  28% {
+    transform: scale(0, 1);
+  }
+  42%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: scale(0, 1);
+  }
+}
+
+/* Codex: the notice names the right command */
+[data-kind='codex'] {
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.ow-box {
+  display: grid;
+  padding: 14px 12px;
+  text-align: center;
+  line-height: 1.7;
+  background: #0b0b0b;
+  border: 1px solid #6b6b66;
+  border-radius: 8px;
+}
+.ow-box b {
+  font-weight: 400;
+  color: #fff;
+}
+.ow-swap {
+  display: grid;
+  color: var(--y);
+}
+.ow-swap i {
+  grid-area: 1/1;
+  animation: ow-turn 9s linear calc(var(--i) * 3s - 9s) infinite;
+}
+.ow-swap i + i {
+  opacity: 0;
+}
+.ow-pms {
+  display: flex;
+  gap: 6px;
+}
+.ow-pms span {
+  padding: 3px 14px;
+  font: 700 16px/1.5 var(--disp);
+  background: #262626;
+  color: #a4a49d;
+  animation: ow-tab 9s linear calc(var(--i) * 3s - 9s) infinite;
+}
+.ow-pms span:first-child {
+  background: var(--y);
+  color: #0e0e0e;
+}
+@keyframes ow-turn {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  33.4%,
+  99.9% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ow-tab {
+  0%,
+  33% {
+    background: var(--y);
+    color: #0e0e0e;
+  }
+  33.4%,
+  99.9% {
+    background: #262626;
+    color: #a4a49d;
+  }
+  100% {
+    background: var(--y);
+    color: #0e0e0e;
+  }
+}
+
+/* JaVite: a changed line of CSS reaches the old page without a reload */
+[data-kind='javite'] {
+  align-items: center;
+}
+.ow-ed {
+  flex: 0 1 260px;
+  padding-bottom: 10px;
+  background: #161616;
+  border: 1px solid #3a3a3a;
+}
+.ow-ed > b {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  background: #0b0b0b;
+  border-bottom: 1px solid #3a3a3a;
+  font: 700 16px/1 var(--disp);
+  color: #fff;
+}
+.ow-ed p {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.ow-ed p.on {
+  background: #2a2e12;
+}
+.ow-ed p.on > span {
+  padding-left: 14px;
+}
+.ow-ed p > i {
+  color: #8a8a84;
+}
+.ow-val {
+  display: inline-grid;
+}
+.ow-val > * {
+  grid-area: 1/1;
+}
+.ow-val s {
+  opacity: 0;
+  animation: ow-old var(--loop);
+}
+.ow-val em {
+  color: var(--y);
+  animation: ow-new var(--loop);
+}
+.ow-wire {
+  flex: 1 0 24px;
+  position: relative;
+  height: 12px;
+  background: linear-gradient(#4a4a44, #4a4a44) center / 100% 2px no-repeat;
+}
+.ow-wire i {
+  position: absolute;
+  inset: 0 12px 0 0;
+  opacity: 0;
+  animation: ow-send var(--loop);
+}
+.ow-wire i::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: var(--y);
+}
+.ow-jsp {
+  flex: 0 1 236px;
+  background: #fff;
+  color: #000;
+  border: 1px solid #8a8a8a;
+}
+.ow-jsp > p {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 27px;
+  background: #d6d6d2;
+  border-bottom: 1px solid #8a8a8a;
+}
+.ow-jsp > div {
+  padding: 12px;
+  font:
+    15px/1.3 'Times New Roman',
+    Times,
+    serif;
+}
+.ow-jsp > div > b {
+  font-size: 19px;
+}
+.ow-jsp dl {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  margin: 8px 0 12px;
+  border: solid #8a8a8a;
+  border-width: 1px 0 0 1px;
+}
+.ow-jsp dt,
+.ow-jsp dd {
+  padding: 2px 8px;
+  border: solid #8a8a8a;
+  border-width: 0 1px 1px 0;
+}
+.ow-jsp > div p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ow-jsp > div p span {
+  padding: 4px 18px;
+  border: 2px outset #eee;
+  background: var(--y);
+  animation: ow-save var(--loop);
+}
+.ow-jsp em {
+  font: 700 16px/1 var(--disp);
+  white-space: nowrap;
+  animation: ow-tag var(--loop);
+}
+@keyframes ow-old {
+  0%,
+  26%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  30%,
+  92% {
+    opacity: 0;
+  }
+}
+@keyframes ow-new {
+  0%,
+  26%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes ow-send {
+  0%,
+  30% {
+    transform: none;
+    opacity: 0;
+  }
+  32% {
+    opacity: 1;
+  }
+  42% {
+    transform: var(--to, translateX(100%));
+    opacity: 1;
+  }
+  45%,
+  100% {
+    transform: var(--to, translateX(100%));
+    opacity: 0;
+  }
+}
+@keyframes ow-save {
+  0%,
+  43%,
+  96%,
+  100% {
+    background: #c9c9c9;
+    transform: none;
+  }
+  45% {
+    background: var(--y);
+    transform: scale(1.12);
+  }
+  49%,
+  92% {
+    background: var(--y);
+    transform: none;
+  }
+}
+@keyframes ow-tag {
+  0%,
+  44%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  49%,
+  90% {
+    opacity: 1;
+  }
+}
+
+/* Kanban: a task stops for an answer, then finishes */
+[data-kind='kanban'] {
+  --gap: 10px;
+  --col: calc((100% - 36px - 2 * var(--gap)) / 3);
+}
+.ow-cols {
+  position: absolute;
+  inset: 14px 18px auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  font: 700 16px/1.5 var(--disp);
+  color: #f1f1ec;
+  white-space: nowrap;
+}
+.ow-cols span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #6db3ff;
+}
+.ow-cols span:nth-child(2)::before {
+  background: #ffb057;
+}
+.ow-cols span:nth-child(3)::before {
+  background: #a4a49d;
+}
+.ow-task {
+  position: absolute;
+  left: 18px;
+  top: 128px;
+  width: var(--col);
+  padding: 9px 11px;
+  font:
+    600 14px/1.25 Barlow,
+    sans-serif;
+  background: #1d1d1d;
+  border: 1px solid #3a3a3a;
+  color: #f1f1ec;
+}
+.ow-task small {
+  display: block;
+  font: 600 13px/1.3 var(--disp);
+  opacity: 0.8;
+}
+.ow-task em {
+  display: none;
+}
+.ow-task.b {
+  left: auto;
+  right: 18px;
+  color: #a4a49d;
+}
+.ow-task.hot {
+  top: 50px;
+  z-index: 1;
+  background: var(--y);
+  color: #0e0e0e;
+  transform: translateX(calc(100% + var(--gap)));
+  animation: ow-move var(--loop);
+}
+.ow-ask {
+  position: absolute;
+  left: calc(18px + var(--col) + var(--gap));
+  right: 18px;
+  bottom: 16px;
+  padding: 9px 14px;
+  font:
+    600 14px/1.35 Barlow,
+    sans-serif;
+  background: #f1f1ec;
+  color: #0e0e0e;
+  animation: ow-ask 9s ease infinite;
+}
+@keyframes ow-move {
+  0%,
+  18%,
+  100% {
+    transform: none;
+  }
+  30%,
+  52% {
+    transform: translateX(calc(100% + var(--gap)));
+  }
+  64%,
+  90% {
+    transform: translateX(calc(200% + 2 * var(--gap)));
+  }
+}
+@keyframes ow-ask {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  34%,
+  52% {
+    opacity: 1;
+    transform: none;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Bumpkin: choosing the next version */
+[data-kind='bumpkin'] {
+  flex-direction: column;
+  justify-content: center;
+}
+.left .ow-prev[data-kind='bumpkin'] {
+  height: 250px;
+}
+.ow-pick {
+  position: relative;
+  margin: 8px 0 10px;
+}
+.ow-pick::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34px;
+  background: #2a2e12;
+  border-left: 4px solid var(--y);
+  transform: translateY(34px);
+  animation: ow-pick 8s steps(1) infinite;
+}
+.ow-pick p {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding-left: 18px;
+  line-height: 34px;
+}
+.ow-pick span:first-child {
+  width: 60px;
+}
+.ow-pick span + span,
+.ow-rule {
+  color: #a4a49d;
+}
+.ow-pick b {
+  font-weight: 400;
+  color: var(--y);
+}
+@keyframes ow-pick {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(34px);
+  }
+  50% {
+    transform: translateY(68px);
+  }
+  75% {
+    transform: translateY(34px);
+  }
+}
+
+/* On a phone each card keeps its preview and lead, and the story folds away. */
+@media (max-width: 760px) {
+  .ow-head {
+    margin-bottom: 22px;
+  }
+  .ow-h {
+    font-size: 28px;
+    margin: 32px 0 12px;
+  }
+  .ow-card {
+    padding: 16px 16px 22px;
+    gap: 14px;
+  }
+  .ow-txt h3 {
+    font-size: 36px;
+  }
+  .ow-kind {
+    font-size: 18px;
+    margin-top: 4px;
+  }
+  .ow-lead {
+    font-size: 17px;
+    margin-top: 10px;
+  }
+  .ow-more summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    cursor: pointer;
+    list-style: none;
+    font: italic 800 19px/1 var(--disp);
+    color: var(--y);
+  }
+  .ow-more summary::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 10px;
+    border: solid currentColor;
+    border-width: 0 2.4px 2.4px 0;
+    transform: rotate(45deg);
+  }
+  .ow-more[open] summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+  .ow-more[open] .ow-read,
+  .ow-more:not([open]) .ow-close {
+    display: none;
+  }
+  .ow-more > p:first-of-type {
+    margin-top: 4px;
+  }
+  .ow-quote {
+    padding: 14px 16px;
+  }
+  .ow-quote blockquote {
+    font-size: 23px;
+  }
+  .ow-links .btn {
+    padding: 0 20px;
+    font-size: 18px;
+  }
+  .ow-feed a {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 11px 20px 11px 18px;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  .ow-feed b {
+    font-size: 21px;
+  }
+  .ow-feed small {
+    font-size: 14px;
+  }
+  .ow-short {
+    display: block;
+    grid-column: 2/-1;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .ow-long,
+  .ow-feed .ext {
+    display: none;
+  }
+  .ow-feed small {
+    grid-area: 1/3;
+  }
+  .ow-row summary {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 2px 12px;
+    padding: 12px 18px;
+  }
+  .ow-row summary b {
+    font-size: 26px;
+  }
+  .ow-row summary span,
+  .ow-row summary small {
+    grid-column: 1;
+    line-height: 1.35;
+  }
+  .ow-chev {
+    grid-area: 1/2;
+  }
+
+  .ow-prev,
+  .left .ow-prev,
+  .right .ow-prev {
+    height: 184px;
+    padding: 14px;
+  }
+  [data-kind='cline'] {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+  }
+  .ow-win {
+    flex: none;
+  }
+  .ow-win p {
+    padding: 8px 12px;
+  }
+  .ow-win p i + i {
+    display: none;
+  }
+  .ow-later {
+    flex: none;
+    width: 3px;
+    height: 26px;
+    margin-left: 24px;
+  }
+  .ow-later i {
+    transform-origin: top;
+    animation-name: ow-draw-down;
+  }
+  .ow-later span {
+    inset: 5px auto auto 14px;
+    white-space: nowrap;
+  }
+  [data-kind='codex'] {
+    gap: 10px;
+  }
+  [data-kind='codex'] .ow-cmd {
+    display: none;
+  }
+  .ow-box {
+    font-size: 13px;
+    padding: 10px 6px;
+  }
+  [data-kind='javite'] {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+  }
+  .ow-ed,
+  .ow-jsp {
+    flex: none;
+  }
+  .ow-ed {
+    padding: 0;
+  }
+  .ow-ed > b {
+    height: 26px;
+    margin: 0;
+  }
+  .ow-ed p {
+    line-height: 26px;
+  }
+  .ow-ed p:not(.on),
+  .ow-jsp dl {
+    display: none;
+  }
+  .ow-wire {
+    --to: translateY(100%);
+    flex: none;
+    width: 12px;
+    height: 24px;
+    margin-left: 40px;
+    background: linear-gradient(#4a4a44, #4a4a44) center / 2px 100% no-repeat;
+  }
+  .ow-wire i {
+    inset: 0 0 12px;
+  }
+  .ow-jsp > p {
+    height: 24px;
+    line-height: 23px;
+  }
+  .ow-jsp > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+  }
+  .ow-jsp > div p {
+    flex-direction: row-reverse;
+  }
+  .ow-prev[data-kind='kanban'] {
+    --gap: 6px;
+    height: 220px;
+  }
+  .ow-cols {
+    inset: 10px 12px auto;
+  }
+  .ow-cols span::before {
+    margin-right: 6px;
+  }
+  [data-kind='kanban'] {
+    --col: calc((100% - 24px - 2 * var(--gap)) / 3);
+  }
+  .ow-task {
+    left: 12px;
+    top: 107px;
+    padding: 8px 9px;
+  }
+  .ow-task.hot {
+    top: 42px;
+  }
+  .ow-task.b {
+    right: 12px;
+  }
+  .ow-task span,
+  .ow-ask span {
+    display: none;
+  }
+  .ow-task em {
+    display: inline;
+  }
+  .ow-ask {
+    left: calc(12px + var(--col) + var(--gap));
+    right: 12px;
+    bottom: 10px;
+    padding: 8px 12px;
+  }
+  .left .ow-prev[data-kind='bumpkin'] {
+    height: 220px;
+  }
+}
+@keyframes ow-draw-down {
+  0%,
+  28% {
+    transform: scale(1, 0);
+  }
+  42%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: scale(1, 0);
+  }
+}
+@media (max-width: 350px) {
+  .ow-box {
+    font-size: 11px;
+  }
+}

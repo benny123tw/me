@@ -15,7 +15,7 @@ import {
 } from './shell';
 
 // The same shape as the site's file system (src/lib/terminal.ts).
-const ROOT = ['README.md', 'about.md', 'contact.md'];
+const ROOT = ['README.md', 'about.md', 'contact.md', 'open-source.md'];
 const WORK = [
   'agent-installer-cli.md',
   'ci-quality-gates.md',
