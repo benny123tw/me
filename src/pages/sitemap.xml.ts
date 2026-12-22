@@ -1,7 +1,8 @@
 // /sitemap.xml: the pages search engines should know about. Drafts are left out, also in previews.
 
 import type { APIContext } from 'astro';
-import { getNotes, isoDate } from '../lib/notes';
+import { getNotes } from '../lib/content';
+import { isoDate } from '../lib/dates';
 import { getResume } from '../lib/resume';
 
 export async function GET({ site }: APIContext) {

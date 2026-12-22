@@ -4,8 +4,8 @@
 import type { APIContext } from 'astro';
 import * as profile from '../../data/profile';
 import fish from '../../dotfiles/fish/config.fish?raw';
+import { getWork } from '../../lib/content';
 import { card, rain, workList } from '../../lib/curl';
-import { getWork } from '../../lib/work';
 
 export async function getStaticPaths() {
   const work = await getWork();

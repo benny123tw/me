@@ -8,17 +8,14 @@ import Prompt from '../components/Prompt.astro';
 import SiteHead from '../components/SiteHead.astro';
 import SiteNav from '../components/SiteNav.astro';
 import { email, github, lede, location, name, role } from '../data/profile';
-import { getNotes } from '../lib/notes';
+import { getContent } from '../lib/content';
 import { terminalData } from '../lib/terminal';
-import { getPath, getWork } from '../lib/work';
 import '../styles/terminal.css';
 
-const data = await terminalData();
+const content = await getContent();
+const { work, path, notes, hasNotes } = content;
 // Escape "<" so the JSON can never close its <script> element early.
-const json = JSON.stringify(data).replace(/</g, '\\u003c');
-const work = await getWork();
-const path = await getPath();
-const notes = await getNotes();
+const json = JSON.stringify(await terminalData(content)).replace(/</g, '\\u003c');
 const year = new Date().getFullYear();
 ---
 
@@ -28,7 +25,7 @@ const year = new Date().getFullYear();
     <SiteHead
       title="Benny Yen · Software Engineer"
       description="Benny Yen is a software engineer in Taiwan who builds and maintains developer tools, AI infrastructure, and the systems teams rely on."
-      feed={notes.length > 0}
+      feed={hasNotes}
     />
     {/* The plain summary is for readers without JavaScript: keep it from flashing up before
         the script clears it. A link to a file, such as /#about, opens vim, so hide the prompt
@@ -84,7 +81,7 @@ const year = new Date().getFullYear();
                     </li>
                   ))}
                 </ul>
-                {notes.length > 0 && (
+                {hasNotes && (
                   <>
                     <h2>## Notes</h2>
                     <ul>

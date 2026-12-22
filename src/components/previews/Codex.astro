@@ -1,0 +1,27 @@
+---
+const COMMANDS = [
+  ['npm', 'npm install -g'],
+  ['pnpm', 'pnpm add -g'],
+  ['Bun', 'bun add -g'],
+];
+---
+
+<p class="ow-cmd">
+  $ <b>codex</b>
+</p>
+<div class="ow-box">
+  <span>
+    Update available! 1.0.0 → <b>2.0.0</b>
+  </span>
+  <span>To update, run</span>
+  <span class="ow-swap">
+    {COMMANDS.map(([, cmd], i) => (
+      <i style={`--i:${i}`}>{cmd} @openai/codex</i>
+    ))}
+  </span>
+</div>
+<p class="ow-pms">
+  {COMMANDS.map(([pm], i) => (
+    <span style={`--i:${i}`}>{pm}</span>
+  ))}
+</p>

@@ -3,7 +3,7 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { name } from '../../data/profile';
-import { getNotes } from '../../lib/notes';
+import { getNotes } from '../../lib/content';
 
 export async function getStaticPaths() {
   return (await getNotes()).length ? [{ params: { feed: 'rss' } }] : [];

@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
-import { isoDate, type Note } from '../lib/notes';
+import type { Note } from '../lib/content';
+import { isoDate } from '../lib/dates';
 import { readingMinutes } from '../lib/reading';
 import PaperLayout from './PaperLayout.astro';
 
