@@ -9,7 +9,7 @@ export default defineConfig({
   },
   test: {
     projects: [
-      { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      { test: { name: 'unit', include: ['{src,scripts}/**/*.test.ts'] } },
       // Opens the built site in Chrome (pnpm test:browser).
       {
         test: {

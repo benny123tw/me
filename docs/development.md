@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Node.js 24.21.0 or newer in the 24.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). Vite+ is installed with the project dependencies, so a global install is optional.
+Use Node.js 24.22.0 or newer in the 24.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). Vite+ is installed with the project dependencies, so a global install is optional.
 
 ```sh
 pnpm install
@@ -49,7 +49,7 @@ The social preview image `public/og.png` is rendered from `scripts/og/og.html` b
 
 Code blocks are coloured by Shiki with the theme in `src/lib/code-theme.ts`, on the note pages and in the terminal.
 
-Fonts (JetBrains Mono, Space Grotesk, and Hanken Grotesk for notes and the résumé) are self-hosted through Fontsource. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
+Fonts are self-hosted through Fontsource: JetBrains Mono and Space Grotesk, Hanken Grotesk for notes and the résumé, and Barlow and Barlow Condensed for `/profile`. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
 
 ## Toolchain
 
@@ -62,7 +62,7 @@ pnpm test
 pnpm build && pnpm test:browser
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`src/**/*.test.ts`), which cover the pure logic in `src/lib/`: the terminal's paths and matching (`shell.ts`), its commands (`commands.ts`), vim's keys and search (`vim.ts`) and commands (`vim-commands.ts`), the text for curl (`curl.ts`), its Markdown (`markdown.ts`), reading time (`reading.ts`), the résumé's rules (`resume-data.ts`) and the desk's drag wake (`wake.ts`). `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error. `pnpm test:previews` runs the PR preview tests with Node's test runner. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`*.test.ts` next to the code), which cover the logic in `src/lib/` and the check of the résumé's PDF. `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
 
 ## GitHub workflow
 
