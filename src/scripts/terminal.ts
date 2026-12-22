@@ -1225,6 +1225,9 @@ function nextSec(d: 1 | -1) {
   if (heading !== undefined) move(heading, true);
 }
 
+/** Text in a split has no lines to count, so a line is about this many pixels. */
+const SPLIT_LINE = 24;
+
 /** What the movement keys do in each window. Without a line, `to` goes to the end. */
 const MOVES: Record<Win, { by(lines: number): void; to(line?: number): void; open?(): void }> = {
   tree: {
@@ -1238,8 +1241,9 @@ const MOVES: Record<Win, { by(lines: number): void; to(line?: number): void; ope
     open: act,
   },
   split: {
-    by: (lines) => splitEl.scrollBy({ top: 24 * lines }),
-    to: (line) => splitEl.scrollTo({ top: line === undefined ? splitEl.scrollHeight : 0 }),
+    by: (lines) => splitEl.scrollBy({ top: SPLIT_LINE * lines }),
+    to: (line = Infinity) =>
+      splitEl.scrollTo({ top: Math.min(SPLIT_LINE * (line - 1), splitEl.scrollHeight) }),
   },
 };
 const down = (count = 1) => MOVES[active].by(count);
