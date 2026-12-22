@@ -20,6 +20,7 @@ import {
   type Cwd,
 } from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
+import { byId, restartAnimation } from './dom';
 
 type Win = 'tree' | 'buf' | 'split';
 type Mode = 'NORMAL' | 'COMMAND' | 'SEARCH' | 'WINDOW' | 'TREE' | 'FIND';
@@ -28,15 +29,9 @@ interface BufLine extends Line {
   txt?: string;
 }
 
-function byId<T extends HTMLElement = HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`#${id} is missing`);
-  return node as T;
-}
-
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
-const { files: FILES, notes: NOTES, email: EMAIL, views: V } = data;
+const { files: FILES, notes: NOTES, email: EMAIL, views } = data;
 const FILE_NAMES = Object.keys(FILES);
 /** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
 const PDF = 'resume.pdf';
@@ -82,12 +77,12 @@ const nowEl = byId('now');
 const rp = byId('rp');
 const title = byId('title');
 
-let shHist: string[] = [];
-let shI = 0;
+let shellHist: string[] = [];
+let shellHistIndex = 0;
 let busy = false;
 let cwd: Cwd = '~';
 /** The last command's exit code: the next prompt's ❯ is red unless it is 0. */
-let last = 0;
+let lastStatus = 0;
 
 const FISH = '4.7.1';
 const vars: Vars = new Map([
@@ -205,7 +200,7 @@ const complete = (v: string) =>
 
 function suggestion(v: string): string {
   if (busy) return '';
-  return ghostText(v, [...shHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []));
+  return ghostText(v, [...shellHist].reverse().concat(complete(v), cwd === '~' ? SHCMDS : []));
 }
 
 function renderGhost() {
@@ -258,7 +253,7 @@ function log(cmdText: string | null, html = '') {
   d.innerHTML =
     (cmdText === null
       ? ''
-      : `<div class="pl"><span class="ch${last ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
+      : `<div class="pl"><span class="ch${lastStatus ? ' bad' : ''}">${chevron}</span><span>${hiCmd(cmdText)}</span></div>`) +
     (html ? `<div class="out">${html}</div>` : '');
   hist.append(d);
   stamp();
@@ -268,7 +263,7 @@ function log(cmdText: string | null, html = '') {
 /** Updates the prompt after a command: its exit code, and its time once that is long enough. */
 function settle(code = 0, ms = 0) {
   const time = took(ms);
-  last = code;
+  lastStatus = code;
   pf.dataset.status = code ? 'bad' : 'ok';
   pf.dataset.dir = cwd === '~' ? 'home' : 'folder';
   pf.toggleAttribute('data-slow', time !== '');
@@ -288,6 +283,12 @@ function settle(code = 0, ms = 0) {
 function print(cmdText: string, html = '', code = 0) {
   log(cmdText, html);
   settle(code);
+}
+
+const err = (html: string) => `<span class="err">${html}</span>`;
+
+function fail(cmdText: string, html: string, code = 1) {
+  print(cmdText, err(html), code);
 }
 
 /** Set while `sleep` runs: ends it early, as Ctrl+C does. */
@@ -353,14 +354,14 @@ function rain(c: string) {
 function curl(c: string, args: string[]) {
   const target = curlTarget(args);
   if (!target) {
-    print(c, `<span class="err">curl: (2) no URL specified</span>  ${runBtn(CURL)}`, 2);
+    print(c, `${err('curl: (2) no URL specified')}  ${runBtn(CURL)}`, 2);
     return;
   }
   const { host, path } = target;
   if (!/^(?:www\.)?bennyyen\.com$/.test(host)) {
     print(
       c,
-      `<span class="err">curl: (6) Could not resolve host: ${esc(host)}</span>\n<span class="dim">Only my own site is reachable from here.</span> ${runBtn(CURL)}`,
+      `${err(`curl: (6) Could not resolve host: ${esc(host)}`)}\n<span class="dim">Only my own site is reachable from here.</span> ${runBtn(CURL)}`,
       6,
     );
     return;
@@ -370,16 +371,15 @@ function curl(c: string, args: string[]) {
       c,
       `<div class="ansi" tabindex="0">${html}</div><p class="dim tail">It works in your own terminal too. <button type="button" class="run k" data-copy="${esc(CURL + (path === '/' ? '' : path))}">Copy the command</button></p>`,
     );
-  if (path === '/') card(V.curl);
-  else if (path === '/work') card(V.curlWork);
+  if (path === '/') card(views.curl);
+  else if (path === '/work') card(views.curlWork);
   else if (path === '/fish') print(c, catHtml('.config/fish/config.fish'));
   else if (path === '/rain') rain(c);
-  else
-    print(
-      c,
-      `<span class="err">curl: (22) The requested URL returned error: 404</span>  ${runBtn(CURL)}`,
-      22,
-    );
+  else print(c, `${err('curl: (22) The requested URL returned error: 404')}  ${runBtn(CURL)}`, 22);
+}
+
+function refusePdf(c: string, program: string) {
+  print(c, resumeView(`${program}: ${PDF} is a PDF, not text.`), 1);
 }
 
 function shell(raw: string) {
@@ -388,11 +388,11 @@ function shell(raw: string) {
     log('');
     return;
   }
-  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(last)]);
+  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(lastStatus)]);
   const [h = '', ...r] = words(raw, vars);
   const a = r.join(' ');
-  if (c !== 'history') shHist.push(c);
-  shI = shHist.length;
+  if (c !== 'history') shellHist.push(c);
+  shellHistIndex = shellHist.length;
   switch (h) {
     case 'help':
       print(
@@ -401,7 +401,7 @@ function shell(raw: string) {
       );
       return;
     case 'whoami':
-      print(c, V.whoami);
+      print(c, views.whoami);
       return;
     case 'ls':
     case 'll':
@@ -409,31 +409,25 @@ function shell(raw: string) {
       const flags = r.filter((x) => x.startsWith('-'));
       const dir = r.filter((x) => !x.startsWith('-')).join(' ');
       const all = flags.some((x) => x === '--all' || /^-\w*[aA]/.test(x));
-      const o = lsHtml(dir, all);
-      print(
-        c,
-        o ?? `<span class="err">ls: ${esc(dir)}: No such file or directory</span>`,
-        o ? 0 : 1,
-      );
+      const html = lsHtml(dir, all);
+      if (html === null) fail(c, `ls: ${esc(dir)}: No such file or directory`);
+      else print(c, html);
       return;
     }
     case 'cat':
     case 'less':
     case 'bat': {
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
+        refusePdf(c, h);
         return;
       }
       if (a && absDir(a)) {
-        print(c, `<span class="err">cat: ${esc(a)}: Is a directory</span>`, 1);
+        fail(c, `cat: ${esc(a)}: Is a directory`);
         return;
       }
       const f = resolve(a, cwd);
-      print(
-        c,
-        f ? catHtml(f) : `<span class="err">cat: ${esc(a)}: No such file or directory</span>`,
-        f ? 0 : 1,
-      );
+      if (f) print(c, catHtml(f));
+      else fail(c, `cat: ${esc(a)}: No such file or directory`);
       return;
     }
     case 'vim':
@@ -449,16 +443,12 @@ function shell(raw: string) {
         return;
       }
       if (isPdf(a)) {
-        print(c, resumeView(`${h}: ${PDF} is a PDF, not text.`), 1);
+        refusePdf(c, h);
         return;
       }
       const f = !a || a === '.' ? 'README.md' : resolve(a, cwd);
       if (!f) {
-        print(
-          c,
-          `<span class="err">"${esc(a)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}</span>`,
-          1,
-        );
+        fail(c, `"${esc(a)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}`);
         return;
       }
       print(c);
@@ -477,11 +467,7 @@ function shell(raw: string) {
       }
       const f = a && resolve(a, cwd);
       if (!f) {
-        print(
-          c,
-          `<span class="err">${a ? `open: ${esc(a)}: No such file` : 'open: which file?'}</span>`,
-          1,
-        );
+        fail(c, a ? `open: ${esc(a)}: No such file` : 'open: which file?');
         return;
       }
       print(c);
@@ -491,28 +477,20 @@ function shell(raw: string) {
       return;
     }
     case 'fetch':
-      print(c, V.fetch);
+      print(c, views.fetch);
       return;
     // Not listed anywhere: the site reports on itself, for whoever tries the real command.
     case 'neofetch':
     case 'fastfetch':
-      print(c, V.neofetch);
+      print(c, views.neofetch);
       return;
     case 'git':
-      print(
-        c,
-        a.startsWith('log')
-          ? V.log
-          : `<span class="err">git: '${esc(a)}' is not available here. Try git log</span>`,
-        a.startsWith('log') ? 0 : 1,
-      );
+      if (a.startsWith('log')) print(c, views.log);
+      else fail(c, `git: '${esc(a)}' is not available here. Try git log`);
       return;
     case 'man':
-      print(
-        c,
-        !a || a === 'benny' ? V.man : `<span class="err">No manual entry for ${esc(a)}</span>`,
-        !a || a === 'benny' ? 0 : 1,
-      );
+      if (!a || a === 'benny') print(c, views.man);
+      else fail(c, `No manual entry for ${esc(a)}`);
       return;
     case 'mail':
     case 'contact':
@@ -521,15 +499,10 @@ function shell(raw: string) {
     case 'copy':
     case 'cp':
     case 'pbcopy':
-      void copyMail().then((ok) =>
-        print(
-          c,
-          ok
-            ? `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`
-            : `<span class="err">Copy is unavailable here. The address is ${EMAIL}</span>`,
-          ok ? 0 : 1,
-        ),
-      );
+      void copyMail().then((ok) => {
+        if (ok) print(c, `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`);
+        else fail(c, `Copy is unavailable here. The address is ${EMAIL}`);
+      });
       return;
     case 'date':
       print(
@@ -545,7 +518,7 @@ function shell(raw: string) {
       return;
     case 'set': {
       const { out, code } = set(r, vars);
-      print(c, code ? `<span class="err">${esc(out)}</span>` : esc(out), code);
+      print(c, code ? err(esc(out)) : esc(out), code);
       return;
     }
     case 'fish':
@@ -558,27 +531,23 @@ function shell(raw: string) {
       return;
     case 'type':
     case 'which': {
-      const known = NAMES.includes(a);
-      const missing =
-        h === 'type' ? `<span class="err">type: Could not find '${esc(a)}'</span>` : '';
-      print(
-        c,
-        !known
-          ? missing
-          : h === 'type'
+      if (NAMES.includes(a))
+        print(
+          c,
+          h === 'type'
             ? `${a} is ${BUILTINS.includes(a) ? 'a builtin' : `/usr/bin/${a}`}`
             : `/usr/bin/${a}`,
-        known ? 0 : 1,
-      );
+        );
+      else if (h === 'type') fail(c, `type: Could not find '${esc(a)}'`);
+      else print(c, '', 1);
       return;
     }
     case 'sleep': {
       const ms = sleepMs(a);
       if (ms === null || ms > 10_000) {
-        print(
+        fail(
           c,
-          `<span class="err">sleep: ${ms === null ? `invalid time interval: ${esc(a)}` : 'this homepage waits 10 seconds at most'}</span>`,
-          1,
+          `sleep: ${ms === null ? `invalid time interval: ${esc(a)}` : 'this homepage waits 10 seconds at most'}`,
         );
         return;
       }
@@ -593,7 +562,7 @@ function shell(raw: string) {
     case 'history':
       print(
         c,
-        shHist.map((x, i) => `${String(i + 1).padStart(4)}  ${esc(x)}`).join('\n') ||
+        shellHist.map((x, i) => `${String(i + 1).padStart(4)}  ${esc(x)}`).join('\n') ||
           '<span class="dim">(empty)</span>',
       );
       return;
@@ -605,7 +574,7 @@ function shell(raw: string) {
     case 'cd': {
       const t = absDir(a || '~');
       if (!t) {
-        print(c, `<span class="err">cd: The directory '${esc(a)}' does not exist</span>`, 1);
+        fail(c, `cd: The directory '${esc(a)}' does not exist`);
         return;
       }
       log(c);
@@ -617,20 +586,15 @@ function shell(raw: string) {
       startx(c);
       return;
     case 'sudo':
-      print(
-        c,
-        a === 'hire benny'
-          ? `<span class="ok">[sudo] password for recruiter: not needed ✓</span>\n${mailView()}`
-          : '<span class="err">benny is not in the sudoers file. This incident will be reported.</span>',
-        a === 'hire benny' ? 0 : 1,
-      );
+      if (a === 'hire benny')
+        print(
+          c,
+          `<span class="ok">[sudo] password for recruiter: not needed ✓</span>\n${mailView()}`,
+        );
+      else fail(c, 'benny is not in the sudoers file. This incident will be reported.');
       return;
     case 'rm':
-      print(
-        c,
-        '<span class="err">rm: refusing to remove anything from a homepage. Nice try.</span>',
-        1,
-      );
+      fail(c, 'rm: refusing to remove anything from a homepage. Nice try.');
       return;
     case 'exit':
     case 'logout':
@@ -651,9 +615,8 @@ function shell(raw: string) {
       );
       return;
   }
-  if (!h) print(c, '<span class="err">fish: The expanded command was empty.</span>', 123);
-  else
-    print(c, `<span class="err">fish: Unknown command: ${esc(h)}</span>  ${runBtn('help')}`, 127);
+  if (!h) fail(c, 'fish: The expanded command was empty.', 123);
+  else print(c, `${err(`fish: Unknown command: ${esc(h)}`)}  ${runBtn('help')}`, 127);
 }
 
 pf.addEventListener('submit', (e) => {
@@ -693,14 +656,14 @@ promptIn.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (e.key === 'ArrowUp' && shHist.length) {
+  if (e.key === 'ArrowUp' && shellHist.length) {
     e.preventDefault();
-    shI = Math.max(0, shI - 1);
-    promptIn.value = shHist[shI];
-  } else if (e.key === 'ArrowDown' && shHist.length) {
+    shellHistIndex = Math.max(0, shellHistIndex - 1);
+    promptIn.value = shellHist[shellHistIndex];
+  } else if (e.key === 'ArrowDown' && shellHist.length) {
     e.preventDefault();
-    shI = Math.min(shHist.length, shI + 1);
-    promptIn.value = shHist[shI] ?? '';
+    shellHistIndex = Math.min(shellHist.length, shellHistIndex + 1);
+    promptIn.value = shellHist[shellHistIndex] ?? '';
   } else if (e.key === 'Escape') {
     // Let keyboard users leave the prompt; Tab then moves on through the page.
     promptIn.blur();
@@ -804,21 +767,16 @@ sh.addEventListener('click', (e) => {
         null,
         ok
           ? '<span class="ok">✓ copied. Paste it in your terminal.</span>'
-          : `<span class="err">Copy is unavailable here. Type ${esc(copied)}</span>`,
+          : err(`Copy is unavailable here. Type ${esc(copied)}`),
       ),
     );
     return;
   }
   if (copied === '') {
-    void copyMail().then((ok) =>
-      print(
-        'copy',
-        ok
-          ? '<span class="ok">✓ copied</span>'
-          : '<span class="err">Copy is unavailable here.</span>',
-        ok ? 0 : 1,
-      ),
-    );
+    void copyMail().then((ok) => {
+      if (ok) print('copy', '<span class="ok">✓ copied</span>');
+      else fail('copy', 'Copy is unavailable here.');
+    });
     return;
   }
   if (!t.closest('button,a') && !getSelection()?.toString())
@@ -842,10 +800,10 @@ const splitEl = byId('split');
 
 let vimOn = false;
 let file = 'README.md';
-let L: BufLine[] = [];
+let buffer: BufLine[] = [];
 let rows: HTMLElement[] = [];
 let cur = 0;
-let real = 0;
+let lineCount = 0;
 let active: Win = 'buf';
 const pos: Record<string, number> = {};
 let tcur = 0;
@@ -880,6 +838,7 @@ function focusWin(w: Win) {
   splitEl.classList.toggle('active', w === 'split');
   setMode(w === 'tree' ? 'TREE' : w === 'split' ? 'WINDOW' : 'NORMAL');
 }
+const treeOpen = () => !wins.classList.contains('no-tree');
 /**
  * The windows to move between, from left to right. On narrow screens a split covers the buffer,
  * so it is left out unless Escape already put the cursor there.
@@ -887,7 +846,7 @@ function focusWin(w: Win) {
 function openWins(): Win[] {
   const split = wins.classList.contains('has-split');
   const open: Win[] = [];
-  if (!wins.classList.contains('no-tree')) open.push('tree');
+  if (treeOpen()) open.push('tree');
   if (!split || !narrow() || active === 'buf') open.push('buf');
   if (split) open.push('split');
   return open;
@@ -900,6 +859,10 @@ function switchWin(w: Win | undefined) {
   (document.activeElement as HTMLElement | null)?.blur();
   focusWin(w);
   tabs();
+}
+function nextWindow() {
+  const open = openWins();
+  switchWin(open[(open.indexOf(active) + 1) % open.length]);
 }
 
 /* tree */
@@ -932,51 +895,54 @@ trl.addEventListener('click', (e) => {
     drawTree();
     return;
   }
-  openFile(x.path);
-  if (narrow()) toggleTree(false);
+  openTreeItem(x);
 });
-function toggleTree(show?: boolean) {
+function openTreeItem({ path }: TreeItem) {
+  openFile(path);
+  if (narrow()) showTree(false);
+}
+function showTree(show: boolean) {
   ownScroll();
-  wins.classList.toggle(
-    'no-tree',
-    show === undefined ? !wins.classList.contains('no-tree') : !show,
-  );
-  byId('tgl').setAttribute('aria-expanded', String(!wins.classList.contains('no-tree')));
-  if (wins.classList.contains('no-tree') && active === 'tree') focusWin('buf');
+  wins.classList.toggle('no-tree', !show);
+  byId('tgl').setAttribute('aria-expanded', String(show));
+  if (!show && active === 'tree') focusWin('buf');
+}
+function toggleTree() {
+  showTree(!treeOpen());
+  if (treeOpen()) focusWin('tree');
 }
 
 /* buffer */
 function tabs() {
   byId('tabline').innerHTML =
-    `<button type="button" id="tgl" aria-controls="tree" aria-expanded="${!wins.classList.contains('no-tree')}"><span aria-hidden="true">☰</span> files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<span class="r">bennyyen.com</span>`;
+    `<button type="button" id="tgl" aria-controls="tree" aria-expanded="${treeOpen()}"><span aria-hidden="true">☰</span> files</button><span class="${active !== 'split' ? 'on' : ''}">${esc(file)}</span>${splitName ? `<span class="${active === 'split' ? 'on' : ''}">${esc(splitName)}</span>` : ''}<span class="r">bennyyen.com</span>`;
 }
 document.addEventListener('click', (e) => {
   if (!(e.target as Element).closest('#tgl')) return;
   toggleTree();
-  if (!wins.classList.contains('no-tree')) focusWin('tree');
 });
 
 function openFile(f: string, line?: number) {
-  if (L.length) pos[file] = cur;
+  if (buffer.length) pos[file] = cur;
   // Search hits are line numbers in the old buffer.
-  term = '';
-  hits = [];
-  clearHl();
+  clearSearch();
   file = f;
-  L = [
+  buffer = [
     ...FILES[f],
     ...Array.from({ length: 3 }, () => ({
       h: '<span class="tilde" aria-hidden="true">~</span>',
       tilde: true,
     })),
   ];
-  real = FILES[f].length;
-  linesEl.innerHTML = L.map(
-    (l, i) =>
-      `<div class="ln${l.code ? ' cb' : ''}" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
-  ).join('');
+  lineCount = FILES[f].length;
+  linesEl.innerHTML = buffer
+    .map(
+      (l, i) =>
+        `<div class="ln${l.code ? ' cb' : ''}" data-i="${i}"><span class="nr" aria-hidden="true"></span><span class="tx">${l.h || ' '}${l.vt ? '<span class="vt"></span>' : ''}</span></div>`,
+    )
+    .join('');
   rows = [...linesEl.querySelectorAll<HTMLElement>('.ln')];
-  L.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
+  buffer.forEach((l, i) => (l.txt = rows[i].querySelector('.tx')?.textContent ?? ''));
   byId('bname').textContent = f;
   const page = pageOf(f);
   bpage.hidden = !page;
@@ -990,21 +956,15 @@ function openFile(f: string, line?: number) {
   drawTree();
   focusWin('buf');
   tabs();
-  echo(`"${f}" [readonly] ${real}L`);
+  echo(`"${f}" [readonly] ${lineCount}L`);
   setHash(fileToHash(f));
 }
 
 function numbers() {
   rows.forEach((r, i) => {
     const nr = r.firstElementChild;
-    if (nr) nr.textContent = L[i].tilde ? '' : String(i === cur ? i + 1 : Math.abs(i - cur));
+    if (nr) nr.textContent = buffer[i].tilde ? '' : String(i === cur ? i + 1 : Math.abs(i - cur));
   });
-}
-function restartAnimation(node: HTMLElement, className: string) {
-  node.classList.remove(className);
-  // Flush layout so the browser sees the class removal before restarting the animation.
-  node.getBoundingClientRect();
-  node.classList.add(className);
 }
 function beacon() {
   const r = rows[cur];
@@ -1013,7 +973,7 @@ function beacon() {
 }
 function move(target: number, smooth = false, flash = false) {
   ownScroll();
-  const i = Math.max(0, Math.min(real - 1, target));
+  const i = Math.max(0, Math.min(lineCount - 1, target));
   const jump = Math.abs(i - cur) > 1;
   const prev = rows[cur];
   prev?.classList.remove('cur');
@@ -1023,7 +983,7 @@ function move(target: number, smooth = false, flash = false) {
   const r = rows[cur];
   r.classList.add('cur');
   const vt = r.querySelector('.vt');
-  if (vt) vt.textContent = L[cur].vt ?? '';
+  if (vt) vt.textContent = buffer[cur].vt ?? '';
   numbers();
   const bar = 32;
   const so = 72;
@@ -1033,10 +993,14 @@ function move(target: number, smooth = false, flash = false) {
   else if (top + r.offsetHeight + so > bufEl.scrollTop + bufEl.clientHeight - bar)
     bufEl.scrollTo({ top: top + r.offsetHeight + so - bufEl.clientHeight + bar, behavior });
   if (jump || flash) beacon();
-  byId('sec').textContent = L[cur].sec ? `§ ${L[cur].sec}` : '';
+  byId('sec').textContent = buffer[cur].sec ? `§ ${buffer[cur].sec}` : '';
   const pct =
-    cur === 0 ? 'Top' : cur === real - 1 ? 'Bot' : `${Math.round((cur / (real - 1)) * 100)}%`;
-  byId('pos').textContent = `Ln ${cur + 1}/${real} · ${pct}`;
+    cur === 0
+      ? 'Top'
+      : cur === lineCount - 1
+        ? 'Bot'
+        : `${Math.round((cur / (lineCount - 1)) * 100)}%`;
+  byId('pos').textContent = `Ln ${cur + 1}/${lineCount} · ${pct}`;
 }
 
 /* split */
@@ -1066,17 +1030,17 @@ byId('sclose').addEventListener('click', () => {
 
 /* enter / exit */
 let vimAt = 0;
-function enterVim(f: string, showTree: boolean) {
+function enterVim(f: string, withTree: boolean) {
   vimOn = true;
   vimAt = performance.now();
   sh.hidden = true;
   vimEl.hidden = false;
   promptIn.blur();
   restartAnimation(vimEl, 'alt');
-  wins.classList.toggle('no-tree', !(showTree && !narrow()));
+  wins.classList.toggle('no-tree', !(withTree && !narrow()));
   openFile(f);
   echo(
-    showTree
+    withTree
       ? `"." opened ${f} · j/k move · Enter open · :q quit · Space menu`
       : `"${f}" [readonly] · :q to return to the shell`,
   );
@@ -1130,10 +1094,10 @@ function vimRun(raw: string) {
       echo(vimEl.dataset.who ?? '', 'ok');
       return;
     case 'fetch':
-      openSplit('fetch', V.fetch);
+      openSplit('fetch', views.fetch);
       return;
     case 'neofetch':
-      openSplit('neofetch', V.neofetch);
+      openSplit('neofetch', views.neofetch);
       return;
     case 'find':
     case 'Telescope':
@@ -1142,10 +1106,10 @@ function vimRun(raw: string) {
       openFz();
       return;
     case 'log':
-      openSplit('git log', V.log);
+      openSplit('git log', views.log);
       return;
     case 'man':
-      openSplit('man benny(1)', V.man);
+      openSplit('man benny(1)', views.man);
       return;
     case 'mail':
     case 'contact':
@@ -1182,7 +1146,6 @@ function vimRun(raw: string) {
     case 'Explore':
     case 'NvimTreeToggle':
       toggleTree();
-      if (!wins.classList.contains('no-tree')) focusWin('tree');
       return;
     case 'RenderMarkdown': {
       if (a && !['toggle', 'enable', 'disable'].includes(a)) {
@@ -1206,7 +1169,7 @@ function vimRun(raw: string) {
       return;
     case 'only':
       closeSplit();
-      toggleTree(false);
+      showTree(false);
       return;
     case 'w':
     case 'write':
@@ -1229,27 +1192,27 @@ function vimRun(raw: string) {
 const cmd = byId<HTMLInputElement>('cmd');
 const pre = byId('pre');
 const wild = byId('wild');
-let cm: ':' | '/' | null = null;
-const vh: string[] = [];
-let vhi = 0;
-let wi = -1;
-let saved = 0;
+let linePrefix: ':' | '/' | null = null;
+const vimHist: string[] = [];
+let vimHistIndex = 0;
+let wildIndex = -1;
+let searchStart = 0;
 
 function openLine(p: ':' | '/') {
-  cm = p;
+  linePrefix = p;
   pre.textContent = p;
   cmd.hidden = false;
   echo('');
   cmd.value = '';
   cmd.focus();
   setMode(p === ':' ? 'COMMAND' : 'SEARCH');
-  vhi = vh.length;
-  saved = cur;
+  vimHistIndex = vimHist.length;
+  searchStart = cur;
   closeWk();
   suggest();
 }
 function closeLine() {
-  cm = null;
+  linePrefix = null;
   pre.textContent = '';
   cmd.hidden = true;
   wild.hidden = true;
@@ -1258,12 +1221,12 @@ function closeLine() {
 }
 const matches = (v: string) => vimMatches(v, FILE_NAMES, CMD_NAMES);
 function suggest() {
-  if (cm !== ':') {
+  if (linePrefix !== ':') {
     wild.hidden = true;
     return;
   }
   const m = matches(cmd.value);
-  wi = -1;
+  wildIndex = -1;
   if (!m.length) {
     wild.hidden = true;
     return;
@@ -1276,10 +1239,10 @@ function suggest() {
 }
 function finish() {
   const v = cmd.value;
-  const p = cm;
+  const p = linePrefix;
   closeLine();
   if (p === ':') {
-    if (v.trim()) vh.push(v.trim());
+    if (v.trim()) vimHist.push(v.trim());
     vimRun(v);
   } else if (p === '/') search(v, true);
 }
@@ -1298,32 +1261,32 @@ byId('cmdf').addEventListener('submit', (e) => {
 });
 cmd.addEventListener('input', () => {
   suggest();
-  if (cm === '/') search(cmd.value, false);
+  if (linePrefix === '/') search(cmd.value, false);
 });
 cmd.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (cm === '/') move(saved);
+    if (linePrefix === '/') move(searchStart);
     closeLine();
     echo('');
     clearHl();
-  } else if (e.key === 'Tab' && cm === ':') {
+  } else if (e.key === 'Tab' && linePrefix === ':') {
     e.preventDefault();
     const s = [...wild.querySelectorAll('span')];
     if (!s.length) return;
-    wi = (wi + (e.shiftKey ? -1 : 1) + s.length) % s.length;
-    s.forEach((x, i) => x.classList.toggle('on', i === wi));
-    const t = s[wi].textContent ?? '';
+    wildIndex = (wildIndex + (e.shiftKey ? -1 : 1) + s.length) % s.length;
+    s.forEach((x, i) => x.classList.toggle('on', i === wildIndex));
+    const t = s[wildIndex].textContent ?? '';
     cmd.value = t + (t === 'e' ? ' ' : '');
     if (cmd.value === 'e ') suggest();
-  } else if (e.key === 'ArrowUp' && vh.length) {
+  } else if (e.key === 'ArrowUp' && vimHist.length) {
     e.preventDefault();
-    vhi = Math.max(0, vhi - 1);
-    cmd.value = vh[vhi];
-  } else if (e.key === 'ArrowDown' && vh.length) {
+    vimHistIndex = Math.max(0, vimHistIndex - 1);
+    cmd.value = vimHist[vimHistIndex];
+  } else if (e.key === 'ArrowDown' && vimHist.length) {
     e.preventDefault();
-    vhi = Math.min(vh.length, vhi + 1);
-    cmd.value = vh[vhi] ?? '';
+    vimHistIndex = Math.min(vimHist.length, vimHistIndex + 1);
+    cmd.value = vimHist[vimHistIndex] ?? '';
   } else if (e.key === 'Backspace' && !cmd.value) {
     e.preventDefault();
     closeLine();
@@ -1339,6 +1302,11 @@ function clearHl() {
   if (!canHighlight) return;
   CSS.highlights.delete('hl');
   CSS.highlights.delete('hlc');
+}
+function clearSearch() {
+  term = '';
+  hits = [];
+  clearHl();
 }
 function paint(ci: number) {
   if (!canHighlight || !term) return;
@@ -1366,7 +1334,9 @@ function paint(ci: number) {
 function search(v: string, commit: boolean) {
   term = v;
   const q = v.toLowerCase();
-  hits = v ? L.flatMap((l, i) => (!l.tilde && l.txt?.toLowerCase().includes(q) ? [i] : [])) : [];
+  hits = v
+    ? buffer.flatMap((l, i) => (!l.tilde && l.txt?.toLowerCase().includes(q) ? [i] : []))
+    : [];
   if (!v) {
     clearHl();
     return;
@@ -1376,7 +1346,7 @@ function search(v: string, commit: boolean) {
     if (commit) echo(`E486: Pattern not found: ${v}`, 'err');
     return;
   }
-  const nx = hits.find((i) => i >= saved) ?? hits[0];
+  const nx = hits.find((i) => i >= searchStart) ?? hits[0];
   move(nx, true);
   paint(nx);
   if (commit) echo(`/${v}  [${hits.indexOf(nx) + 1}/${hits.length}]  n next · N previous`);
@@ -1531,17 +1501,17 @@ fzl.addEventListener('mousemove', (e) => {
 
 /* which-key */
 const wk = byId('wk');
-const WK: [key: string, label: string, action: string][] = [
-  ['f', 'find files and headings', '#fz'],
-  ['e', 'file tree', 'Ex'],
-  ['i', 'info (fetch)', 'fetch'],
-  ['l', 'career log', 'log'],
-  ['m', 'man page', 'man benny'],
-  ['c', 'contact', 'mail'],
-  ['/', 'search', '/'],
-  ['w', 'next window', '#w'],
-  ['q', 'quit to shell', 'q'],
-  ['?', 'help', 'help'],
+const WK: [key: string, label: string, run: () => void][] = [
+  ['f', 'find files and headings', openFz],
+  ['e', 'file tree', () => vimRun('Ex')],
+  ['i', 'info (fetch)', () => vimRun('fetch')],
+  ['l', 'career log', () => vimRun('log')],
+  ['m', 'man page', () => vimRun('man benny')],
+  ['c', 'contact', () => vimRun('mail')],
+  ['/', 'search', () => openLine('/')],
+  ['w', 'next window', nextWindow],
+  ['q', 'quit to shell', () => vimRun('q')],
+  ['?', 'help', () => vimRun('help')],
 ];
 byId('wkl').innerHTML = WK.map(
   ([k, label]) =>
@@ -1578,25 +1548,9 @@ wk.addEventListener('focusout', (e) => {
 });
 function wkDo(k: string) {
   closeWk();
-  if (k === ' ') {
-    openFz();
-    return;
-  }
-  const x = WK.find(([key]) => key === k);
-  if (!x) {
-    echo('');
-    return;
-  }
-  const action = x[2];
-  if (action === '#fz') openFz();
-  else if (action === '/') openLine('/');
-  else if (action === '#w') {
-    const open = openWins();
-    switchWin(open[(open.indexOf(active) + 1) % open.length]);
-  } else {
-    echo('');
-    vimRun(action);
-  }
+  echo('');
+  if (k === ' ') openFz();
+  else WK.find(([key]) => key === k)?.[2]();
 }
 wk.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-k]');
@@ -1605,9 +1559,9 @@ wk.addEventListener('click', (e) => {
 
 /* keys */
 let count = '';
-let pend = '';
+let pendingKey = '';
 function act() {
-  const l = L[cur];
+  const l = buffer[cur];
   if (l.file) openFile(l.file);
   else if (l.cmd) vimRun(l.cmd);
   else if (l.href) {
@@ -1616,17 +1570,17 @@ function act() {
   } else echo('Nothing to open on this line');
 }
 function nextSec(d: 1 | -1) {
-  const js = L.flatMap((l, i) => (l.jump ? [i] : []));
+  const js = buffer.flatMap((l, i) => (l.jump ? [i] : []));
   const t = d > 0 ? js.find((i) => i > cur) : js.reverse().find((i) => i < cur);
   if (t !== undefined) move(t, true);
 }
 function pending(k: string, then: () => void) {
-  if (pend === k) {
-    pend = '';
+  if (pendingKey === k) {
+    pendingKey = '';
     then();
   } else {
-    pend = k;
-    setTimeout(() => (pend = ''), 600);
+    pendingKey = k;
+    setTimeout(() => (pendingKey = ''), 600);
   }
 }
 
@@ -1691,10 +1645,7 @@ addEventListener('keydown', (e) => {
     if (k === 'Enter' || k === 'l') {
       e.preventDefault();
       const x = TREE[tcur];
-      if (!x.dir) {
-        openFile(x.path);
-        if (narrow()) toggleTree(false);
-      }
+      if (!x.dir) openTreeItem(x);
       return;
     }
   }
@@ -1717,7 +1668,7 @@ addEventListener('keydown', (e) => {
       return;
     case 'G':
       if (sp) sp.scrollTo({ top: sp.scrollHeight });
-      else move(had ? n - 1 : real - 1, true);
+      else move(had ? n - 1 : lineCount - 1, true);
       return;
     case ']':
       pending(']', () => nextSec(1));
@@ -1750,16 +1701,14 @@ addEventListener('keydown', (e) => {
       openWk();
       return;
     case '-':
-      toggleTree(true);
+      showTree(true);
       focusWin('tree');
       return;
     case '?':
       vimRun('help');
       return;
     case 'Escape':
-      clearHl();
-      term = '';
-      hits = [];
+      clearSearch();
       if (active !== 'buf') focusWin('buf');
       beacon();
       echo('');
@@ -1783,7 +1732,7 @@ linesEl.addEventListener('click', (e) => {
   const r = t.closest<HTMLElement>('.ln');
   if (!r) return;
   const i = Number(r.dataset.i);
-  if (L[i].tilde) return;
+  if (buffer[i].tilde) return;
   focusWin('buf');
   move(i);
   if (a) {
@@ -1791,7 +1740,7 @@ linesEl.addEventListener('click', (e) => {
     if (a.dataset.cmd) vimRun(a.dataset.cmd);
     else if (a.dataset.file) openFile(a.dataset.file);
     else if (a.dataset.href) location.assign(a.dataset.href);
-  } else if (L[i].file && L[i].jump) openFile(L[i].file);
+  } else if (buffer[i].file && buffer[i].jump) openFile(buffer[i].file);
 });
 treeEl.addEventListener('mousedown', () => focusWin('tree'));
 splitEl.addEventListener('click', (e) => {
@@ -1855,43 +1804,36 @@ watchScroll(splitEl);
 
 /* touch chips */
 const chipsEl = byId('chips');
+interface Chip {
+  label: string;
+  run: () => void;
+  main?: boolean;
+}
+const SHELL_CHIPS: Chip[] = ['vim .', 'whoami', 'ls', 'cat about.md', 'fetch', 'mail', 'help'].map(
+  (c) => ({ label: c, run: () => typeRun(c), main: c === 'vim .' }),
+);
+const VIM_CHIPS: Chip[] = [
+  { label: ':', run: () => openLine(':'), main: true },
+  { label: 'find', run: openFz },
+  { label: 'Space menu', run: openWk },
+  { label: 'files', run: () => vimRun('Ex') },
+  { label: ':fetch', run: () => vimRun('fetch') },
+  { label: ':mail', run: () => vimRun('mail') },
+  { label: '/ search', run: () => openLine('/') },
+  { label: ':q', run: () => vimRun('q') },
+];
+const shownChips = () => (vimOn ? VIM_CHIPS : SHELL_CHIPS);
 function chips() {
-  const set: [label: string, action: string, key?: boolean][] = vimOn
-    ? [
-        [':', ':', true],
-        ['find', '#fz'],
-        ['Space menu', '#wk'],
-        ['files', 'Ex'],
-        [':fetch', 'fetch'],
-        [':mail', 'mail'],
-        ['/ search', '/'],
-        [':q', 'q'],
-      ]
-    : [
-        ['vim .', 'vim .', true],
-        ['whoami', 'whoami'],
-        ['ls', 'ls'],
-        ['cat about.md', 'cat about.md'],
-        ['fetch', 'fetch'],
-        ['mail', 'mail'],
-        ['help', 'help'],
-      ];
-  chipsEl.innerHTML = set
+  chipsEl.innerHTML = shownChips()
     .map(
-      ([label, action, key]) =>
-        `<button type="button" class="${key ? 'k' : ''}" data-ch="${esc(action)}">${esc(label)}</button>`,
+      ({ label, main }, i) =>
+        `<button type="button" class="${main ? 'k' : ''}" data-ch="${i}">${esc(label)}</button>`,
     )
     .join('');
 }
 chipsEl.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-ch]');
-  const c = b?.dataset.ch;
-  if (!c) return;
-  if (!vimOn) typeRun(c);
-  else if (c === ':' || c === '/') openLine(c);
-  else if (c === '#wk') openWk();
-  else if (c === '#fz') openFz();
-  else vimRun(c);
+  if (b) shownChips()[Number(b.dataset.ch)].run();
 });
 
 /* clock */
@@ -1925,8 +1867,8 @@ promptIn.addEventListener(
 );
 
 function finishIntro() {
-  shHist = [];
-  shI = 0;
+  shellHist = [];
+  shellHistIndex = 0;
   busy = false;
   log(
     null,

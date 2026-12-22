@@ -1,6 +1,8 @@
 // /profile: turns the stacked work entries into a loadout of tabs with keys, and adds the
 // achievements, the copy button and the T spray. Without this script every entry stays visible.
 
+import { byId, restartAnimation } from './dom';
+
 const STORE = 'benny-achievements';
 const ACHIEVEMENTS = [
   { id: 'startx', t: 'Graphical session', d: 'Arrived through startx' },
@@ -10,8 +12,6 @@ const ACHIEVEMENTS = [
   { id: 'party', t: 'Party up', d: 'Copied the invite address' },
   { id: 'spray', t: 'Tagger', d: 'Left a spray with T' },
 ];
-
-const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 function storage(): Set<string> {
   try {
@@ -50,9 +50,7 @@ export function startProfile() {
     byId('tt').textContent = a.t;
     byId('td').textContent = a.d;
     toast.classList.add('on');
-    achb.classList.remove('bump');
-    void achb.getBoundingClientRect(); // reflow, so the bump restarts
-    achb.classList.add('bump');
+    restartAnimation(achb, 'bump');
     setTimeout(() => {
       toast.classList.remove('on');
       setTimeout(() => {
@@ -140,10 +138,8 @@ export function startProfile() {
       p.hidden = j !== i;
       // Restart the preview and slide-in animations on the newly shown entry.
       if (j === i) {
-        p.classList.remove('swap');
         p.replaceChild(p.firstElementChild!.cloneNode(true), p.firstElementChild!);
-        void p.getBoundingClientRect(); // reflow, so the slide-in restarts
-        p.classList.add('swap');
+        restartAnimation(p, 'swap');
       }
     });
   }
