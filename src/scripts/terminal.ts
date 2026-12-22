@@ -410,7 +410,8 @@ function shell(raw: string) {
       const dir = r.filter((x) => !x.startsWith('-')).join(' ');
       const all = flags.some((x) => x === '--all' || /^-\w*[aA]/.test(x));
       const html = lsHtml(dir, all);
-      if (html === null) fail(c, `ls: ${esc(dir)}: No such file or directory`);
+      if (html === null)
+        fail(c, `${h === 'tree' ? 'tree' : 'ls'}: ${esc(dir)}: No such file or directory`);
       else print(c, html);
       return;
     }
@@ -422,12 +423,12 @@ function shell(raw: string) {
         return;
       }
       if (a && absDir(a)) {
-        fail(c, `cat: ${esc(a)}: Is a directory`);
+        fail(c, `${h}: ${esc(a)}: Is a directory`);
         return;
       }
       const f = resolve(a, cwd);
       if (f) print(c, catHtml(f));
-      else fail(c, `cat: ${esc(a)}: No such file or directory`);
+      else fail(c, `${h}: ${esc(a)}: No such file or directory`);
       return;
     }
     case 'vim':
