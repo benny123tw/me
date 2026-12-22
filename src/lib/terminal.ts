@@ -58,6 +58,8 @@ export interface TerminalData {
   github: string;
   views: {
     whoami: string;
+    /** The same on one line, for vim. */
+    who: string;
     fetch: string;
     neofetch: string;
     log: string;
@@ -439,6 +441,7 @@ const views = (work: Work[], path: Stage[]): TerminalData['views'] => ({
     ),
   ),
   whoami: `<span class="big">${esc(name)}<i>.</i></span>${esc(role)}, based in ${esc(location)}.\n${esc(lede)}`,
+  who: `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`,
   fetch: fetchView(work, path),
   neofetch: neofetchView(work, path),
   log: logView(path),

@@ -11,7 +11,6 @@ import {
   resolveDir,
   resolveFile,
   took,
-  vimMatches,
   type Completable,
 } from './shell';
 
@@ -256,21 +255,6 @@ describe('ghostText', () => {
     expect(ghostText('', pool)).toBe('');
     expect(ghostText('vim .', pool)).toBe('');
     expect(ghostText('ls', pool)).toBe('');
-  });
-});
-
-describe('vimMatches', () => {
-  const cmds = ['whoami', 'e', 'Ex', 'man benny', 'mail', 'q'];
-
-  it('lists commands that start with the input', () => {
-    expect(vimMatches('m', FILES, cmds)).toEqual(['man benny', 'mail']);
-    expect(vimMatches('', FILES, cmds)).toEqual(cmds);
-  });
-
-  it('lists files after :e, :edit and :open, with or without work/', () => {
-    expect(vimMatches('e ab', FILES, cmds)).toEqual(['e about.md']);
-    expect(vimMatches('edit oauth', FILES, cmds)).toEqual(['edit work/oauth-sdks.md']);
-    expect(vimMatches('open work/m', FILES, cmds)).toEqual(['open work/model-gateway.md']);
   });
 });
 

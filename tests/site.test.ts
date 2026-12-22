@@ -94,6 +94,15 @@ describe('the terminal', () => {
     await page.getByText('Ln 2/').waitFor();
   });
 
+  it('moves through the file tree', async () => {
+    const page = await open('/#about');
+    const entries = page.locator('#trl button');
+    await press(page, '-', 'Shift+G');
+    expect(await entries.last().getAttribute('class')).toContain('tc');
+    await press(page, 'g', 'g');
+    expect(await entries.first().getAttribute('class')).toContain('tc');
+  });
+
   it('finds a file by name', async () => {
     const page = await open('/#about');
     await press(page, 'Space', 'Space');

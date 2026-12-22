@@ -19,7 +19,6 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
 const work = await getWork();
 const path = await getPath();
 const notes = await getNotes();
-const who = `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`;
 const year = new Date().getFullYear();
 ---
 
@@ -124,7 +123,7 @@ const year = new Date().getFullYear();
             </form>
           </div>
 
-          <div class="vim" id="vim" data-who={who} hidden>
+          <div class="vim" id="vim" hidden>
             <div class="tabline" id="tabline"></div>
             <div class="wins" id="wins">
               <section class="pnl" id="tree" aria-label="File tree">

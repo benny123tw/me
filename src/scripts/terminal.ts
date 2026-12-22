@@ -7,7 +7,6 @@ import {
   FISH,
   fullPath,
   isPdf,
-  mailView,
   pageOf,
   shellPaths,
   PDF,
@@ -30,7 +29,6 @@ import {
   resolveDir,
   resolveFile,
   took,
-  vimMatches,
   type Cwd,
 } from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
@@ -44,6 +42,7 @@ import {
   ruler,
   type Win,
 } from '../lib/vim';
+import { completeVim, runVimCommand, vimCommands, type HelpRow } from '../lib/vim-commands';
 import { byId, restartAnimation } from './dom';
 
 type Mode = 'NORMAL' | 'COMMAND' | 'SEARCH' | 'WINDOW' | 'TREE' | 'FIND';
@@ -54,7 +53,7 @@ interface BufLine extends Line {
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
-const { files: FILES, notes: NOTES, email: EMAIL, views } = data;
+const { files: FILES, notes: NOTES, email: EMAIL } = data;
 const FILE_NAMES = Object.keys(FILES);
 const PATHS = shellPaths(data);
 
@@ -598,6 +597,10 @@ function nextWindow() {
   const open = openWins();
   switchWin(open[(open.indexOf(active) + 1) % open.length]);
 }
+function windowBeside(step: 1 | -1) {
+  const open = openWins();
+  switchWin(open[open.indexOf(active) + step]);
+}
 
 /* tree */
 interface TreeItem {
@@ -620,21 +623,22 @@ function drawTree() {
   ).join('');
   trl.querySelector('.tc')?.scrollIntoView({ block: 'nearest' });
 }
-trl.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-ti]');
-  if (!b) return;
-  tcur = Number(b.dataset.ti);
-  const x = TREE[tcur];
-  if (x.dir) {
-    drawTree();
-    return;
-  }
-  openTreeItem(x);
-});
-function openTreeItem({ path }: TreeItem) {
+function selectInTree(i: number) {
+  tcur = Math.max(0, Math.min(TREE.length - 1, i));
+  drawTree();
+}
+function openSelected() {
+  const { dir, path } = TREE[tcur];
+  if (dir) return;
   openFile(path);
   if (narrow()) showTree(false);
 }
+trl.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-ti]');
+  if (!b) return;
+  selectInTree(Number(b.dataset.ti));
+  openSelected();
+});
 function showTree(show: boolean) {
   ownScroll();
   wins.classList.toggle('no-tree', !show);
@@ -791,129 +795,49 @@ function exitVim() {
 }
 
 /* commands */
-const CMDS = [
-  { n: 'whoami', d: 'Who is this?' },
-  { n: 'fetch', d: 'Everything at a glance' },
-  { n: 'e', d: 'Edit a file, e.g. :e about.md' },
-  { n: 'Ex', d: 'Toggle the file tree' },
-  { n: 'log', d: 'Career, as a git log' },
-  { n: 'man benny', d: 'The manual' },
-  { n: 'mail', d: 'Contact' },
-  { n: 'cp email', d: 'Copy the email address' },
-  { n: 'find', d: 'Fuzzy-find files and headings (Space Space)' },
-  { n: 'RenderMarkdown toggle', d: 'Show or hide the marks around bold, code and links' },
-  { n: 'help', d: 'Keys and commands' },
-  { n: 'q', d: 'Close split, or back to the shell' },
-];
-const CMD_NAMES = CMDS.map((x) => x.n);
-const HELP = `<h2>help</h2><h3>normal mode</h3><dl class="kt"><dt>j k</dt><dd>Down, up (try 5j)</dd><dt>gg G</dt><dd>Top, bottom</dd><dt>]] [[</dt><dd>Next, previous heading</dd><dt>Enter</dt><dd>Open what is under the cursor</dd><dt>/ n N</dt><dd>Search</dd><dt>Space</dt><dd>Leader menu</dd><dt>Space Space</dt><dd>Find files and headings</dd><dt>Space e</dt><dd>File tree</dd><dt>Ctrl-H Ctrl-L</dt><dd>Window to the left, right</dd><dt>Space w</dt><dd>Next window</dd></dl><h3>commands</h3><dl class="kt">${CMDS.map((x) => `<dt>:${x.n}</dt><dd>${x.d}</dd>`).join('')}</dl>`;
+const VIM_COMMANDS = vimCommands(data, keyHelp, {
+  edit(arg) {
+    if (!arg) return { echo: 'E32: No file name', kind: 'err' };
+    const f = resolve(arg);
+    if (!f) return { echo: `E484: Can't open file ${arg}`, kind: 'err' };
+    openFile(f);
+  },
+  find: openFz,
+  tree: toggleTree,
+  only() {
+    closeSplit();
+    showTree(false);
+  },
+  copy() {
+    void copyMail().then((ok) => {
+      if (ok) echo(`"${EMAIL}" yanked to clipboard`, 'ok');
+      else echo('E353: Nothing in register + (copy is unavailable here)', 'err');
+    });
+  },
+  marks(arg) {
+    if (arg && !['toggle', 'enable', 'disable'].includes(arg))
+      return { echo: `RenderMarkdown: unknown command: ${arg}`, kind: 'err' };
+    const force = arg === 'toggle' ? undefined : arg === 'disable';
+    const raw = linesEl.classList.toggle('raw', force);
+    move(cur);
+    return { echo: `RenderMarkdown: ${raw ? 'off, showing the source' : 'on'}` };
+  },
+  quit() {
+    if (!closeSplit()) exitVim();
+  },
+  quitAll: exitVim,
+});
 
-function vimRun(raw: string) {
-  const c = raw.trim().replace(/\s+/g, ' ');
-  const [h, ...r] = c.split(' ');
-  const a = r.join(' ');
-  if (!c) return;
-  if (/^\d+$/.test(c)) {
-    move(Number(c) - 1, true);
+function vimRun(line: string) {
+  if (!line.trim()) return;
+  if (/^\s*\d+\s*$/.test(line)) {
+    move(Number(line) - 1, true);
     return;
   }
-  switch (h) {
-    case 'whoami':
-      echo(vimEl.dataset.who ?? '', 'ok');
-      return;
-    case 'fetch':
-      openSplit('fetch', views.fetch);
-      return;
-    case 'neofetch':
-      openSplit('neofetch', views.neofetch);
-      return;
-    case 'find':
-    case 'Telescope':
-    case 'Files':
-    case 'FZF':
-      openFz();
-      return;
-    case 'log':
-      openSplit('git log', views.log);
-      return;
-    case 'man':
-      openSplit('man benny(1)', views.man);
-      return;
-    case 'mail':
-    case 'contact':
-      openSplit('mail', mailView(data));
-      return;
-    case 'cp':
-    case 'yank':
-      void copyMail().then((ok) =>
-        echo(
-          ok
-            ? `"${EMAIL}" yanked to clipboard`
-            : 'E353: Nothing in register + (copy is unavailable here)',
-          ok ? 'ok' : 'err',
-        ),
-      );
-      return;
-    case 'help':
-    case 'h':
-      openSplit('help', HELP);
-      return;
-    case 'e':
-    case 'edit':
-    case 'open': {
-      if (!a) {
-        echo('E32: No file name', 'err');
-        return;
-      }
-      const f = resolve(a);
-      if (f) openFile(f);
-      else echo(`E484: Can't open file ${a}`, 'err');
-      return;
-    }
-    case 'Ex':
-    case 'Explore':
-    case 'NvimTreeToggle':
-      toggleTree();
-      return;
-    case 'RenderMarkdown': {
-      if (a && !['toggle', 'enable', 'disable'].includes(a)) {
-        echo(`RenderMarkdown: unknown command: ${a}`, 'err');
-        return;
-      }
-      const raw = linesEl.classList.toggle('raw', a === 'toggle' ? undefined : a === 'disable');
-      move(cur);
-      echo(`RenderMarkdown: ${raw ? 'off, showing the source' : 'on'}`);
-      return;
-    }
-    case 'q':
-    case 'quit':
-    case 'close':
-      if (!closeSplit()) exitVim();
-      return;
-    case 'q!':
-    case 'qa':
-    case 'qa!':
-      exitVim();
-      return;
-    case 'only':
-      closeSplit();
-      showTree(false);
-      return;
-    case 'w':
-    case 'write':
-      echo("E45: 'readonly' option is set. Only Benny can write here.", 'err');
-      return;
-    case 'wq':
-    case 'x':
-      echo("Can't write, won't quit. Let's talk instead → :mail", 'err');
-      return;
-    case 'sudo':
-      if (a === 'hire benny')
-        openSplit('mail', mailView(data, '[sudo] password for recruiter: not needed ✓'));
-      else echo('benny is not in the sudoers file.', 'err');
-      return;
-  }
-  echo(`E492: Not an editor command: ${c}`, 'err');
+  const reply = runVimCommand(VIM_COMMANDS, line);
+  if (!reply) return;
+  if ('split' in reply) openSplit(reply.split, reply.html);
+  else echo(reply.echo, reply.kind);
 }
 
 /* command line */
@@ -947,13 +871,12 @@ function closeLine() {
   cmd.blur();
   focusWin(active);
 }
-const matches = (v: string) => vimMatches(v, FILE_NAMES, CMD_NAMES);
 function suggest() {
   if (linePrefix !== ':') {
     wild.hidden = true;
     return;
   }
-  const m = matches(cmd.value);
+  const m = completeVim(cmd.value, VIM_COMMANDS, FILE_NAMES);
   wildIndex = -1;
   if (!m.length) {
     wild.hidden = true;
@@ -1226,15 +1149,20 @@ fzl.addEventListener('mousemove', (e) => {
 
 /* which-key */
 const wk = byId('wk');
-const WK: { key: string; label: string; run: () => void }[] = [
-  { key: 'f', label: 'find files and headings', run: openFz },
-  { key: 'e', label: 'file tree', run: () => vimRun('Ex') },
+const WK: { key: string; label: string; help?: HelpRow; run: () => void }[] = [
+  {
+    key: 'f',
+    label: 'find files and headings',
+    help: ['Space Space', 'Find files and headings'],
+    run: openFz,
+  },
+  { key: 'e', label: 'file tree', help: ['Space e', 'File tree'], run: toggleTree },
   { key: 'i', label: 'info (fetch)', run: () => vimRun('fetch') },
   { key: 'l', label: 'career log', run: () => vimRun('log') },
   { key: 'm', label: 'man page', run: () => vimRun('man benny') },
   { key: 'c', label: 'contact', run: () => vimRun('mail') },
   { key: '/', label: 'search', run: () => openLine('/') },
-  { key: 'w', label: 'next window', run: nextWindow },
+  { key: 'w', label: 'next window', help: ['Space w', 'Next window'], run: nextWindow },
   { key: 'q', label: 'quit to shell', run: () => vimRun('q') },
   { key: '?', label: 'help', run: () => vimRun('help') },
 ];
@@ -1274,8 +1202,7 @@ wk.addEventListener('focusout', (e) => {
 function wkDo(k: string) {
   closeWk();
   echo('');
-  if (k === ' ') openFz();
-  else WK.find(({ key }) => key === k)?.run();
+  WK.find(({ key }) => key === (k === ' ' ? 'f' : k))?.run();
 }
 wk.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-k]');
@@ -1298,6 +1225,82 @@ function nextSec(d: 1 | -1) {
   if (heading !== undefined) move(heading, true);
 }
 
+/** What the movement keys do in each window. Without a line, `to` goes to the end. */
+const MOVES: Record<Win, { by(lines: number): void; to(line?: number): void; open?(): void }> = {
+  tree: {
+    by: (lines) => selectInTree(tcur + lines),
+    to: (line = TREE.length) => selectInTree(line - 1),
+    open: openSelected,
+  },
+  buf: {
+    by: (lines) => move(cur + lines),
+    to: (line = lineCount) => move(line - 1, true),
+    open: act,
+  },
+  split: {
+    by: (lines) => splitEl.scrollBy({ top: 24 * lines }),
+    to: (line) => splitEl.scrollTo({ top: line === undefined ? splitEl.scrollHeight : 0 }),
+  },
+};
+const down = (count = 1) => MOVES[active].by(count);
+const up = (count = 1) => MOVES[active].by(-count);
+const readonly = () => echo('-- INSERT -- is disabled. This buffer is readonly.', 'err');
+const locked = () => echo("E21: Cannot make changes, 'modifiable' is off", 'err');
+
+/** The keys of normal mode, and what help says about them. */
+const KEYS: { help?: HelpRow; keys: Record<string, (count?: number) => void> }[] = [
+  { help: ['j k', 'Down, up (try 5j)'], keys: { j: down, ArrowDown: down, k: up, ArrowUp: up } },
+  {
+    help: ['gg G', 'Top, bottom'],
+    keys: { gg: (line = 1) => MOVES[active].to(line), G: (line) => MOVES[active].to(line) },
+  },
+  {
+    help: [']] [[', 'Next, previous heading'],
+    keys: { ']]': () => nextSec(1), '[[': () => nextSec(-1) },
+  },
+  {
+    help: ['Enter', 'Open what is under the cursor'],
+    keys: {
+      Enter: () => MOVES[active].open?.(),
+      l: () => {
+        if (active === 'tree') openSelected();
+      },
+    },
+  },
+  {
+    help: ['/ n N', 'Search'],
+    keys: { '/': () => openLine('/'), n: () => step(1), N: () => step(-1) },
+  },
+  { help: ['Space', 'Leader menu'], keys: { ' ': openWk } },
+  // LazyVim's window keys, as in my nvim. Taken even with nowhere to go, or the browser would
+  // open its history or jump to the address bar on Windows and Linux.
+  {
+    help: ['Ctrl-H Ctrl-L', 'Window to the left, right'],
+    keys: { 'Ctrl-h': () => windowBeside(-1), 'Ctrl-l': () => windowBeside(1) },
+  },
+  {
+    keys: {
+      ':': () => openLine(':'),
+      '?': () => vimRun('help'),
+      '-': () => {
+        showTree(true);
+        focusWin('tree');
+      },
+      Escape: () => {
+        clearSearch();
+        if (active !== 'buf') focusWin('buf');
+        beacon();
+        echo('');
+      },
+    },
+  },
+  { keys: { i: readonly, a: readonly, o: readonly, d: locked, x: locked } },
+];
+const KEY_RUNS = new Map(KEYS.flatMap(({ keys }) => Object.entries(keys)));
+function keyHelp(): HelpRow[] {
+  return [...KEYS, ...WK].flatMap(({ help }) => (help ? [help] : []));
+}
+
 addEventListener('keydown', (e) => {
   const target = e.target as Element;
   if (
@@ -1311,7 +1314,7 @@ addEventListener('keydown', (e) => {
   )
     promptIn.focus({ preventScroll: true });
   if (!vimOn || target === cmd || target === fzi || e.altKey || e.metaKey) return;
-  let k = e.key;
+  const k = e.key;
   // Shift comes before the G of 5G.
   if (k === 'Shift' || k === 'CapsLock') return;
   // Enter and Space belong to a focused link or button, not to vim.
@@ -1326,120 +1329,16 @@ addEventListener('keydown', (e) => {
     } else wkDo(k);
     return;
   }
-  if (e.ctrlKey) {
-    // LazyVim's window keys, as in my nvim. Taken even with nowhere to go, or the browser
-    // would open its history or jump to the address bar on Windows and Linux.
-    if ((k === 'h' || k === 'l') && !e.shiftKey) {
-      e.preventDefault();
-      typed = NOTHING;
-      const open = openWins();
-      switchWin(open[open.indexOf(active) + (k === 'h' ? -1 : 1)]);
-    }
-    return;
-  }
-  const read = readKey(typed, k);
+  const name = e.ctrlKey ? `Ctrl-${k}` : k;
+  if (e.ctrlKey && !KEY_RUNS.has(name)) return;
+  const read = readKey(typed, name);
   // Like vim's showcmd, the last line shows an unfinished command.
   if (typed !== NOTHING || read.typed !== NOTHING) echo(read.typed.count + read.typed.first);
   typed = read.typed;
-  if (!read.command) return;
-  k = read.command.keys;
-  const { count } = read.command;
-  const n = count ?? 1;
-  if (active === 'tree') {
-    if (k === 'j' || k === 'ArrowDown') {
-      e.preventDefault();
-      tcur = Math.min(TREE.length - 1, tcur + n);
-      drawTree();
-      return;
-    }
-    if (k === 'k' || k === 'ArrowUp') {
-      e.preventDefault();
-      tcur = Math.max(0, tcur - n);
-      drawTree();
-      return;
-    }
-    if (k === 'Enter' || k === 'l') {
-      e.preventDefault();
-      const x = TREE[tcur];
-      if (!x.dir) openTreeItem(x);
-      return;
-    }
-  }
-  const sp = active === 'split' ? splitEl : null;
-  switch (k) {
-    case 'j':
-    case 'ArrowDown':
-      e.preventDefault();
-      if (sp) sp.scrollBy({ top: 24 * n });
-      else move(cur + n);
-      return;
-    case 'k':
-    case 'ArrowUp':
-      e.preventDefault();
-      if (sp) sp.scrollBy({ top: -24 * n });
-      else move(cur - n);
-      return;
-    case 'gg':
-      if (sp) sp.scrollTo({ top: 0 });
-      else move(n - 1, true);
-      return;
-    case 'G':
-      if (sp) sp.scrollTo({ top: sp.scrollHeight });
-      else move(count ? count - 1 : lineCount - 1, true);
-      return;
-    case ']]':
-      nextSec(1);
-      return;
-    case '[[':
-      nextSec(-1);
-      return;
-    case ':':
-      e.preventDefault();
-      openLine(':');
-      return;
-    case '/':
-      e.preventDefault();
-      openLine('/');
-      return;
-    case 'n':
-      step(1);
-      return;
-    case 'N':
-      step(-1);
-      return;
-    case 'Enter':
-      if (active === 'buf') {
-        e.preventDefault();
-        act();
-      }
-      return;
-    case ' ':
-      e.preventDefault();
-      openWk();
-      return;
-    case '-':
-      showTree(true);
-      focusWin('tree');
-      return;
-    case '?':
-      vimRun('help');
-      return;
-    case 'Escape':
-      clearSearch();
-      if (active !== 'buf') focusWin('buf');
-      beacon();
-      echo('');
-      return;
-    case 'i':
-    case 'a':
-    case 'o':
-      echo('-- INSERT -- is disabled. This buffer is readonly.', 'err');
-      return;
-    case 'd':
-    case 'x':
-      echo("E21: Cannot make changes, 'modifiable' is off", 'err');
-      return;
-  }
+  const run = read.command && KEY_RUNS.get(read.command.keys);
+  if (!run) return;
+  e.preventDefault();
+  run(read.command?.count);
 });
 
 /* mouse in vim */

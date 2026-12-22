@@ -13,7 +13,7 @@ export const HOME_DIR = '/home/benny';
 /** Hidden files, as `ls` sees them: only `ls -a` lists `.config/`. */
 const hidden = (path: string) => path.startsWith('.');
 /** `work/oauth-sdks.md` without its directory. */
-const base = (f: string) => f.slice(f.lastIndexOf('/') + 1);
+export const base = (f: string) => f.slice(f.lastIndexOf('/') + 1);
 
 /**
  * The path from home that an input means in cwd, or null outside home: `../about.md` in `~/work`
@@ -170,17 +170,6 @@ export function ghostText(v: string, pool: readonly string[]): string {
   if (!v) return '';
   const hit = pool.find((x) => x.startsWith(v) && x.length > v.length);
   return hit ? hit.slice(v.length) : '';
-}
-
-/** Candidates for vim's `:` line: file names after `:e`, `:edit` or `:open`, else commands. */
-export function vimMatches(v: string, files: readonly string[], cmds: readonly string[]): string[] {
-  const m = /^(e|edit|open) (.*)$/.exec(v);
-  if (m) {
-    return files
-      .filter((f) => f.startsWith(m[2]) || base(f).startsWith(m[2]))
-      .map((f) => `${m[1]} ${f}`);
-  }
-  return cmds.filter((n) => n.startsWith(v));
 }
 
 /**
