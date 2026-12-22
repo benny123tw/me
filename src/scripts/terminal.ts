@@ -1,12 +1,26 @@
 // Client side of the terminal homepage: a small shell, and a read-only vim that `vim .` opens.
 // The file contents are built at build time (src/lib/terminal.ts) and read from #terminal-data.
 
-import { editLine, set, sleepMs, words, type Vars } from '../lib/fish';
+import {
+  err,
+  fail,
+  FISH,
+  fullPath,
+  isPdf,
+  mailView,
+  pageOf,
+  shellPaths,
+  PDF,
+  refusePdf,
+  runBtn,
+  runCommand,
+  shellCommands,
+} from '../lib/commands';
+import { editLine, sleepMs, words, type Vars } from '../lib/fish';
 import { esc } from '../lib/html';
-import { chevron, external } from '../lib/icons';
+import { chevron } from '../lib/icons';
 import {
   completeLine,
-  curlTarget,
   fileToHash,
   fuzzy,
   ghostText,
@@ -33,11 +47,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const data = JSON.parse(byId('terminal-data').textContent ?? '{}') as TerminalData;
 const { files: FILES, notes: NOTES, email: EMAIL, views } = data;
 const FILE_NAMES = Object.keys(FILES);
-/** The résumé is a page and a PDF, so the shell lists it but vim has no such file. */
-const PDF = 'resume.pdf';
-const CURL = 'curl bennyyen.com';
-const PATHS = data.resume ? [...FILE_NAMES, PDF] : FILE_NAMES;
-const isPdf = (path: string) => data.resume && /^(?:~\/|\.\/|\.\.\/)?resume\.pdf$/.test(path);
+const PATHS = shellPaths(data);
 
 /* ================= files ================= */
 
@@ -46,12 +56,6 @@ const hashToFile = (h: string) => fileForHash(FILE_NAMES, h);
 function setHash(h: string) {
   history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
 }
-
-const mailView = (note = '') =>
-  `${note ? `<p class="ok">${note}</p>` : ''}<h2>Say hello</h2><p class="dim">Email is the best way to reach me.</p><p class="mailx">${EMAIL}</p><p><button class="btn" type="button" data-copy>Copy address</button><a class="btn g" href="mailto:${EMAIL}">Open mail app</a><a class="btn g" href="${data.github}">GitHub${external}</a></p>`;
-
-const resumeView = (note = '') =>
-  `${note ? `<p class="err">${note}</p>` : ''}<h2>Résumé</h2><p class="dim">One page, to read here or to keep.</p><p><a class="btn" href="/resume">Read it</a><a class="btn g" href="/${PDF}" download="Benny-Yen-Resume.pdf">Download PDF</a></p>`;
 
 async function copy(text: string): Promise<boolean> {
   try {
@@ -84,7 +88,6 @@ let cwd: Cwd = '~';
 /** The last command's exit code: the next prompt's ❯ is red unless it is 0. */
 let lastStatus = 0;
 
-const FISH = '4.7.1';
 const vars: Vars = new Map([
   ['EDITOR', ['nvim']],
   ['HOME', [HOME_DIR]],
@@ -93,55 +96,6 @@ const vars: Vars = new Map([
   ['version', [FISH]],
 ]);
 
-const NAMES = [
-  'help',
-  'whoami',
-  'ls',
-  'll',
-  'tree',
-  'cat',
-  'less',
-  'bat',
-  'vim',
-  'nvim',
-  'vi',
-  'fetch',
-  'neofetch',
-  'fastfetch',
-  'curl',
-  'git',
-  'man',
-  ...(data.resume ? ['resume'] : []),
-  'open',
-  'mail',
-  'contact',
-  'copy',
-  'cp',
-  'pbcopy',
-  'date',
-  'pwd',
-  'echo',
-  'set',
-  'fish',
-  'type',
-  'which',
-  'sleep',
-  'true',
-  'false',
-  'history',
-  'clear',
-  'cls',
-  'cd',
-  'startx',
-  'sudo',
-  'exit',
-  'logout',
-  'rm',
-  'emacs',
-  'nano',
-  'rain',
-];
-const PATHCMDS = ['cat', 'less', 'bat', 'vim', 'nvim', 'vi', 'ls', 'll', 'cd', 'open'];
 const SHCMDS = [
   'help',
   'whoami',
@@ -171,11 +125,6 @@ const SHCMDS = [
   'type vim',
   'sleep 3',
 ];
-const BUILTINS = ['cd', 'echo', 'exit', 'false', 'history', 'pwd', 'set', 'true', 'type'];
-
-const runBtn = (c: string, key = false) =>
-  `<button type="button" class="run${key ? ' k' : ''}" data-run="${esc(c)}">${esc(c)}</button>`;
-
 const absDir = (input: string) => resolveDir(cwd, input, PATHS);
 
 function hiCmd(v: string, sug = ''): string {
@@ -195,8 +144,7 @@ function hiCmd(v: string, sug = ''): string {
   );
 }
 
-const complete = (v: string) =>
-  completeLine(v, { names: NAMES, pathCmds: PATHCMDS, cwd, files: PATHS });
+const complete = (v: string) => completeLine(v, { commands: COMMANDS, cwd, files: PATHS });
 
 function suggestion(v: string): string {
   if (busy) return '';
@@ -285,12 +233,6 @@ function print(cmdText: string, html = '', code = 0) {
   settle(code);
 }
 
-const err = (html: string) => `<span class="err">${html}</span>`;
-
-function fail(cmdText: string, html: string, code = 1) {
-  print(cmdText, err(html), code);
-}
-
 /** Set while `sleep` runs: ends it early, as Ctrl+C does. */
 let interrupt: (() => void) | null = null;
 
@@ -314,310 +256,93 @@ function sleep(ms: number) {
   pf.classList.add('wait');
 }
 
-/** A path from home, as a command on a button writes it. */
-const typed = (path: string) => (path.startsWith('.') ? `~/${path}` : path);
-const lsBtn = (path: string) => {
-  const dir = path.endsWith('/');
-  const name = path.replace(/\/$/, '');
-  return `<button type="button" class="${dir ? 'd' : 'f'}" data-run="${dir ? 'ls' : path === PDF ? 'open' : 'cat'} ${typed(name)}">${name.slice(name.lastIndexOf('/') + 1)}${dir ? '/' : ''}</button>`;
-};
-
-function lsHtml(arg: string, all: boolean): string | null {
-  const dir = absDir(arg);
-  if (!dir) return null;
-  if (dir === '~/notes')
-    return `<div class="lsn">${NOTES.map((n) => `<div><span class="dim">${n.date}</span>${lsBtn(`notes/${n.file}`)}<em lang="${n.lang}">${esc(n.title)}</em></div>`).join('')}</div><span class="dim">${NOTES.length === 1 ? '1 note' : `${NOTES.length} notes, newest first`}</span>`;
-  const list = listDir(dir, PATHS, all);
-  return `<div class="lsx">${list.map((f) => lsBtn(`${dir}/${f}`.slice(2))).join('')}</div>`;
-}
-
-/** A note's own page, or null for any other file. */
-const pageOf = (f: string) => (f.startsWith('notes/') ? `/${f.replace(/\.md$/, '')}` : null);
-
-function catHtml(f: string) {
-  const page = pageOf(f);
-  return `<div class="cat">${FILES[f].map((l) => `<div>${l.h || '&nbsp;'}</div>`).join('')}</div><p class="dim tail">${page ? `<a class="run k" href="${page}">Read it on its own page</a>` : 'Read it in vim: '}${runBtn(`vim ${typed(f)}`)}</p>`;
-}
-
-/** The hidden `rain`, and what `curl bennyyen.com/rain` does here. */
-function rain(c: string) {
-  print(
-    c,
-    reduce
-      ? '<span class="dim">rain: reduced motion is on, so the desk stays calm.</span>'
-      : '<span class="dim">Rain on the desk. Look outside the window.</span>',
-  );
-  dispatchEvent(new Event('desk:rain'));
-}
-
-/** The real thing answers curl with text (src/lib/curl.ts). Here only my own address resolves. */
-function curl(c: string, args: string[]) {
-  const target = curlTarget(args);
-  if (!target) {
-    print(c, `${err('curl: (2) no URL specified')}  ${runBtn(CURL)}`, 2);
-    return;
-  }
-  const { host, path } = target;
-  if (!/^(?:www\.)?bennyyen\.com$/.test(host)) {
-    print(
-      c,
-      `${err(`curl: (6) Could not resolve host: ${esc(host)}`)}\n<span class="dim">Only my own site is reachable from here.</span> ${runBtn(CURL)}`,
-      6,
-    );
-    return;
-  }
-  const card = (html: string) =>
-    print(
-      c,
-      `<div class="ansi" tabindex="0">${html}</div><p class="dim tail">It works in your own terminal too. <button type="button" class="run k" data-copy="${esc(CURL + (path === '/' ? '' : path))}">Copy the command</button></p>`,
-    );
-  if (path === '/') card(views.curl);
-  else if (path === '/work') card(views.curlWork);
-  else if (path === '/fish') print(c, catHtml('.config/fish/config.fish'));
-  else if (path === '/rain') rain(c);
-  else print(c, `${err('curl: (22) The requested URL returned error: 404')}  ${runBtn(CURL)}`, 22);
-}
-
-function refusePdf(c: string, program: string) {
-  print(c, resumeView(`${program}: ${PDF} is a PDF, not text.`), 1);
-}
+const COMMANDS = shellCommands(data, {
+  vim({ line, name, arg }) {
+    // A directory opens its first file, with the tree beside it.
+    const dir = absDir(arg);
+    if (dir && dir !== '~') {
+      const inside = FILE_NAMES.filter((x) => `~/${x}`.startsWith(`${dir}/`));
+      const [first] = listDir(dir, PATHS);
+      print(line);
+      enterVim(inside.find((x) => `~/${x}` === `${dir}/${first}`) ?? inside[0], true);
+      return;
+    }
+    if (isPdf(arg, data)) return refusePdf(name);
+    const home = !arg || arg === '.';
+    const f = home ? 'README.md' : resolve(arg, cwd);
+    if (!f) return fail(`"${esc(arg)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}`);
+    print(line);
+    enterVim(f, home);
+  },
+  open({ line, arg }) {
+    if (isPdf(arg, data) || (data.resume && arg === 'resume')) {
+      print(line);
+      location.assign(arg === 'resume' ? '/resume' : `/${PDF}`);
+      return;
+    }
+    const f = arg && resolve(arg, cwd);
+    if (!f) return fail(arg ? `open: ${esc(arg)}: No such file` : 'open: which file?');
+    print(line);
+    const page = pageOf(f);
+    if (page) location.assign(page);
+    else enterVim(f, false);
+  },
+  copy({ line }) {
+    void copyMail().then((ok) => {
+      if (ok) print(line, `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`);
+      else print(line, err(`Copy is unavailable here. The address is ${EMAIL}`), 1);
+    });
+  },
+  sleep({ line, arg }) {
+    const ms = sleepMs(arg);
+    if (ms === null) return fail(`sleep: invalid time interval: ${esc(arg)}`);
+    if (ms > 10_000) return fail('sleep: this homepage waits 10 seconds at most');
+    log(line);
+    sleep(ms);
+  },
+  clear() {
+    hist.innerHTML = '';
+    settle();
+  },
+  cd({ arg }) {
+    const dir = absDir(arg || '~');
+    if (!dir) return fail(`cd: The directory '${esc(arg)}' does not exist`);
+    cwd = dir;
+    return { html: '' };
+  },
+  startx({ line }) {
+    startx(line);
+  },
+  rain() {
+    dispatchEvent(new Event('desk:rain'));
+    return {
+      html: `<span class="dim">${reduce ? 'rain: reduced motion is on, so the desk stays calm.' : 'Rain on the desk. Look outside the window.'}</span>`,
+    };
+  },
+});
+const NAMES = COMMANDS.flatMap(({ names }) => names);
 
 function shell(raw: string) {
-  const c = raw.trim().replace(/\s+/g, ' ');
-  if (!c) {
+  const line = raw.trim().replace(/\s+/g, ' ');
+  if (!line) {
     log('');
     return;
   }
-  vars.set('PWD', [cwd.replace('~', HOME_DIR)]).set('status', [String(lastStatus)]);
-  const [h = '', ...r] = words(raw, vars);
-  const a = r.join(' ');
-  if (c !== 'history') shellHist.push(c);
+  vars.set('PWD', [fullPath(cwd)]).set('status', [String(lastStatus)]);
+  const [name = '', ...args] = words(raw, vars);
+  if (line !== 'history') shellHist.push(line);
   shellHistIndex = shellHist.length;
-  switch (h) {
-    case 'help':
-      print(
-        c,
-        `<span class="dim">Click a command or type it.</span>\n${['whoami', 'ls', 'ls -a', 'cat about.md', 'vim .', 'fetch', 'curl bennyyen.com', 'git log', 'man benny', ...(data.resume ? ['resume'] : []), 'mail', 'date', 'sleep 3', 'clear'].map((x) => runBtn(x, x === 'vim .')).join('')}\n<span class="dim">Tab completes · → accepts the grey suggestion · ↑ ↓ walk history · cd work to move around.\nIt’s fish, so set, type and $status work too. ls -a shows hidden files: my own setup is in ~/.config/fish.\nCtrl+C stops sleep. Ctrl+U clears the line up to the cursor, Ctrl+K clears the rest, and Ctrl+Y puts it back.\nA few commands are not listed here. The man page gives one away.</span>`,
-      );
-      return;
-    case 'whoami':
-      print(c, views.whoami);
-      return;
-    case 'ls':
-    case 'll':
-    case 'tree': {
-      const flags = r.filter((x) => x.startsWith('-'));
-      const dir = r.filter((x) => !x.startsWith('-')).join(' ');
-      const all = flags.some((x) => x === '--all' || /^-\w*[aA]/.test(x));
-      const html = lsHtml(dir, all);
-      if (html === null)
-        fail(c, `${h === 'tree' ? 'tree' : 'ls'}: ${esc(dir)}: No such file or directory`);
-      else print(c, html);
-      return;
-    }
-    case 'cat':
-    case 'less':
-    case 'bat': {
-      if (isPdf(a)) {
-        refusePdf(c, h);
-        return;
-      }
-      if (a && absDir(a)) {
-        fail(c, `${h}: ${esc(a)}: Is a directory`);
-        return;
-      }
-      const f = resolve(a, cwd);
-      if (f) print(c, catHtml(f));
-      else fail(c, `${h}: ${esc(a)}: No such file or directory`);
-      return;
-    }
-    case 'vim':
-    case 'nvim':
-    case 'vi': {
-      // A directory opens its first file, with the tree beside it.
-      const dir = absDir(a);
-      if (dir && dir !== '~') {
-        const inside = FILE_NAMES.filter((x) => `~/${x}`.startsWith(`${dir}/`));
-        const [first] = listDir(dir, PATHS);
-        print(c);
-        enterVim(inside.find((x) => `~/${x}` === `${dir}/${first}`) ?? inside[0], true);
-        return;
-      }
-      if (isPdf(a)) {
-        refusePdf(c, h);
-        return;
-      }
-      const f = !a || a === '.' ? 'README.md' : resolve(a, cwd);
-      if (!f) {
-        fail(c, `"${esc(a)}" [New] — this homepage is readonly. Try ${runBtn('vim .')}`);
-        return;
-      }
-      print(c);
-      enterVim(f, !a || a === '.');
-      return;
-    }
-    case 'resume':
-      if (!data.resume) break;
-      print(c, resumeView());
-      return;
-    case 'open': {
-      if (isPdf(a) || (data.resume && a === 'resume')) {
-        print(c);
-        location.assign(a === 'resume' ? '/resume' : `/${PDF}`);
-        return;
-      }
-      const f = a && resolve(a, cwd);
-      if (!f) {
-        fail(c, a ? `open: ${esc(a)}: No such file` : 'open: which file?');
-        return;
-      }
-      print(c);
-      const page = pageOf(f);
-      if (page) location.assign(page);
-      else enterVim(f, false);
-      return;
-    }
-    case 'fetch':
-      print(c, views.fetch);
-      return;
-    // Not listed anywhere: the site reports on itself, for whoever tries the real command.
-    case 'neofetch':
-    case 'fastfetch':
-      print(c, views.neofetch);
-      return;
-    case 'git':
-      if (a.startsWith('log')) print(c, views.log);
-      else fail(c, `git: '${esc(a)}' is not available here. Try git log`);
-      return;
-    case 'man':
-      if (!a || a === 'benny') print(c, views.man);
-      else fail(c, `No manual entry for ${esc(a)}`);
-      return;
-    case 'mail':
-    case 'contact':
-      print(c, mailView());
-      return;
-    case 'copy':
-    case 'cp':
-    case 'pbcopy':
-      void copyMail().then((ok) => {
-        if (ok) print(c, `<span class="ok">✓ ${EMAIL} copied to clipboard</span>`);
-        else fail(c, `Copy is unavailable here. The address is ${EMAIL}`);
-      });
-      return;
-    case 'date':
-      print(
-        c,
-        `${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', dateStyle: 'full', timeStyle: 'short' }).format(new Date())} (Taipei)`,
-      );
-      return;
-    case 'pwd':
-      print(c, cwd.replace('~', HOME_DIR));
-      return;
-    case 'echo':
-      print(c, esc(a));
-      return;
-    case 'set': {
-      const { out, code } = set(r, vars);
-      print(c, code ? err(esc(out)) : esc(out), code);
-      return;
-    }
-    case 'fish':
-      print(
-        c,
-        /^(?:-v|--version)$/.test(a)
-          ? `fish, version ${FISH}`
-          : `Welcome to fish, the friendly interactive shell\nType ${runBtn('help')} for instructions on how to use fish`,
-      );
-      return;
-    case 'type':
-    case 'which': {
-      if (NAMES.includes(a))
-        print(
-          c,
-          h === 'type'
-            ? `${a} is ${BUILTINS.includes(a) ? 'a builtin' : `/usr/bin/${a}`}`
-            : `/usr/bin/${a}`,
-        );
-      else if (h === 'type') fail(c, `type: Could not find '${esc(a)}'`);
-      else print(c, '', 1);
-      return;
-    }
-    case 'sleep': {
-      const ms = sleepMs(a);
-      if (ms === null || ms > 10_000) {
-        fail(
-          c,
-          `sleep: ${ms === null ? `invalid time interval: ${esc(a)}` : 'this homepage waits 10 seconds at most'}`,
-        );
-        return;
-      }
-      log(c);
-      sleep(ms);
-      return;
-    }
-    case 'true':
-    case 'false':
-      print(c, '', h === 'true' ? 0 : 1);
-      return;
-    case 'history':
-      print(
-        c,
-        shellHist.map((x, i) => `${String(i + 1).padStart(4)}  ${esc(x)}`).join('\n') ||
-          '<span class="dim">(empty)</span>',
-      );
-      return;
-    case 'clear':
-    case 'cls':
-      hist.innerHTML = '';
-      settle();
-      return;
-    case 'cd': {
-      const t = absDir(a || '~');
-      if (!t) {
-        fail(c, `cd: The directory '${esc(a)}' does not exist`);
-        return;
-      }
-      log(c);
-      cwd = t;
-      settle();
-      return;
-    }
-    case 'startx':
-      startx(c);
-      return;
-    case 'sudo':
-      if (a === 'hire benny')
-        print(
-          c,
-          `<span class="ok">[sudo] password for recruiter: not needed ✓</span>\n${mailView()}`,
-        );
-      else fail(c, 'benny is not in the sudoers file. This incident will be reported.');
-      return;
-    case 'rm':
-      fail(c, 'rm: refusing to remove anything from a homepage. Nice try.');
-      return;
-    case 'exit':
-    case 'logout':
-      print(c, `<span class="dim">There's no leaving. But you can ${runBtn('mail')}</span>`);
-      return;
-    case 'rain':
-      rain(c);
-      return;
-    case 'curl':
-      curl(c, r);
-      return;
-    case 'emacs':
-    case 'nano':
-      print(
-        c,
-        `<span class="dim">${h}? Bold choice. This machine only has vim. ${runBtn('vim .', true)}</span>`,
-        127,
-      );
-      return;
-  }
-  if (!h) fail(c, 'fish: The expanded command was empty.', 123);
-  else print(c, `${err(`fish: Unknown command: ${esc(h)}`)}  ${runBtn('help')}`, 127);
+  const output = runCommand({
+    line,
+    name,
+    args,
+    site: data,
+    cwd,
+    vars,
+    history: shellHist,
+    commands: COMMANDS,
+  });
+  if (output) print(line, output.html, output.code);
 }
 
 pf.addEventListener('submit', (e) => {
@@ -776,7 +501,7 @@ sh.addEventListener('click', (e) => {
   if (copied === '') {
     void copyMail().then((ok) => {
       if (ok) print('copy', '<span class="ok">✓ copied</span>');
-      else fail('copy', 'Copy is unavailable here.');
+      else print('copy', err('Copy is unavailable here.'), 1);
     });
     return;
   }
@@ -1114,7 +839,7 @@ function vimRun(raw: string) {
       return;
     case 'mail':
     case 'contact':
-      openSplit('mail', mailView());
+      openSplit('mail', mailView(data));
       return;
     case 'cp':
     case 'yank':
@@ -1182,7 +907,7 @@ function vimRun(raw: string) {
       return;
     case 'sudo':
       if (a === 'hire benny')
-        openSplit('mail', mailView('[sudo] password for recruiter: not needed ✓'));
+        openSplit('mail', mailView(data, '[sudo] password for recruiter: not needed ✓'));
       else echo('benny is not in the sudoers file.', 'err');
       return;
   }

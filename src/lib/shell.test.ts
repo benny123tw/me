@@ -12,6 +12,7 @@ import {
   resolveFile,
   took,
   vimMatches,
+  type Completable,
 } from './shell';
 
 // The same shape as the site's file system (src/lib/terminal.ts).
@@ -199,11 +200,16 @@ describe('listDir', () => {
 });
 
 describe('completeLine', () => {
-  const names = ['cat', 'cd', 'clear', 'echo', 'vim'];
-  const pathCmds = ['cat', 'cd', 'vim'];
-  const home = { names, pathCmds, cwd: '~', files: FILES };
-  const work = { names, pathCmds, cwd: '~/work', files: FILES };
-  const fish = { names, pathCmds, cwd: '~/.config/fish', files: FILES };
+  const commands: Completable[] = [
+    { names: ['cat'], completes: 'files' },
+    { names: ['cd'], completes: 'directories' },
+    { names: ['clear'] },
+    { names: ['echo'] },
+    { names: ['vim'], completes: 'files' },
+  ];
+  const home = { commands, cwd: '~', files: FILES };
+  const work = { commands, cwd: '~/work', files: FILES };
+  const fish = { commands, cwd: '~/.config/fish', files: FILES };
 
   it('completes command names before the first space', () => {
     expect(completeLine('c', home)).toEqual(['cat', 'cd', 'clear']);
@@ -216,7 +222,7 @@ describe('completeLine', () => {
     expect(completeLine('vim o', work)).toEqual(['vim oauth-sdks.md']);
   });
 
-  it('offers only directories to cd', () => {
+  it('offers only directories to commands that take one', () => {
     expect(completeLine('cd ', home)).toEqual(['cd notes/', 'cd work/']);
     expect(completeLine('cd ', work)).toEqual(['cd ../']);
   });
