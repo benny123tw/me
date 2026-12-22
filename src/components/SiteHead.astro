@@ -1,4 +1,6 @@
 ---
+import { deskColor, type ThemeColor } from '../lib/palette';
+
 interface Props {
   title: string;
   description: string;
@@ -7,8 +9,7 @@ interface Props {
   published?: Date;
   /** Lets feed readers find the notes. */
   feed?: boolean;
-  themeLight?: string;
-  themeDark?: string;
+  themeColor?: ThemeColor;
 }
 
 const {
@@ -17,8 +18,7 @@ const {
   noIndex = false,
   published,
   feed,
-  themeLight = '#e4dcff',
-  themeDark = '#0e0b18',
+  themeColor = deskColor,
 } = Astro.props;
 // Pages are built as files (astro.config.ts), so the path ends in .html: drop it, and index too.
 const path = Astro.url.pathname.replace(/(index)?\.html$/, '');
@@ -31,8 +31,8 @@ const image = new URL('/og.png', Astro.site ?? Astro.url.origin);
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content={description} />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content={themeLight} media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content={themeDark} media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)" />
 {noIndex && <meta name="robots" content="noindex" />}
 <link rel="canonical" href={canonical} />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />

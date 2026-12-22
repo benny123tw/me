@@ -3,7 +3,7 @@
    the other end. src/scripts/profile.ts pauses the previews that are off screen. */
 .world {
   --card: light-dark(#161616, #1a1a1a);
-  --row: light-dark(#0e0e0e, #1a1a1a);
+  --row: light-dark(var(--dark), #1a1a1a);
   --loop: 9s var(--ease) infinite;
 }
 .world [data-anim].wait *,
@@ -40,7 +40,7 @@
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
   background: var(--card);
-  color: #f1f1ec;
+  color: var(--on-dark);
   padding: 28px 28px 34px;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
 }
@@ -110,7 +110,7 @@
 .ow-quote figcaption {
   margin-top: 6px;
   font-size: 15px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .ow-tools {
   display: flex;
@@ -158,7 +158,7 @@
 }
 .ow-links .btn.k {
   background: #2b2b2b;
-  color: #f1f1ec;
+  color: var(--on-dark);
 }
 
 /* smaller contributions, one per row */
@@ -186,7 +186,7 @@
   min-height: 62px;
   padding: 8px 30px;
   background: var(--row);
-  color: #f1f1ec;
+  color: var(--on-dark);
   text-decoration: none;
   clip-path: var(--cut);
   transition:
@@ -202,7 +202,7 @@
 }
 .ow-feed small {
   font-size: 15px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .ow-feed .ext {
   width: 13px;
@@ -348,7 +348,7 @@
   width: 26px;
   height: 26px;
   background: var(--y);
-  color: #0e0e0e;
+  color: var(--on-y);
   animation: ow-pop var(--loop);
   animation-delay: calc(var(--i) * 0.18s);
   animation-fill-mode: backwards;
@@ -401,7 +401,7 @@
   bottom: 10px;
   text-align: center;
   font: 700 16px/1.1 var(--disp);
-  color: #f1f1ec;
+  color: var(--on-dark);
 }
 @keyframes ow-pop {
   0%,
@@ -481,12 +481,12 @@
   padding: 3px 14px;
   font: 700 16px/1.5 var(--disp);
   background: #262626;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
   animation: ow-tab 9s linear calc(var(--i) * 3s - 9s) infinite;
 }
 .ow-pms span:first-child {
   background: var(--y);
-  color: #0e0e0e;
+  color: var(--on-y);
 }
 @keyframes ow-turn {
   0%,
@@ -505,16 +505,16 @@
   0%,
   33% {
     background: var(--y);
-    color: #0e0e0e;
+    color: var(--on-y);
   }
   33.4%,
   99.9% {
     background: #262626;
-    color: #a4a49d;
+    color: var(--on-dark-mut);
   }
   100% {
     background: var(--y);
-    color: #0e0e0e;
+    color: var(--on-y);
   }
 }
 
@@ -728,7 +728,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: var(--gap);
   font: 700 16px/1.5 var(--disp);
-  color: #f1f1ec;
+  color: var(--on-dark);
   white-space: nowrap;
 }
 .ow-cols span::before {
@@ -744,7 +744,7 @@
   background: #ffb057;
 }
 .ow-cols span:nth-child(3)::before {
-  background: #a4a49d;
+  background: var(--on-dark-mut);
 }
 .ow-task {
   position: absolute;
@@ -757,7 +757,7 @@
     sans-serif;
   background: #1d1d1d;
   border: 1px solid #3a3a3a;
-  color: #f1f1ec;
+  color: var(--on-dark);
 }
 .ow-task small {
   display: block;
@@ -770,13 +770,13 @@
 .ow-task.b {
   left: auto;
   right: 18px;
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .ow-task.hot {
   top: 50px;
   z-index: 1;
   background: var(--y);
-  color: #0e0e0e;
+  color: var(--on-y);
   transform: translateX(calc(100% + var(--gap)));
   animation: ow-move var(--loop);
 }
@@ -789,8 +789,8 @@
   font:
     600 14px/1.35 Barlow,
     sans-serif;
-  background: #f1f1ec;
-  color: #0e0e0e;
+  background: var(--on-dark);
+  color: var(--dark);
   animation: ow-ask 9s ease infinite;
 }
 @keyframes ow-move {
@@ -859,7 +859,7 @@
 }
 .ow-pick span + span,
 .ow-rule {
-  color: #a4a49d;
+  color: var(--on-dark-mut);
 }
 .ow-pick b {
   font-weight: 400;
@@ -872,7 +872,7 @@
 }
 @keyframes ow-hook {
   0% {
-    color: #a4a49d;
+    color: var(--on-dark-mut);
   }
   85% {
     color: var(--y);

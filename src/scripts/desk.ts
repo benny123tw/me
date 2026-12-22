@@ -49,7 +49,7 @@ interface Palette {
   light: Rgb;
 }
 
-// Base dots match --dots in terminal.css for each colour scheme.
+// Base dots match --dots in base.css for each colour scheme.
 const DARK: Palette = {
   base: { r: 255, g: 255, b: 255 },
   alpha: 0.07,

@@ -1,6 +1,7 @@
 // Vim's windows: the file tree, the file and a split, the line at the bottom, and which one has the
 // cursor. What is in the file is in buffer.ts.
 
+import { ONE_WINDOW } from '../../../lib/breakpoints';
 import { esc } from '../../../lib/html';
 import { listDir, type Cwd } from '../../../lib/shell';
 import { NOTHING, openWindows, readKey, type Win } from '../../../lib/vim';
@@ -26,7 +27,8 @@ let typed = NOTHING;
 /** The entry under the cursor in the tree. */
 export let tcur = 0;
 
-export const narrow = () => innerWidth < 900;
+const oneWindow = matchMedia(ONE_WINDOW);
+export const narrow = () => oneWindow.matches;
 
 /* last line */
 export function echo(t: string, kind: '' | 'ok' | 'err' = '') {

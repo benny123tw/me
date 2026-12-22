@@ -1,28 +1,28 @@
-// Syntax colours for code blocks, from the terminal's palette (src/styles/terminal.css). Used by
-// Astro for the note pages (astro.config.ts) and by src/lib/highlight.ts for the terminal.
+// Syntax colours for code blocks, from the terminal's palette (palette.ts). Used by Astro for
+// the note pages (astro.config.ts) and by src/lib/highlight.ts for the terminal.
 
 import type { ThemeRegistration } from 'shiki';
+import { palette } from './palette';
 
-const TX = '#e6e2f2';
 const token = (foreground: string, ...scope: string[]) => ({ scope, settings: { foreground } });
 
 export const codeTheme: ThemeRegistration = {
   name: 'bennyyen',
   type: 'dark',
-  bg: '#14121c',
-  fg: TX,
+  bg: palette.bg,
+  fg: palette.tx,
   settings: [
-    { settings: { foreground: TX, background: '#14121c' } },
-    token('#8f89a8', 'comment', 'punctuation.definition.comment'),
-    token('#ff5f87', 'keyword', 'storage', 'keyword.operator.expression'),
-    token(TX, 'keyword.operator', 'punctuation', 'meta.brace'),
-    token('#ffd866', 'string', 'punctuation.definition.string'),
-    token('#b9a5ff', 'constant', 'support.constant', 'constant.numeric', 'constant.language'),
-    token('#3ddc97', 'entity.name.function', 'entity.name.command', 'support.function'),
-    token('#78dcff', 'entity.name.type', 'entity.name.class', 'support.type', 'support.class'),
-    token('#78dcff', 'entity.name.tag', 'support.type.property-name', 'variable.other.property'),
-    token('#ff9e64', 'entity.other.attribute-name', 'variable.parameter'),
-    token('#3ddc97', 'markup.inserted'),
-    token('#ff5f87', 'markup.deleted'),
+    { settings: { foreground: palette.tx, background: palette.bg } },
+    token(palette.dim, 'comment', 'punctuation.definition.comment'),
+    token(palette.pink, 'keyword', 'storage', 'keyword.operator.expression'),
+    token(palette.tx, 'keyword.operator', 'punctuation', 'meta.brace'),
+    token(palette.yel, 'string', 'punctuation.definition.string'),
+    token(palette.lav, 'constant', 'support.constant', 'constant.numeric', 'constant.language'),
+    token(palette.mint, 'entity.name.function', 'entity.name.command', 'support.function'),
+    token(palette.cy, 'entity.name.type', 'entity.name.class', 'support.type', 'support.class'),
+    token(palette.cy, 'entity.name.tag', 'support.type.property-name', 'variable.other.property'),
+    token(palette.org, 'entity.other.attribute-name', 'variable.parameter'),
+    token(palette.mint, 'markup.inserted'),
+    token(palette.pink, 'markup.deleted'),
   ],
 };
