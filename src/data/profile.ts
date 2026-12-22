@@ -38,6 +38,16 @@ export const talk = {
   after: ' (in Chinese).',
 };
 
+/** Talks I gave inside the company, so there is nothing public to link to. */
+export const ownTalks = {
+  intro: 'Talks I gave at work, with slides made in Slidev.',
+  items: [
+    { title: 'TDD', text: 'An introduction to test-driven development.' },
+    { title: 'Gitea Actions', text: 'An introduction to Gitea’s built-in CI.' },
+    { title: 'HITCON 2025', text: 'What I saw and heard at the security conference.' },
+  ],
+};
+
 export interface OutsideItem {
   title: string;
   /** Plain text, with an optional link in the middle. */

@@ -84,4 +84,5 @@ education:
     end: TODO
 
 community:
+  - Talks at work on TDD, Gitea Actions and what I saw at HITCON 2025.
   - Volunteer at v-conf Taiwan 2026, the Vue conference in Taiwan.

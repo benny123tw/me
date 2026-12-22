@@ -11,6 +11,7 @@ import {
   location,
   name,
   outside,
+  ownTalks,
   role,
   talk,
   timezone,
@@ -153,7 +154,7 @@ export async function terminalData(): Promise<TerminalData> {
   readme.blank();
   readme.heading(2, 'More');
   readme.line(
-    `${dim('- ')}<a data-file="about.md">about.md</a>  ${dim('Path, and life outside work')}`,
+    `${dim('- ')}<a data-file="about.md">about.md</a>  ${dim('Path, talks, and life outside work')}`,
     {
       file: 'about.md',
       vt: 'Enter to open',
@@ -182,6 +183,11 @@ export async function terminalData(): Promise<TerminalData> {
     await about.markdown(stage.body ?? '');
     about.blank();
   }
+  about.heading(2, 'Talks');
+  about.line(esc(ownTalks.intro));
+  for (const { title, text } of ownTalks.items)
+    about.line(`${mk('- ')}${bold(title)}${dim(':')} ${esc(text)}`);
+  about.blank();
   about.heading(2, 'Outside work');
   for (const { title, text } of outside(notes.length > 0)) {
     const [before, site, after = ''] = text;
