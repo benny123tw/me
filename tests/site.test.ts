@@ -94,6 +94,31 @@ describe('the terminal', () => {
     await page.getByText('Ln 2/').waitFor();
   });
 
+  it('moves through the file tree', async () => {
+    const page = await open('/#about');
+    const entries = page.locator('#trl button');
+    await press(page, '-', 'Shift+G');
+    expect(await entries.last().getAttribute('class')).toContain('tc');
+    await press(page, 'g', 'g');
+    expect(await entries.first().getAttribute('class')).toContain('tc');
+  });
+
+  it('scrolls a split with gg, G and counts', async () => {
+    const page = await open('/#about');
+    await press(page, '?');
+    const split = page.locator('#split');
+    await split.getByText('normal mode').waitFor();
+    const scrolled = () => split.evaluate((el) => Math.round(el.scrollTop));
+    const bottom = await split.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(bottom).toBeGreaterThan(50);
+    await press(page, 'Shift+G');
+    await expect.poll(scrolled).toBeCloseTo(bottom, -1);
+    await press(page, 'g', 'g');
+    await expect.poll(scrolled).toBe(0);
+    await press(page, '9', '9', '9', 'Shift+G');
+    await expect.poll(scrolled).toBeCloseTo(bottom, -1);
+  });
+
   it('finds a file by name', async () => {
     const page = await open('/#about');
     await press(page, 'Space', 'Space');

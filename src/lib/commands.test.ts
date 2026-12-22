@@ -18,6 +18,7 @@ const SITE: TerminalData = {
   github: 'https://github.com/example',
   views: {
     whoami: 'WHOAMI',
+    who: 'WHO',
     fetch: 'FETCH',
     neofetch: 'NEOFETCH',
     log: 'LOG',
