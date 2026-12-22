@@ -26,11 +26,9 @@ lesson: >-
 - Rewrote a JavaScript pull request title check in TypeScript, by hand, before coding agents were up
   to it. Gitea lacked much of what the original needed, so I tested what our runner could do and
   built around that.
-- Connected Claude Code’s review and security actions, and Cisco’s skill-scanner, to our own model
-  gateway.
-- Learned where Claude Code helps most in CI. Full reviews of every pull request were slow and used a
-  lot of tokens, so now it mostly runs security reviews, triages new issues, and answers ones we
-  have seen before.
+- Brought Claude Code into CI to review pull requests, run security reviews, triage new issues, and
+  answer ones we have seen before. It runs on our own model gateway, and so does Cisco’s
+  skill-scanner, which checks our agent skills.
 - Moved a legacy project from Drone to Gitea Actions and fixed what lint errors I could. It taught
   me to ask first how much upkeep a project still deserves.
 - Keep our tooling current, checking what leading open source projects use first.
