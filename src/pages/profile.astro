@@ -10,6 +10,7 @@ import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import { getCollection, render } from 'astro:content';
 import Mark from '../components/Mark.astro';
+import OpenWorld from '../components/OpenWorld.astro';
 import SiteHead from '../components/SiteHead.astro';
 import {
   email,
@@ -72,6 +73,9 @@ const year = new Date().getFullYear();
       </a>
       <nav class="tabs" aria-label="Sections">
         <a href="#loadout">Loadout</a>
+        <a class="wide" href="#world">
+          Open world
+        </a>
         <a href="#lore">Lore</a>
         <a href="#party">Party up</a>
       </nav>
@@ -333,6 +337,8 @@ const year = new Date().getFullYear();
           </p>
         </div>
       </section>
+
+      <OpenWorld />
 
       <section class="band lore" id="lore" aria-labelledby="lore-h">
         <div class="wrap">

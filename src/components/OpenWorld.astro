@@ -1,0 +1,88 @@
+---
+// The open-source section of /profile, from src/data/open-source.ts.
+import { assists, builds, bumpkin, fixes, intro } from '../data/open-source';
+import { external } from '../lib/icons';
+import WorldPreview from './WorldPreview.astro';
+import WorldStory from './WorldStory.astro';
+import '../styles/open-world.css';
+---
+
+<section class="band world" id="world" aria-labelledby="world-h">
+  <div class="wrap">
+    <div class="ow-head">
+      <h2 id="world-h">Open world</h2>
+      <p>{intro}</p>
+    </div>
+
+    <div class="ow-pair">
+      {assists.map((story) => (
+        <WorldStory story={story} layout="stack" />
+      ))}
+    </div>
+
+    <h3 class="ow-h">More assists</h3>
+    <ul class="ow-feed" data-anim>
+      {fixes.map((fix, i) => (
+        <li style={`--i:${i}`}>
+          <a href={fix.href}>
+            <svg class="ow-merge" viewBox="0 0 22 22" aria-hidden="true">
+              <path d="M6 8v6M6 8c1 4 4 5 7 5"></path>
+              <circle cx="6" cy="5" r="2.6"></circle>
+              <circle cx="6" cy="17" r="2.6"></circle>
+              <circle cx="16" cy="13" r="2.6"></circle>
+            </svg>
+            <b>{fix.name}</b>
+            <span class="ow-long">{fix.text}</span>
+            <span class="ow-short">{fix.short}</span>
+            <small>{fix.when}</small>
+            <Fragment set:html={external} />
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <h3 class="ow-h">My builds</h3>
+    <div class="ow-builds">
+      {builds.map((story, i) => (
+        <WorldStory story={story} layout={i % 2 ? 'left' : 'right'} />
+      ))}
+      <details class="ow-row">
+        <summary>
+          <b>{bumpkin.name}</b>
+          <span>{bumpkin.lead}</span>
+          <small>{bumpkin.kind}</small>
+          <svg class="ow-chev" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="m3 6 5 5 5-5"></path>
+          </svg>
+        </summary>
+        <div class="ow-card left">
+          <WorldPreview id={bumpkin.id} />
+          <div class="ow-txt">
+            {bumpkin.rest.map((text) => (
+              <p class="ow-lead">
+                {text.map((t) => (typeof t === 'string' ? t : <a href={t.href}>{t.label}</a>))}
+              </p>
+            ))}
+            <ul class="ow-tools" aria-label="Made with">
+              {bumpkin.tools?.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+            <code class="ow-install">
+              <span aria-hidden="true">$ </span>
+              {bumpkin.install}
+            </code>
+            <p class="ow-links">
+              {bumpkin.links.map((l) => (
+                <a class="btn" href={l.href}>
+                  {l.label}
+                  <Fragment set:html={external} />
+                </a>
+              ))}
+            </p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>

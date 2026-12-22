@@ -219,7 +219,8 @@ kbd {
 }
 @media (max-width: 760px) {
   .logo span,
-  .pill .t {
+  .pill .t,
+  .tabs .wide {
     display: none;
   }
   .top {

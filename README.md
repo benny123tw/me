@@ -29,6 +29,7 @@ pnpm check
 - `src/content/resume/resume.yaml`: the résumé, shown at `/resume` and printed to `/resume.pdf`. See [Résumé](#résumé).
 - `src/content/path/*.md`: career stages, shown in `about.md` and `git log`.
 - `src/data/profile.ts`: name, role, email, introduction and the outside-work items.
+- `src/data/open-source.ts`: the open-source stories on `/profile` and in the terminal's `open-source.md`.
 
 The schema in `src/content.config.ts` makes `pnpm check` and `pnpm build` fail on a missing or misspelled field.
 

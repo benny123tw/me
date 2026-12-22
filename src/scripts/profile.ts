@@ -179,7 +179,23 @@ export function startProfile() {
     },
     { rootMargin: '-45% 0px -50% 0px' },
   );
-  for (const id of ['loadout', 'lore', 'party']) sections.observe(byId(id));
+  for (const id of ['loadout', 'world', 'lore', 'party']) sections.observe(byId(id));
+
+  /* open world: stories fold on a phone, and a preview plays only while it is on screen */
+  const stories = document.querySelectorAll<HTMLDetailsElement>('.ow-more');
+  const phone = matchMedia('(max-width: 760px)');
+  const fold = () => {
+    for (const story of stories) story.open = !phone.matches;
+  };
+  fold();
+  phone.addEventListener('change', fold);
+  const previews = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.classList.toggle('wait', !e.isIntersecting);
+  });
+  for (const el of document.querySelectorAll('[data-anim]')) {
+    el.classList.add('wait');
+    previews.observe(el);
+  }
 
   /* copy */
   const copy = byId<HTMLButtonElement>('copy');
