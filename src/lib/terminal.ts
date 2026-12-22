@@ -1,8 +1,9 @@
 // Builds the read-only file system the terminal homepage shows: README.md, about.md, contact.md,
-// notes/<id>.md, work/<id>.md and my fish setup in .config/. Everything comes from the content
-// collections, src/data/profile.ts and src/dotfiles/.
+// open-source.md, notes/<id>.md, work/<id>.md and my fish setup in .config/. Everything comes from
+// the content collections, src/data/ and src/dotfiles/.
 
 import { getCollection } from 'astro:content';
+import { assists, builds, bumpkin, fixes, intro, type Story, type Text } from '../data/open-source';
 import {
   email,
   games,
@@ -111,6 +112,32 @@ function listItems(d: Doc, items: Item[]) {
   }
 }
 
+const rich = (text: Text) =>
+  text.map((t) => (typeof t === 'string' ? esc(t) : link(t.label, t.href))).join('');
+
+/** One entry of open-source.md: the story, then its links, each on a line Enter can follow. */
+function story(d: Doc, { name, kind, lead, rest, quote, lesson, install, links }: Story) {
+  d.heading(3, name, {}, `  ${code(kind)}`);
+  d.line(esc(lead));
+  for (const text of rest) {
+    const site = text.find((t) => typeof t !== 'string');
+    d.line(rich(text), site ? { href: site.href, vt: 'Enter to open' } : {});
+  }
+  if (quote) d.line(`${dim('> ')}<span class="em">“${esc(quote.text)}”</span> ${dim(quote.by)}`);
+  if (lesson) {
+    const site = lesson.find((t) => typeof t !== 'string');
+    d.line(
+      `${dim('> ')}${bold('Lesson')}${dim(':')} ${rich(lesson)}`,
+      site ? { href: site.href, vt: 'Enter to open' } : {},
+    );
+  }
+  if (install) d.line(`${dim('$ ')}${code(install)}`);
+  for (const l of links) {
+    d.line(`${dim('→ ')}${link(l.label, l.href)}`, { href: l.href, vt: 'Enter to open' });
+  }
+  d.blank();
+}
+
 /** The config files `pnpm dotfiles` copied, by their path from this folder. */
 const dotfiles = import.meta.glob<string>('../dotfiles/**/*', {
   query: '?raw',
@@ -173,6 +200,13 @@ export async function terminalData(): Promise<TerminalData> {
       vt: 'Enter to open',
     },
   );
+  readme.line(
+    `${dim('- ')}<a data-file="open-source.md">open-source.md</a>  ${dim('Fixes for tools I use, and tools I built')}`,
+    {
+      file: 'open-source.md',
+      vt: 'Enter to open',
+    },
+  );
   if (resume)
     readme.line(`${dim('- ')}<a data-href="/resume">resume.pdf</a>  ${dim('One page')}`, {
       href: '/resume',
@@ -223,6 +257,28 @@ export async function terminalData(): Promise<TerminalData> {
     vt: 'Enter to open GitHub',
   });
   files['contact.md'] = contact.lines;
+
+  // open-source.md
+  const open = new Doc();
+  open.heading(1, 'Open source');
+  open.line(esc(intro.replace(/^Open source: (.)/, (_, c: string) => c.toUpperCase())));
+  open.blank();
+  open.heading(2, 'Assists');
+  for (const entry of assists) story(open, entry);
+  for (const { name: project, text, when, href } of fixes) {
+    open.line(`${mk('- ')}${link(project, href)}${dim(':')} ${esc(text)} ${dim(when)}`, {
+      href,
+      vt: 'Enter to open',
+    });
+  }
+  open.blank();
+  open.heading(2, 'My builds');
+  for (const entry of [...builds, bumpkin]) story(open, entry);
+  open.line(`${dim('← ')}<a data-file="README.md">back to README.md</a>`, {
+    file: 'README.md',
+    vt: 'Enter to go back',
+  });
+  files['open-source.md'] = open.lines;
 
   // notes/<id>.md and work/<id>.md, with the frontmatter left in view like real source files.
   for (const note of notes) {
