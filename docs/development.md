@@ -37,6 +37,10 @@ Use `.astro` components for static content. A `.vue` component ships JavaScript 
 
 The social preview image `public/og.png` is rendered from `scripts/og/og.html` by `pnpm og`, which needs a local Chrome too. Run it again after changing the name or role.
 
+`pnpm icons` draws `apple-touch-icon.png` and `favicon.ico` from `public/favicon.svg`, also with a local Chrome. Run it again after changing the mark.
+
+`src/pages/sitemap.xml.ts` lists the pages for search engines, and `public/robots.txt` points to it. Notes and the résumé join on their own once they are not drafts; add any other new page there.
+
 Code blocks are coloured by Shiki with the theme in `src/lib/code-theme.ts`, on the note pages and in the terminal.
 
 Fonts (JetBrains Mono, Space Grotesk, and Hanken Grotesk for notes and the résumé) are self-hosted through Fontsource. The production `site` in `astro.config.ts` is <https://bennyyen.com>; PR builds override it with their preview address through `SITE_URL`.
