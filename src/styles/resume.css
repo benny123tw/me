@@ -1,5 +1,5 @@
 /* The résumé (/resume). The page and the PDF share one set of sizes, multiplied by --k: larger to
-   read on the site, smaller to fit a sheet of A4. Loaded after notes.css, which has the paper. */
+   read on the site, smaller to fit a sheet of A4. The paper is in notes.css. */
 .cv {
   --k: 1.2;
   max-width: 800px;
@@ -135,37 +135,36 @@
   }
 }
 
-/* One sheet of A4. Text that does not fit starts a second page, which fails the build.
-   The shared styles may load last, so the selectors here are more specific than theirs. */
+/* One sheet of A4. Text that does not fit starts a second page, which fails the build. */
 @page {
   size: A4;
   margin: 0;
 }
 @media print {
-  html:root {
+  :root {
     color-scheme: only light;
   }
-  html body {
+  body {
     background: #fff;
     min-height: 0;
   }
   .desk-bg,
   .desk-glow,
-  .desk .top {
+  .top {
     display: none;
   }
-  body .desk {
+  .desk {
     display: block;
     max-width: none;
     padding: 0;
   }
-  .desk .paper {
+  .paper {
     border: 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
   }
-  .paper .cv {
+  .cv {
     --k: 1.04;
     max-width: none;
     padding: 50px 58px 44px;
