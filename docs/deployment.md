@@ -1,6 +1,6 @@
 # Deployment
 
-After CI passes for a push to `main`, the **Deploy production** workflow deploys that exact commit with Void. It skips superseded commits and never cancels a deployment in progress. It can also be run by hand from the Actions tab on `main`, which repeats the checks first.
+After CI passes for a push to `main`, the **Deploy production** workflow deploys that exact commit with Void. It skips superseded commits and never cancels a deployment in progress. It can also be run by hand from the Actions tab on `main`. Either way it checks formatting, lint and types again before it builds, but leaves the tests to CI.
 
 Astro builds `dist/`, and Void uploads it to Cloudflare Workers as static assets. `void.config.ts` selects static mode with no backend bindings or ISR; a Cloudflare adapter is only needed if the site gains server features. Unknown URLs get Astro's `404.html` with status 404.
 
@@ -25,13 +25,13 @@ Both custom domains are managed in the Cloudflare dashboard under **Workers & Pa
    | `curl home`      | `starts_with(http.user_agent, "curl/") and http.request.uri.path eq "/"`               | `/curl/index.txt`                                |
    | `curl fish work` | `starts_with(http.user_agent, "curl/") and http.request.uri.path in {"/fish" "/work"}` | `concat("/curl", http.request.uri.path, ".txt")` |
 
-2. **Workers routes.** `bennyyen.com/rain` and `www.bennyyen.com/rain` run `benny-personal-website-rain` (`worker/rain.ts`), which sends `/curl/rain.txt` a frame at a time. It passes browsers on to the site's own `/rain`. Set both routes to fail open. The production workflow uploads the Worker with `pnpm deploy:rain`; that leaves the routes as they are.
+2. **Workers routes.** `bennyyen.com/rain` and `www.bennyyen.com/rain` run `benny-personal-website-rain` (`worker/rain.ts`), which sends `/curl/rain.txt` a frame at a time. It passes browsers on to the site's own `/rain`. Set both routes to fail open. The production workflow uploads the Worker with `pnpm deploy:rain`, which leaves the routes as they are.
 
 In a browser, `/fish`, `/work` and `/rain` redirect to the same thing on a page (`redirects` in `astro.config.ts`). To fetch the homepage's HTML with curl, pass another user agent: `curl -A x https://bennyyen.com`.
 
 ## Cloudflare token
 
-The workflows use one repository Actions secret, `CLOUDFLARE_API_TOKEN`. The account ID and Workers subdomain are pinned in the workflows, and the Worker name and account ID in `void.config.ts`. No `VOID_TOKEN` is needed.
+The workflows use one repository Actions secret, `CLOUDFLARE_API_TOKEN`. The Worker's name and the account ID are in `void.config.ts`. `deploy.yml` also has the account ID and the `workers.dev` subdomain. No `VOID_TOKEN` is needed.
 
 Scope the token to this account and give it **Workers Scripts: Edit**. That covers production, its previews and the `/rain` Worker.
 
@@ -43,11 +43,11 @@ Only the production deploy and the preview jobs that run from `main` receive the
 pnpm install --frozen-lockfile
 pnpm check
 pnpm exec void cloudflare login
-pnpm deploy
+pnpm run deploy
 pnpm check:deployment https://bennyyen.com
 ```
 
-`pnpm deploy` builds before uploading. `check:deployment` opens the homepage, `/profile`, the favicon, curl's text and a missing page. On `bennyyen.com` it also asks for `/`, `/work` and `/rain` the way curl does, which tests the dashboard settings above. It works against `pnpm preview` at `http://localhost:4321` too. Void's local state (`.void/`, `.void-wrangler.jsonc`) is ignored by git.
+`pnpm run deploy` builds before uploading. It needs the `run`, because `pnpm deploy` is a command of pnpm itself. `check:deployment` opens the homepage, `/profile`, the favicon, curl's text and a missing page. On `bennyyen.com` it also asks for `/`, `/work` and `/rain` the way curl does, which tests the dashboard settings above. It works against `pnpm preview` at `http://localhost:4321` too. Void's local state (`.void/`, `.void-wrangler.jsonc`) is ignored by git.
 
 ## Rollback
 
