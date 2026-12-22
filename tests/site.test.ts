@@ -79,6 +79,21 @@ describe('the terminal', () => {
     await page.getByText(/^\/talks {2}\[1\//).waitFor();
   });
 
+  it('keeps the count while Shift is pressed for G', async () => {
+    const page = await open('/#about');
+    await press(page, '5', 'Shift+G');
+    await page.getByText('Ln 5/').waitFor();
+  });
+
+  it('forgets an unfinished command when another file opens', async () => {
+    const page = await open('/#about');
+    await press(page, '5', 'g');
+    await page.getByRole('button', { name: 'files' }).click();
+    await page.getByRole('button', { name: 'contact.md' }).click();
+    await press(page, 'j');
+    await page.getByText('Ln 2/').waitFor();
+  });
+
   it('finds a file by name', async () => {
     const page = await open('/#about');
     await press(page, 'Space', 'Space');

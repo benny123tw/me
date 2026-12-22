@@ -34,9 +34,18 @@ import {
   type Cwd,
 } from '../lib/shell';
 import type { Line, TerminalData } from '../lib/terminal';
+import {
+  findLines,
+  nextLine,
+  nextMatch,
+  NOTHING,
+  openWindows,
+  readKey,
+  ruler,
+  type Win,
+} from '../lib/vim';
 import { byId, restartAnimation } from './dom';
 
-type Win = 'tree' | 'buf' | 'split';
 type Mode = 'NORMAL' | 'COMMAND' | 'SEARCH' | 'WINDOW' | 'TREE' | 'FIND';
 interface BufLine extends Line {
   tilde?: boolean;
@@ -531,6 +540,8 @@ let rows: HTMLElement[] = [];
 let cur = 0;
 let lineCount = 0;
 let active: Win = 'buf';
+/** A command whose keys are not all in yet, such as 5g. */
+let typed = NOTHING;
 const pos: Record<string, number> = {};
 let tcur = 0;
 let splitName = '';
@@ -559,24 +570,21 @@ function setMode(m: Mode) {
 }
 function focusWin(w: Win) {
   active = w;
+  if (typed !== NOTHING) echo('');
+  typed = NOTHING;
   treeEl.classList.toggle('active', w === 'tree');
   bufEl.classList.toggle('active', w === 'buf');
   splitEl.classList.toggle('active', w === 'split');
   setMode(w === 'tree' ? 'TREE' : w === 'split' ? 'WINDOW' : 'NORMAL');
 }
 const treeOpen = () => !wins.classList.contains('no-tree');
-/**
- * The windows to move between, from left to right. On narrow screens a split covers the buffer,
- * so it is left out unless Escape already put the cursor there.
- */
-function openWins(): Win[] {
-  const split = wins.classList.contains('has-split');
-  const open: Win[] = [];
-  if (treeOpen()) open.push('tree');
-  if (!split || !narrow() || active === 'buf') open.push('buf');
-  if (split) open.push('split');
-  return open;
-}
+const openWins = () =>
+  openWindows({
+    tree: treeOpen(),
+    split: wins.classList.contains('has-split'),
+    narrow: narrow(),
+    active,
+  });
 /** Moves to another window by key. Undefined, past the first or last one, stays put as in vim. */
 function switchWin(w: Win | undefined) {
   echo('');
@@ -720,13 +728,7 @@ function move(target: number, smooth = false, flash = false) {
     bufEl.scrollTo({ top: top + r.offsetHeight + so - bufEl.clientHeight + bar, behavior });
   if (jump || flash) beacon();
   byId('sec').textContent = buffer[cur].sec ? `§ ${buffer[cur].sec}` : '';
-  const pct =
-    cur === 0
-      ? 'Top'
-      : cur === lineCount - 1
-        ? 'Bot'
-        : `${Math.round((cur / (lineCount - 1)) * 100)}%`;
-  byId('pos').textContent = `Ln ${cur + 1}/${lineCount} · ${pct}`;
+  byId('pos').textContent = ruler(cur, lineCount);
 }
 
 /* split */
@@ -1059,10 +1061,10 @@ function paint(ci: number) {
 }
 function search(v: string, commit: boolean) {
   term = v;
-  const q = v.toLowerCase();
-  hits = v
-    ? buffer.flatMap((l, i) => (!l.tilde && l.txt?.toLowerCase().includes(q) ? [i] : []))
-    : [];
+  hits = findLines(
+    buffer.slice(0, lineCount).map((l) => l.txt ?? ''),
+    v,
+  );
   if (!v) {
     clearHl();
     return;
@@ -1078,17 +1080,14 @@ function search(v: string, commit: boolean) {
   if (commit) echo(`/${v}  [${hits.indexOf(nx) + 1}/${hits.length}]  n next · N previous`);
 }
 function step(d: 1 | -1) {
-  if (!hits.length) {
+  const hit = nextMatch(hits, cur, d);
+  if (hit === undefined) {
     echo('E35: No previous regular expression', 'err');
     return;
   }
-  let k = hits.indexOf(cur);
-  k = k < 0 ? (d > 0 ? hits.findIndex((i) => i > cur) : hits.length - 1) : k + d;
-  if (k < 0) k = hits.length - 1;
-  if (k >= hits.length) k = 0;
-  move(hits[k], true);
-  paint(hits[k]);
-  echo(`/${term}  [${k + 1}/${hits.length}]`);
+  move(hit, true);
+  paint(hit);
+  echo(`/${term}  [${hits.indexOf(hit) + 1}/${hits.length}]`);
 }
 
 /* finder */
@@ -1284,8 +1283,6 @@ wk.addEventListener('click', (e) => {
 });
 
 /* keys */
-let count = '';
-let pendingKey = '';
 function act() {
   const l = buffer[cur];
   if (l.file) openFile(l.file);
@@ -1296,18 +1293,9 @@ function act() {
   } else echo('Nothing to open on this line');
 }
 function nextSec(d: 1 | -1) {
-  const js = buffer.flatMap((l, i) => (l.jump ? [i] : []));
-  const t = d > 0 ? js.find((i) => i > cur) : js.reverse().find((i) => i < cur);
-  if (t !== undefined) move(t, true);
-}
-function pending(k: string, then: () => void) {
-  if (pendingKey === k) {
-    pendingKey = '';
-    then();
-  } else {
-    pendingKey = k;
-    setTimeout(() => (pendingKey = ''), 600);
-  }
+  const headings = buffer.flatMap((l, i) => (l.jump ? [i] : []));
+  const heading = nextLine(headings, cur, d);
+  if (heading !== undefined) move(heading, true);
 }
 
 addEventListener('keydown', (e) => {
@@ -1323,7 +1311,9 @@ addEventListener('keydown', (e) => {
   )
     promptIn.focus({ preventScroll: true });
   if (!vimOn || target === cmd || target === fzi || e.altKey || e.metaKey) return;
-  const k = e.key;
+  let k = e.key;
+  // Shift comes before the G of 5G.
+  if (k === 'Shift' || k === 'CapsLock') return;
   // Enter and Space belong to a focused link or button, not to vim.
   if ((k === 'Enter' || k === ' ') && target.closest('a[href],button')) return;
   if (wkOn) {
@@ -1341,20 +1331,20 @@ addEventListener('keydown', (e) => {
     // would open its history or jump to the address bar on Windows and Linux.
     if ((k === 'h' || k === 'l') && !e.shiftKey) {
       e.preventDefault();
-      count = '';
+      typed = NOTHING;
       const open = openWins();
       switchWin(open[open.indexOf(active) + (k === 'h' ? -1 : 1)]);
     }
     return;
   }
-  if (/^[0-9]$/.test(k) && !(k === '0' && !count)) {
-    count += k;
-    echo(count);
-    return;
-  }
-  const n = Number(count) || 1;
-  const had = Boolean(count);
-  count = '';
+  const read = readKey(typed, k);
+  // Like vim's showcmd, the last line shows an unfinished command.
+  if (typed !== NOTHING || read.typed !== NOTHING) echo(read.typed.count + read.typed.first);
+  typed = read.typed;
+  if (!read.command) return;
+  k = read.command.keys;
+  const { count } = read.command;
+  const n = count ?? 1;
   if (active === 'tree') {
     if (k === 'j' || k === 'ArrowDown') {
       e.preventDefault();
@@ -1389,18 +1379,19 @@ addEventListener('keydown', (e) => {
       if (sp) sp.scrollBy({ top: -24 * n });
       else move(cur - n);
       return;
-    case 'g':
-      pending('g', () => (sp ? sp.scrollTo({ top: 0 }) : move(0, true)));
+    case 'gg':
+      if (sp) sp.scrollTo({ top: 0 });
+      else move(n - 1, true);
       return;
     case 'G':
       if (sp) sp.scrollTo({ top: sp.scrollHeight });
-      else move(had ? n - 1 : lineCount - 1, true);
+      else move(count ? count - 1 : lineCount - 1, true);
       return;
-    case ']':
-      pending(']', () => nextSec(1));
+    case ']]':
+      nextSec(1);
       return;
-    case '[':
-      pending('[', () => nextSec(-1));
+    case '[[':
+      nextSec(-1);
       return;
     case ':':
       e.preventDefault();
