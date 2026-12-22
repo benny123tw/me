@@ -1,24 +1,53 @@
+// Checks that deployed sites answer: node scripts/check-deployment.ts <address> [<address> …]
+
 import assert from 'node:assert/strict';
 
-const base = new URL(process.argv[2]);
-assert.ok(['http:', 'https:'].includes(base.protocol), 'Provide an HTTP(S) site URL.');
-
-for (const [path, status, contentType, marker] of [
-  ['/', 200, 'text/html', '<html'],
-  ['/favicon.svg', 200, 'image/svg+xml', '<svg'],
-  ['/curl/index.txt', 200, 'text/plain', 'Benny Yen'],
-  ['/__deployment_check_missing_page__', 404, 'text/html', 'Page not found'],
-] as const) {
-  const url = new URL(path, base);
-  const response = await fetch(url, {
-    headers: { accept: contentType },
-    signal: AbortSignal.timeout(15_000),
-  });
-  assert.equal(response.status, status, `${url.pathname}: unexpected status`);
-  assert.ok(
-    response.headers.get('content-type')?.includes(contentType),
-    `${url.pathname}: unexpected content type`,
-  );
-  assert.ok((await response.text()).includes(marker), `${url.pathname}: unexpected body`);
-  console.log(`${response.status} ${url.pathname}`);
+interface Check {
+  path: string;
+  type: string;
+  /** Something that only the right answer has. */
+  text: RegExp;
+  status?: number;
+  agent?: string;
 }
+
+const checks: Check[] = [
+  { path: '/', type: 'text/html', text: /id="prompt"/ },
+  { path: '/profile', type: 'text/html', text: /id="loadout"/ },
+  { path: '/favicon.svg', type: 'image/svg+xml', text: /<svg/ },
+  { path: '/curl/index.txt', type: 'text/plain', text: /Benny Yen/ },
+  { path: '/no-such-page', type: 'text/html', text: /Page not found/, status: 404 },
+];
+const curl = { type: 'text/plain', agent: 'curl/8.0' };
+/** What curl gets depends on two rewrite rules and a route in the Cloudflare dashboard, which only
+ *  bennyyen.com has (docs/deployment.md). There is one check for each. */
+const curlChecks: Check[] = [
+  { path: '/', text: /Benny Yen/, ...curl },
+  { path: '/work', text: /What I have built/, ...curl },
+  // The cursor moves up before each frame but the first.
+  // oxlint-disable-next-line no-control-regex
+  { path: '/rain', text: /\x1b\[\d+A/, ...curl },
+];
+
+async function run(site: URL, { path, type, text, status = 200, agent = 'check' }: Check) {
+  const name = `${new URL(path, site).href} for ${agent}`;
+  const response = await fetch(new URL(path, site), {
+    headers: { 'user-agent': agent },
+    redirect: 'manual',
+    // The rain takes ten seconds.
+    signal: AbortSignal.timeout(30_000),
+  });
+  assert.equal(response.status, status, `${name}: unexpected status`);
+  assert.ok(response.headers.get('content-type')?.startsWith(type), `${name}: unexpected type`);
+  assert.match(await response.text(), text, `${name}: unexpected text`);
+  console.log(`${response.status} ${name}`);
+}
+
+const sites = process.argv.slice(2).map((address) => new URL(address));
+assert.ok(sites.length, 'Provide the address of a site.');
+await Promise.all(
+  sites.flatMap((site) => {
+    const hasCurl = /^(www\.)?bennyyen\.com$/.test(site.hostname);
+    return [...checks, ...(hasCurl ? curlChecks : [])].map((check) => run(site, check));
+  }),
+);

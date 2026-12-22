@@ -69,6 +69,7 @@ jobs:
 
       - name: Deploy static output through Void
         if: steps.current.outputs.deploy == 'true'
+        id: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 2a719a7d66c90eb43044dd9cde62b948
@@ -89,16 +90,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Verify production domains and workers.dev fallback over HTTPS
-        if: steps.current.outputs.deploy == 'true'
-        run: |
-          vp run check:deployment https://bennyyen.com
-          vp run check:deployment https://www.bennyyen.com
-          vp run check:deployment https://benny-personal-website.benny123tw.workers.dev
-
-      # Last, so that a problem with it never holds up the site.
+      # After the site, so that a problem with it never holds up the site.
       - name: Upload the Worker behind `curl bennyyen.com/rain`
         if: steps.current.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: vp run deploy:rain
+
+      - name: Check both domains and the workers.dev address
+        if: ${{ !cancelled() && steps.site.outcome == 'success' }}
+        run: >-
+          vp run check:deployment https://bennyyen.com https://www.bennyyen.com
+          https://benny-personal-website.benny123tw.workers.dev
