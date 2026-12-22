@@ -259,7 +259,7 @@ kbd {
 }
 .hero .wrap {
   display: grid;
-  gap: 36px clamp(32px, 5vw, 72px);
+  gap: 28px clamp(32px, 5vw, 72px);
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
 }
@@ -968,12 +968,13 @@ kbd {
   font-size: 15px;
   color: var(--mut);
 }
-.off {
-  margin-top: 22px;
-}
 .off h3 {
   font-size: 28px;
   margin-bottom: 10px;
+}
+.off > p {
+  margin-bottom: 8px;
+  color: var(--mut);
 }
 .off dl > div {
   display: grid;

@@ -12,9 +12,11 @@ import {
   location,
   name,
   outside,
+  ownTalks,
   role,
   talk,
   timezone,
+  type Item,
   website,
 } from '../data/profile';
 import { ansiHtml, card, workList } from './curl';
@@ -98,6 +100,18 @@ class Doc {
 const yaml = (key: string, value: string) =>
   `<span class="yk">${esc(key)}:</span> <span class="yv">${esc(value)}</span>`;
 
+/** Titled entries as a list; Enter follows an entry's link. */
+function listItems(d: Doc, items: Item[]) {
+  for (const { title, text } of items) {
+    const [before, site, after = ''] = text;
+    const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
+    d.line(
+      `${mk('- ')}${bold(title)}${dim(':')} ${body}`,
+      site ? { href: site.href, vt: 'Enter to open' } : {},
+    );
+  }
+}
+
 const rich = (text: Text) =>
   text.map((t) => (typeof t === 'string' ? esc(t) : link(t.label, t.href))).join('');
 
@@ -180,7 +194,7 @@ export async function terminalData(): Promise<TerminalData> {
   readme.blank();
   readme.heading(2, 'More');
   readme.line(
-    `${dim('- ')}<a data-file="about.md">about.md</a>  ${dim('Path, and life outside work')}`,
+    `${dim('- ')}<a data-file="about.md">about.md</a>  ${dim('Path, talks, and life outside work')}`,
     {
       file: 'about.md',
       vt: 'Enter to open',
@@ -216,15 +230,12 @@ export async function terminalData(): Promise<TerminalData> {
     await about.markdown(stage.body ?? '');
     about.blank();
   }
+  about.heading(2, 'Talks');
+  about.line(esc(ownTalks.intro));
+  listItems(about, ownTalks.items);
+  about.blank();
   about.heading(2, 'Outside work');
-  for (const { title, text } of outside(notes.length > 0)) {
-    const [before, site, after = ''] = text;
-    const body = site ? `${esc(before)}${link(site.label, site.href)}${esc(after)}` : esc(before);
-    about.line(
-      `${mk('- ')}${bold(title)}${dim(':')} ${body}`,
-      site ? { href: site.href, vt: 'Enter to open' } : {},
-    );
-  }
+  listItems(about, outside(notes.length > 0));
   files['about.md'] = about.lines;
 
   // contact.md

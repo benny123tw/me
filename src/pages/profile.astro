@@ -22,6 +22,7 @@ import {
   name,
   outside,
   role,
+  ownTalks,
   talk,
   timezone,
 } from '../data/profile';
@@ -355,21 +356,6 @@ const year = new Date().getFullYear();
               ))}
               {talk.after}
             </p>
-            <div class="card off">
-              <h3>Side quests</h3>
-              <dl>
-                {outside(notes.length > 0).map((item) => (
-                  <div>
-                    <dt>{item.title}</dt>
-                    <dd>
-                      {item.text[0]}
-                      {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
-                      {item.text[2]}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
           </div>
           <div class="card season">
             <h3 class="lbl">Season path</h3>
@@ -387,6 +373,37 @@ const year = new Date().getFullYear();
                 );
               })}
             </ol>
+          </div>
+          <div class="card off">
+            <h3>Talks</h3>
+            <p>{ownTalks.intro}</p>
+            <dl>
+              {ownTalks.items.map((item) => (
+                <div>
+                  <dt>{item.title}</dt>
+                  <dd>
+                    {item.text[0]}
+                    {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
+                    {item.text[2]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div class="card off">
+            <h3>Side quests</h3>
+            <dl>
+              {outside(notes.length > 0).map((item) => (
+                <div>
+                  <dt>{item.title}</dt>
+                  <dd>
+                    {item.text[0]}
+                    {item.text[1] && <a href={item.text[1].href}>{item.text[1].label}</a>}
+                    {item.text[2]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
