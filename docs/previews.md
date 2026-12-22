@@ -17,7 +17,7 @@ Cloudflare sends `X-Robots-Tag: noindex` with every preview. The workflow fails 
 
 ## Cleanup
 
-After each merge and once a day, the workflow deletes the previews of all pull requests that closed in the last two days. So a merged one is gone within minutes and any other within a day. Workers Free keeps 100 previews, and Cloudflare then drops the one that was updated the longest ago.
+After each merge and once a day, the workflow deletes the previews of all pull requests that closed in the last two days. So a merged one is gone within minutes and any other within a day, also one that was still being uploaded when its pull request closed. Workers Free keeps 100 previews, and Cloudflare then drops the one that was updated the longest ago.
 
 Reopening a pull request runs CI again and brings its preview back.
 

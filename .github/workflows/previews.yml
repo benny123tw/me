@@ -16,6 +16,11 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
 
+# With pipefail, which the default shell leaves out.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     name: Deploy preview
@@ -34,6 +39,7 @@ jobs:
       group: preview-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: false
     env:
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
       BUILD: ${{ github.event.workflow_run.id }}
       COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
@@ -42,7 +48,8 @@ jobs:
         id: pr
         run: |
           gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/pulls" --jq '
-            map(select(.state == "open" and .head.sha == env.COMMIT and .head.repo.full_name == env.GITHUB_REPOSITORY))
+            map(select(.state == "open" and .head.sha == env.COMMIT and .head.ref == env.BRANCH
+              and .head.repo.full_name == env.GITHUB_REPOSITORY))
             | "number=\(.[0].number // "")"' >> "$GITHUB_OUTPUT"
 
       - name: Check out main
@@ -138,5 +145,5 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           since="$(date --utc --date '2 days ago' +%F)"
-          gh pr list --state closed --search "closed:>=$since" --limit 100 --json number --jq '.[].number' |
+          gh pr list --state closed --search "closed:>=$since" --limit 1000 --json number --jq '.[].number' |
             xargs -P 8 -I {} vp exec void project preview delete pr-{} --platform cloudflare
