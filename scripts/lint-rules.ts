@@ -18,9 +18,12 @@ const noString = (pattern: RegExp, message: string) =>
 
 const QUERY = 'Take the media query from src/lib/breakpoints.ts, or add it there.';
 
+/** `innerWidth` or `window.innerWidth`, but not `pane.innerWidth`. */
 const isWidth = (node: ESTree.Node) =>
   (node.type === 'Identifier' && node.name === 'innerWidth') ||
   (node.type === 'MemberExpression' &&
+    node.object.type === 'Identifier' &&
+    ['window', 'globalThis'].includes(node.object.name) &&
     node.property.type === 'Identifier' &&
     node.property.name === 'innerWidth');
 

@@ -1,4 +1,4 @@
-// The commands and paths that the docs name exist.
+// The commands, paths and links in the docs lead somewhere.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
@@ -25,6 +25,9 @@ it.each(['README.md', ...docs.map((name) => `docs/${name}`)])('%s', (file) => {
     const path = /^`((?:docs|public|scripts|src|tests|worker|\.github)\/[\w./[\]-]+)`$/.exec(code);
     if (path && !existsSync(new URL(path[1], root))) wrong.push(path[1]);
   }
+
+  for (const [, link] of text.matchAll(/\]\((?!\w+:)([^)#\s]+)/g))
+    if (!existsSync(new URL(link, new URL(file, root)))) wrong.push(link);
 
   // The private résumé file exists only on my machine.
   expect(wrong.filter((x) => x !== 'src/content/resume/resume.private.yaml')).toEqual([]);

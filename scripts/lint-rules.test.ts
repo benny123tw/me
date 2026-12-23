@@ -27,6 +27,6 @@ tester.run('no-media-query', plugin.rules['no-media-query'], {
 });
 
 tester.run('no-width-check', plugin.rules['no-width-check'], {
-  valid: ['w = innerWidth', 'x = innerWidth / 2', 'w < 900'],
+  valid: ['w = innerWidth', 'x = innerWidth / 2', 'w < 900', 'pane.innerWidth < 900'],
   invalid: failing('innerWidth < 900', '900 >= window.innerWidth'),
 });

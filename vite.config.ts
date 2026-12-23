@@ -6,7 +6,7 @@ const COLLECTIONS =
   'Collections exist only inside Astro, so unit tests fail. Take the content as an argument.';
 const collections = { name: 'astro:content', message: COLLECTIONS, allowTypeImports: true };
 const loaders = {
-  regex: '^\\.\\.?/(.*/)?(content|resume)(\\.[jt]s)?$',
+  regex: '^\\.\\.?/(.*/)?(content|content\\.config|resume)(\\.[jt]s)?$',
   message: COLLECTIONS,
   allowTypeImports: true,
 };
@@ -17,6 +17,7 @@ const page = {
 /** What Node has too, so that `no-undef` allows it. */
 const pageGlobals = [
   'fetch',
+  'global',
   'globalThis',
   'localStorage',
   'navigator',
