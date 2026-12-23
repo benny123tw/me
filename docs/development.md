@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Node.js 24.22.0 or newer in the 24.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). Vite+ is installed with the project dependencies, so a global install is optional.
+Use Node.js 24.22.0 or newer in the 24.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). On an older Node.js, pnpm stops with an error (`engineStrict` in `pnpm-workspace.yaml`). Vite+ is installed with the project dependencies, so a global install is optional.
 
 ```sh
 pnpm install
@@ -62,7 +62,14 @@ pnpm test
 pnpm build && pnpm test:browser
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`*.test.ts` next to the code), which cover the logic in `src/lib/` and the check of the résumé's PDF. `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`*.test.ts` next to the code), which cover the logic in `src/lib/`, the check of the résumé's PDF and our own lint rules. They also check that the commands, paths and links in these docs lead somewhere. `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error or when `/notes` or `/resume` load too many styles. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
+
+`vite.config.ts` also has lint rules that keep the code in its present shape. `scripts/lint-rules.ts` has the ones that Oxlint doesn't come with.
+
+- Code takes its colours from `src/lib/palette.ts` and its width queries from `src/lib/breakpoints.ts`.
+- `src/lib/` runs without a page. It uses no browser globals and imports nothing from the components, pages or scripts. Only `content.ts` and `resume.ts` load collections, and the rest takes the content as an argument.
+- Imports have no cycles, and tests use Vitest.
+- A file has at most 500 lines, a function 250, and a function's complexity is at most 40. The limits are just above what the code has now. Split the code before you raise one.
 
 ## GitHub workflow
 
