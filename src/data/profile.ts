@@ -73,6 +73,10 @@ export const ownTalks: { intro: string; items: Item[] } = {
       ],
     },
     {
+      title: 'Teams alerts',
+      text: ['How CI can post cards to Microsoft Teams through Power Automate.'],
+    },
+    {
       title: 'Security',
       text: [
         'What I learned from attending HITCON 2025, with a demo of an attack run by AI tools.',

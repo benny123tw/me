@@ -14,6 +14,7 @@ const KINDS: Record<string, string> = {
   'model-gateway': 'gw',
   'testing-framework': 'tests',
   'kubernetes-operations': 'ns',
+  'teams-alerts': 'alert',
 };
 const kind = KINDS[id] ?? 'generic';
 ---
@@ -100,6 +101,30 @@ const kind = KINDS[id] ?? 'generic';
       </div>
       <span class="res">all checks passed</span>
     </>
+  )}
+  {kind === 'alert' && (
+    <div class="alert">
+      <div class="hops">
+        <i>CI</i>
+        <s />
+        <i>Power Automate</i>
+        <s />
+        <i>Teams</i>
+      </div>
+      <ol class="steps">
+        <li>End-to-end tests failed</li>
+        <li>Workflow starts</li>
+        <li>Card filled in, sending</li>
+      </ol>
+      <div class="msg">
+        <b>End-to-end tests failed</b>
+        <span class="pr">Pull request: sign-in page</span>
+        <span>
+          <em>@author</em> please take a look
+        </span>
+        <u>View run</u>
+      </div>
+    </div>
   )}
   {kind === 'generic' && (
     <div class="tests">
