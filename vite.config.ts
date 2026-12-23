@@ -5,7 +5,11 @@ const nodeTest = { name: 'node:test', message: 'Vitest runs every test. Use vite
 const COLLECTIONS =
   'Collections exist only inside Astro, so unit tests fail. Take the content as an argument.';
 const collections = { name: 'astro:content', message: COLLECTIONS, allowTypeImports: true };
-const loaders = { regex: '^\\./(content|resume)$', message: COLLECTIONS, allowTypeImports: true };
+const loaders = {
+  regex: '^\\.\\.?/(.*/)?(content|resume)(\\.[jt]s)?$',
+  message: COLLECTIONS,
+  allowTypeImports: true,
+};
 const page = {
   group: ['**/components/**', '**/pages/**', '**/scripts/**'],
   message: 'Pages and scripts import src/lib, not the other way round.',
@@ -13,6 +17,7 @@ const page = {
 /** What Node has too, so that `no-undef` allows it. */
 const pageGlobals = [
   'fetch',
+  'globalThis',
   'localStorage',
   'navigator',
   'sessionStorage',
@@ -51,6 +56,8 @@ export default defineConfig({
     rules: {
       'vite-plus/prefer-vite-plus-imports': 'error',
       'import/no-cycle': 'error',
+      // `import { type A }` still loads the module when the code runs. `import type` doesn't.
+      'typescript/no-import-type-side-effects': 'error',
       'no-restricted-imports': ['error', { paths: [nodeTest] }],
       // Just above what the code has now, so that no part grows into the next 1,600-line script.
       complexity: ['error', 40],
