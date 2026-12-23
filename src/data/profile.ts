@@ -9,7 +9,7 @@ export const timezone = 'UTC+8';
 export const mainLanguage = 'Go';
 /** Games, shown as off hours in fetch and /profile, and under Gaming. */
 export const games = ['Overwatch', 'Apex Legends'];
-export const email = 'benny123tw@gmail.com';
+export const email = 'hi@bennyyen.com';
 export const github = 'https://github.com/benny123tw';
 export const website = 'https://bennyyen.com';
 
