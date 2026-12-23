@@ -67,7 +67,7 @@ Oxlint fails on warnings and checks script sections in `.astro` files, but not t
 `vite.config.ts` also has lint rules that keep the code in its present shape. `scripts/lint-rules.ts` has the ones that Oxlint doesn't come with.
 
 - Code takes its colours from `src/lib/palette.ts` and its width queries from `src/lib/breakpoints.ts`.
-- `src/lib/` runs without a page. It uses no browser globals and imports nothing from the components, pages or scripts. Only `content.ts` and `resume.ts` load collections.
+- `src/lib/` runs without a page. It uses no browser globals and imports nothing from the components, pages or scripts. Only `content.ts` and `resume.ts` load collections, and the rest takes the content as an argument.
 - Imports have no cycles, and tests use Vitest.
 - A file has at most 500 lines, a function 250, and a function's complexity is at most 40. The limits are just above what the code has now. Split the code before you raise one.
 

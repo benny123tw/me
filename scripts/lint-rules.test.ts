@@ -13,8 +13,17 @@ tester.run('no-colour', plugin.rules['no-colour'], {
 });
 
 tester.run('no-media-query', plugin.rules['no-media-query'], {
-  valid: ["matchMedia('(prefers-reduced-motion: reduce)')", 'matchMedia(ONE_WINDOW)'],
-  invalid: failing("matchMedia('(max-width: 760px)')", "matchMedia('(width < 900px)')"),
+  valid: [
+    "matchMedia('(prefers-reduced-motion: reduce)')",
+    'matchMedia(ONE_WINDOW)',
+    "say('a line (the full width)')",
+  ],
+  invalid: failing(
+    "matchMedia('(max-width: 760px)')",
+    "matchMedia('( width < 900px)')",
+    "matchMedia('(900px > width)')",
+    "matchMedia('(400px <= width <= 899px)')",
+  ),
 });
 
 tester.run('no-width-check', plugin.rules['no-width-check'], {

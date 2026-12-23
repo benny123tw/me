@@ -33,7 +33,10 @@ export default definePlugin({
       /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|#(?:[0-9a-f]{6}|[0-9a-f]{8})\b/i,
       'Take the colour from src/lib/palette.ts, or add it there.',
     ),
-    'no-media-query': noString(/\((?:min-|max-)?width\b/, QUERY),
+    'no-media-query': noString(
+      /\(\s*(?:(?:min-|max-)?width\s*[:<>=]|[^():]*[<>]=?\s*width\b)/,
+      QUERY,
+    ),
     'no-width-check': defineRule({
       create: (context) => ({
         BinaryExpression(node) {

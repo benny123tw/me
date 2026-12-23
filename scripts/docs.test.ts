@@ -1,19 +1,18 @@
 // The commands and paths that the docs name exist.
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
 import { scripts } from '../package.json';
 
 const root = new URL('../', import.meta.url);
-const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+const docs = readdirSync(new URL('docs/', root)).filter((name) => name.endsWith('.md'));
 
 /** Commands of pnpm itself that the docs use. */
 const PNPM = ['add', 'exec', 'install'];
 /** Scripts with the name of a command of pnpm, which runs its own unless `run` is there. */
 const NEEDS_RUN = ['deploy'];
 
-it.each(git('ls-files', 'README.md', 'docs/*.md').trim().split('\n'))('%s', (file) => {
+it.each(['README.md', ...docs.map((name) => `docs/${name}`)])('%s', (file) => {
   const text = readFileSync(new URL(file, root), 'utf8');
   const wrong: string[] = [];
 

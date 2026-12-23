@@ -2,27 +2,22 @@ import { defineConfig } from 'vite-plus';
 
 // What lint keeps out, and why.
 const nodeTest = { name: 'node:test', message: 'Vitest runs every test. Use vite-plus/test.' };
-const collections = {
-  name: 'astro:content',
-  message: 'It exists only inside Astro, so unit tests fail. Load it in src/lib/content.ts.',
-  allowTypeImports: true,
-};
+const COLLECTIONS =
+  'Collections exist only inside Astro, so unit tests fail. Take the content as an argument.';
+const collections = { name: 'astro:content', message: COLLECTIONS, allowTypeImports: true };
+const loaders = { regex: '^\\./(content|resume)$', message: COLLECTIONS, allowTypeImports: true };
 const page = {
   group: ['**/components/**', '**/pages/**', '**/scripts/**'],
   message: 'Pages and scripts import src/lib, not the other way round.',
 };
-const browserOnly = [
-  'document',
+/** What Node has too, so that `no-undef` allows it. */
+const pageGlobals = [
   'fetch',
   'localStorage',
-  'location',
-  'matchMedia',
   'navigator',
-  'requestAnimationFrame',
   'sessionStorage',
   'setInterval',
   'setTimeout',
-  'window',
 ].map((name) => ({ name, message: 'src/lib has no page. Use it in src/scripts, or pass it in.' }));
 
 export default defineConfig({
@@ -78,9 +73,15 @@ export default defineConfig({
       },
       {
         files: ['src/lib/**/*.ts'],
+        // Without the browser's globals, `no-undef` reports `document`, `innerWidth` and the rest.
+        env: { node: true, browser: false },
         rules: {
-          'no-restricted-globals': ['error', ...browserOnly],
-          'no-restricted-imports': ['error', { paths: [nodeTest, collections], patterns: [page] }],
+          'no-undef': 'error',
+          'no-restricted-globals': ['error', ...pageGlobals],
+          'no-restricted-imports': [
+            'error',
+            { paths: [nodeTest, collections], patterns: [page, loaders] },
+          ],
         },
       },
       {
