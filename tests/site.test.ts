@@ -193,6 +193,21 @@ describe('the profile', () => {
   });
 });
 
+// They once loaded all of the terminal's styles, three to four times what they need.
+it.for(['/notes', '/resume'])('%s loads few styles', async (path, { skip }) => {
+  const { status } = await fetch(`http://127.0.0.1:${server.port}${path}`);
+  skip(status === 404, 'A draft, so this build leaves it out');
+  const page = await open(path);
+  const size = await page.evaluate(() =>
+    [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => !(rule instanceof CSSFontFaceRule))
+      .reduce((sum, rule) => sum + rule.cssText.length, 0),
+  );
+  expect(size).toBeGreaterThan(0);
+  expect(size).toBeLessThan(15_000);
+});
+
 it('has no broken page or link', { timeout: 60_000 }, async () => {
   const { origin } = new URL(`http://127.0.0.1:${server.port}`);
   const urls = new Set(['/', '/profile', '/sitemap.xml']);

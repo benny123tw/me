@@ -1,3 +1,5 @@
+# Stop when Node is older than a package needs, rather than warn.
+engineStrict: true
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
   vite-plus: 1.11.0
