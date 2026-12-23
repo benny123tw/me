@@ -14,7 +14,7 @@ Astro and strict TypeScript, checked and formatted by [Vite+](https://viteplus.d
 
 ## Run it
 
-Use Node.js 24.22 or newer in the 24.x line and pnpm 10 (`packageManager` in `package.json`).
+Use Node.js 26.12 or newer in the 26.x line and pnpm 10 (`packageManager` in `package.json`).
 
 ```sh
 pnpm install
