@@ -14,6 +14,15 @@ The workflow checks all three after each deployment.
 
 Both custom domains are managed in the Cloudflare dashboard under **Workers & Pages → benny-personal-website → Domains**, as Production entries for `bennyyen.com` (root and `www`). Cloudflare handles DNS and certificates. Keep `routes` out of `void.config.ts` so deployments leave the dashboard settings alone and need no zone write access.
 
+## HTTP to HTTPS
+
+A redirect rule of the `bennyyen.com` zone in the Cloudflare dashboard (**Rules → Redirect Rules**, named `http to https`) sends browsers from `http://` to the same address on `https://` with a 301. Like the curl settings below, it is not in the repository.
+
+- When: `not ssl and http.host in {"bennyyen.com" "www.bennyyen.com"} and not starts_with(http.user_agent, "curl/")`
+- Redirect to: `concat("https://", http.host, http.request.uri.path)`, keeping the query string
+
+Leave **Always Use HTTPS** off. `curl bennyyen.com` asks over HTTP and does not follow redirects, so it would get a redirect instead of the text below.
+
 ## curl
 
 `curl bennyyen.com` gets text instead of a page, and so do `/fish`, `/work` and `/rain`. The build writes the texts to `/curl/*.txt` (`src/lib/curl.ts`), which any preview serves too: `curl <preview>/curl/index.txt`. Two settings of the `bennyyen.com` zone in the Cloudflare dashboard send curl there. They are not in the repository because changing them needs more access than the deploy token has. Browsers never match the first, and every page and asset is still served without running a Worker.
