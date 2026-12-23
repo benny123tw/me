@@ -105,10 +105,17 @@ const kind = KINDS[id] ?? 'generic';
   {kind === 'alert' && (
     <div class="alert">
       <div class="hops">
-        {['CI', 'Power Automate', 'Teams'].map((h, j) => (
-          <i style={`--i:${j}`}>{h}</i>
-        ))}
+        <i>CI</i>
+        <s />
+        <i>Power Automate</i>
+        <s />
+        <i>Teams</i>
       </div>
+      <ol class="steps">
+        <li>End-to-end tests failed</li>
+        <li>Workflow starts</li>
+        <li>Card filled in, sending</li>
+      </ol>
       <div class="msg">
         <b>End-to-end tests failed</b>
         <span class="pr">Pull request: sign-in page</span>
