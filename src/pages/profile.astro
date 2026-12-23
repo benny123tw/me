@@ -37,8 +37,8 @@ const { work, path, hasNotes, hasResume } = await getContent();
 const bodies = await Promise.all(work.map((entry) => render(entry)));
 const stages = await Promise.all(path.map((stage) => render(stage)));
 
-// Ability keys, in work order. Entries past the sixth are listed without a key.
-const KEYS = ['Q', 'E', 'R', 'F', 'C', 'X'];
+// Ability keys, in work order. Entries past the seventh are listed without a key.
+const KEYS = ['Q', 'E', 'R', 'F', 'C', 'X', 'G'];
 const [firstName, ...rest] = name.split(' ');
 const year = new Date().getFullYear();
 ---
