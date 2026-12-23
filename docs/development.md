@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Node.js 24.22.0 or newer in the 24.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). On an older Node.js, pnpm stops with an error (`engineStrict` in `pnpm-workspace.yaml`). Vite+ is installed with the project dependencies, so a global install is optional.
+Use Node.js 26.12.0 or newer in the 26.x line (`.node-version`; Void needs this minimum) and pnpm 10.8.1 (`packageManager` in `package.json`). On an older Node.js, pnpm stops with an error (`engineStrict` in `pnpm-workspace.yaml`). Vite+ is installed with the project dependencies, so a global install is optional.
 
 ```sh
 pnpm install
