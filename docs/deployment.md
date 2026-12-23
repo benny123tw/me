@@ -38,6 +38,23 @@ Leave **Always Use HTTPS** off. `curl bennyyen.com` asks over HTTP and does not 
 
 In a browser, `/fish`, `/work` and `/rain` redirect to the same thing on a page (`redirects` in `astro.config.ts`). To fetch the homepage's HTML with curl, pass another user agent: `curl -A x https://bennyyen.com`.
 
+## Email
+
+`hi@bennyyen.com`, the address on the site (`email` in `src/data/profile.ts`), has no mailbox of its own. Two services carry its mail to and from my Gmail. Both are set up in dashboards and are not in the repository.
+
+- **Receiving: Cloudflare Email Routing**, under **Compute → Email Service → Email Routing**. A routing rule forwards `hi` to Gmail, and mail to any other address is rejected. The activity log there shows what happened to each message. A filter in Gmail should keep mail to this address out of spam.
+- **Sending: Resend.** Gmail sends as this address through `smtp.resend.com`, port 587 with TLS. The user name is `resend` and the password is an API key with **Sending access** to `bennyyen.com` only. To replace the key, create a new one in Resend, enter it in Gmail under **Settings → Accounts and Import → Send mail as → edit info**, then remove the old one. Resend lists each message it sent and whether it arrived. Leave **Receiving** off there, because its MX record could take the mail away from Email Routing.
+
+The DNS records of the `bennyyen.com` zone that belong to email:
+
+| Name                                 | Type           | For                                                        |
+| ------------------------------------ | -------------- | ---------------------------------------------------------- |
+| `@`, `cf2024-1._domainkey`           | MX, TXT        | Email Routing, which adds and locks them                   |
+| `send`, `rsend`, `resend._domainkey` | MX, TXT, CNAME | Resend. Keep them DNS only                                 |
+| `_dmarc`                             | TXT            | DMARC with `p=none`, which asks receivers to block nothing |
+
+Both are free at this size. Resend's free plan allows 100 messages a day.
+
 ## Cloudflare token
 
 The workflows use one repository Actions secret, `CLOUDFLARE_API_TOKEN`. The Worker's name and the account ID are in `void.config.ts`. `deploy.yml` also has the account ID and the `workers.dev` subdomain. No `VOID_TOKEN` is needed.
