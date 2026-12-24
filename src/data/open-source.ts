@@ -90,6 +90,16 @@ export const fixes: Fix[] = [
     when: 'Sep 2026',
     href: gh('appleboy/gitea-secret-sync/pull/19'),
   },
+  {
+    name: 'And more',
+    text: 'Smaller fixes, docs and cleanups in other people’s projects.',
+    short: 'Smaller fixes, docs and cleanups.',
+    when: 'Since 2022',
+    // My merged pull requests, without my own projects. GitHub shows this search signed out too.
+    href: gh(
+      'search?q=author:benny123tw+is:pr+is:merged+-user:benny123tw+-org:javite-projects&type=pullrequests',
+    ),
+  },
 ];
 
 export const builds: Story[] = [
