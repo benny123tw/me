@@ -67,7 +67,7 @@ experience:
 
 skills:
   - name: Languages
-    items: [TypeScript (main), Go]
+    items: [TypeScript (most experienced), Go (current main)]
   - name: Backend and CLI
     items: [OAuth 2.0, Cobra, Bubble Tea, GoReleaser]
   - name: Testing and CI

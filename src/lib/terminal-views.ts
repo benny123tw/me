@@ -67,9 +67,9 @@ function fetchView(work: Work[], path: Stage[]): string {
     row('off hours', games.join(', ')),
     row('contact', go(esc(email), 'mail')),
     '</dl>',
-    '<div class="lh">languages, most used first</div>',
+    '<div class="lh">languages, most familiar first</div>',
     // Each part is one step narrower than the one before: the widths show the order, not a measure.
-    `<div class="lbar" role="img" aria-label="Languages, most used first: ${languages.join(', ')}">`,
+    `<div class="lbar" role="img" aria-label="Languages, most familiar first: ${languages.join(', ')}">`,
     ...languages.map(
       (l, i) => `<i style="flex:${languages.length - i};background:var(--${LANG_COLORS[l]})"></i>`,
     ),
