@@ -5,6 +5,7 @@ import {
   email,
   games,
   github,
+  languages,
   lede,
   location,
   name,
@@ -20,16 +21,13 @@ import type { TerminalData } from './terminal';
 
 const PALETTE = ['pink', 'org', 'yel', 'mint', 'cy', 'pur', 'lav'];
 const TOOLS = ['Kubernetes', 'Playwright', 'AWS', 'Prometheus', 'Grafana'];
-// Languages counted across work/ for the fetch bar, each with its colour. A language that no
-// entry lists drops out of the bar, so add new ones here when a work entry starts using them.
-const LANGS: Record<string, string> = {
-  Go: 'cy',
+// The colour of each language in the fetch bar.
+const LANG_COLORS: Record<(typeof languages)[number], string> = {
   TypeScript: 'pur',
-  'Node.js': 'mint',
+  Go: 'cy',
+  Rust: 'pink',
   Python: 'yel',
   Java: 'org',
-  PHP: 'lav',
-  Rust: 'pink',
 };
 
 const go = (label: string, cmd: string) =>
@@ -54,10 +52,6 @@ function dotB(): string {
 }
 
 function fetchView(work: Work[], path: Stage[]): string {
-  const langs = Object.keys(LANGS)
-    .map((l) => ({ l, n: work.filter((w) => w.data.stack.includes(l)).length }))
-    .filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n);
   const row = (k: string, v: string) =>
     `<div><dt>${k}</dt><span class="lead" aria-hidden="true"></span><dd>${v}</dd></div>`;
   return [
@@ -73,12 +67,15 @@ function fetchView(work: Work[], path: Stage[]): string {
     row('off hours', games.join(', ')),
     row('contact', go(esc(email), 'mail')),
     '</dl>',
-    '<div class="lh">languages across work/</div>',
-    `<div class="lbar" role="img" aria-label="${langs.map((x) => `${x.l}: ${x.n} of ${work.length} projects`).join(', ')}">`,
-    ...langs.map((x) => `<i style="flex:${x.n};background:var(--${LANGS[x.l]})"></i>`),
+    '<div class="lh">languages, most familiar first</div>',
+    // Each part is one step narrower than the one before: the widths show the order, not a measure.
+    `<div class="lbar" role="img" aria-label="Languages, most familiar first: ${languages.join(', ')}">`,
+    ...languages.map(
+      (l, i) => `<i style="flex:${languages.length - i};background:var(--${LANG_COLORS[l]})"></i>`,
+    ),
     '</div><div class="lkey" aria-hidden="true">',
-    ...langs.map(
-      (x) => `<span><i style="background:var(--${LANGS[x.l]})"></i>${esc(x.l)} ${x.n}</span>`,
+    ...languages.map(
+      (l) => `<span><i style="background:var(--${LANG_COLORS[l]})"></i>${esc(l)}</span>`,
     ),
     '</div>',
     // The palette row: clicking it runs the hidden `rain`.

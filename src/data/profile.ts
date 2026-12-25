@@ -5,8 +5,11 @@ export const name = 'Benny Yen';
 export const role = 'Software Engineer';
 export const location = 'Taiwan';
 export const timezone = 'UTC+8';
-/** The language shown as "Main" on /profile. */
+/** The language I write most now, shown as "Main" on /profile. */
 export const mainLanguage = 'Go';
+/** Languages I write, most familiar first. fetch draws them in this order, and /profile shows the
+ * first as "Comfort pick". */
+export const languages = ['TypeScript', 'Go', 'Rust', 'Python', 'Java'] as const;
 /** Games, shown as off hours in fetch and /profile, and under Gaming. */
 export const games = ['Overwatch', 'Apex Legends'];
 export const email = 'hi@bennyyen.com';

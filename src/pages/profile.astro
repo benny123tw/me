@@ -18,6 +18,7 @@ import {
   email,
   games,
   github,
+  languages,
   lede,
   location,
   mainLanguage,
@@ -145,16 +146,20 @@ const year = new Date().getFullYear();
                 <dd>{mainLanguage}</dd>
               </div>
               <div class="stat" style="--i: 2">
+                <dt class="lbl">Comfort pick</dt>
+                <dd>{languages[0]}</dd>
+              </div>
+              <div class="stat" style="--i: 3">
                 <dt class="lbl">Origin</dt>
                 <dd>{path[0]?.data.stage}</dd>
               </div>
-              <div class="stat" style="--i: 3">
+              <div class="stat" style="--i: 4">
                 <dt class="lbl">Region</dt>
                 <dd>
                   {location} ({timezone})
                 </dd>
               </div>
-              <div class="stat" style="--i: 4">
+              <div class="stat" style="--i: 5">
                 <dt class="lbl">Off hours</dt>
                 <dd>{games.join(', ')}</dd>
               </div>
