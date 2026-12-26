@@ -212,6 +212,14 @@ describe('the window', () => {
     expect(await pageHeight(page)).toBe(height);
   });
 
+  it('keeps the page in place while a long line runs off the screen', async () => {
+    const page = await open('/');
+    await drag(page, 500, 60);
+    await prompt(page).pressSequentially(`echo ${'far '.repeat(30)}`);
+    expect(await page.evaluate(() => scrollX)).toBe(0);
+    expect((await box(page, '.top')).x).toBeGreaterThan(0);
+  });
+
   it('fills the desk below the header, and goes back to where it was', async () => {
     const page = await open('/');
     await drag(page, 60, 40);
