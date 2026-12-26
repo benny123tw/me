@@ -1,19 +1,21 @@
 /*
  * Draws the snow of src/lib/snow.ts: the flakes on the desk's own canvas, behind the window, and
- * the bank on a small canvas that sits on top of the window and scrolls with it.
+ * the bank on a small canvas that sits on top of the window and scrolls with it. Dragging the window
+ * shakes snow off it.
  *
  * It snows by itself around New Year. The hidden `snow` command in the terminal starts a flurry
  * at any time through the `desk:snow` window event.
  */
 
-import { createSnow, DEEPEST, flakesFor, isOver, isSnowSeason, STEP, stepSnow } from '../lib/snow';
+import { createSnow, flakesFor, isOver, isSnowSeason, rest, stepSnow } from '../lib/snow';
+import { STEP, TALLEST } from '../lib/snowbank';
 
 const FLURRY_S = 25;
 const CORNER = 14; // the window's border-radius
-const ROOM = DEEPEST + 2; // px of canvas above the window's edge
+const ROOM = Math.ceil(TALLEST) + 2; // px of canvas above the window's edge
 
 export interface SnowInk {
-  /** The flakes and the bank, as `r,g,b`. */
+  /** The flakes and the bank, as `r,g,b`. Clumps have the colour of both. */
   flake: string;
   bank: string;
 }
@@ -68,30 +70,48 @@ export function createSnowfall(win: HTMLElement) {
 
   return {
     /** Moves the snow on and draws it. `desk` is the canvas of the dots, `w` × `h` px. */
-    draw(desk: CanvasRenderingContext2D, w: number, h: number, dt: number, ink: SnowInk) {
-      flurry = Math.max(0, flurry - dt);
+    draw(desk: CanvasRenderingContext2D, w: number, h: number, elapsed: number, ink: SnowInk) {
+      flurry = Math.max(0, flurry - elapsed);
       const usual = flakesFor(w, h);
       const count = flurry ? usual * 2 : season ? usual : 0;
       canvas.hidden = !count && isOver(snow);
-      if (canvas.hidden) return;
+      if (canvas.hidden) {
+        rest(snow);
+        return;
+      }
 
-      time += dt;
+      time += elapsed;
       const box = win.getBoundingClientRect();
-      stepSnow(snow, { width: w, height: h, count, ledge: box }, dt, time);
-      for (const f of snow.flakes) {
-        const behind = f.x > box.left && f.x < box.right && f.y > box.top && f.y < box.bottom;
-        if (behind) continue;
-        desk.fillStyle = `rgba(${ink.flake},${(f.shown * (0.35 + f.radius * 0.2)).toFixed(2)})`;
+      const scrolled = { x: scrollX, y: scrollY };
+      stepSnow(snow, { width: w, height: h, count, win: box, scrolled }, elapsed, time);
+      const behind = (x: number, y: number) =>
+        x > box.left && x < box.right && y > box.top && y < box.bottom;
+      const dot = (x: number, y: number, radius: number, color: string) => {
+        desk.fillStyle = color;
         desk.beginPath();
-        desk.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+        desk.arc(x, y, radius, 0, Math.PI * 2);
         desk.fill();
+      };
+      for (const f of snow.flakes) {
+        if (behind(f.x, f.y)) continue;
+        const alpha = (f.shown * (0.35 + f.radius * 0.2)).toFixed(2);
+        dot(f.x, f.y, f.radius, `rgba(${ink.flake},${alpha})`);
+      }
+      for (const { x, y, radius } of snow.loose) {
+        if (behind(x, y)) continue;
+        // A rim, or the white ones would not show on the lilac desk.
+        dot(x, y + 0.4, radius + 0.7, `rgba(${ink.flake},0.6)`);
+        dot(x, y, radius, `rgb(${ink.bank})`);
       }
       drawBank(box.width, ink.bank);
     },
+    /** The page was laid out again, which is not a move. */
+    rest: () => rest(snow),
     /** Motion was switched off: take all of it away. */
     clear() {
       flurry = 0;
-      snow.flakes.length = 0;
+      snow.flakes.length = snow.loose.length = 0;
+      rest(snow);
       snow.bank.fill(0);
       canvas.hidden = true;
     },

@@ -128,6 +128,7 @@ export function startDesk() {
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     field = createField(Math.ceil(w / GAP + 0.5), Math.ceil(h / GAP + 0.5));
     hull.rest();
+    snowfall?.rest();
   }
   resize();
   light.x = light.tx = w * 0.72;
@@ -254,7 +255,8 @@ export function startDesk() {
   function draw(now: number) {
     if (!ctx) return;
     // The first frame can be stamped a little before `last`: time must not run backwards.
-    const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
+    const elapsed = Math.max(0, now - last) / 1000;
+    const dt = Math.min(0.05, elapsed);
     last = now;
     time += dt;
     // Drop ripples that have faded out or grown old.
@@ -334,7 +336,7 @@ export function startDesk() {
         ctx.fill();
       }
     }
-    snowfall?.draw(ctx, w, h, dt, palette.snow);
+    snowfall?.draw(ctx, w, h, elapsed, palette.snow);
     frame = requestAnimationFrame(draw);
   }
 
