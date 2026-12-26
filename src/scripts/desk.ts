@@ -249,7 +249,8 @@ export function startDesk() {
 
   function draw(now: number) {
     if (!ctx) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
+    // The first frame can be stamped a little before `last`: time must not run backwards.
+    const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     time += dt;
     // Drop ripples that have faded out or grown old.
