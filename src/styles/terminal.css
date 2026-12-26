@@ -78,6 +78,11 @@
   align-content: start;
   overflow-y: clip;
 }
+/* Without this the browser gives the body's `overflow-x: clip` to the viewport, as `hidden`. It could
+   then scroll the page sideways, to a caret that is off the screen with the window. */
+html:has(.slot) {
+  overflow: auto;
+}
 .slot,
 .win {
   height: min(800px, calc(100svh - 150px));
