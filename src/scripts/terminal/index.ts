@@ -13,8 +13,10 @@ import { openFile } from './vim/buffer';
 import { enterVim, exitVim, onVimToggle, vimOpen } from './vim/commands';
 import './vim/keys';
 import { file } from './vim/windows';
+import { unroll } from './window';
 
 onVimToggle((open, ms) => {
+  unroll();
   if (open) hideShell();
   else showShell(ms);
   drawChips();
