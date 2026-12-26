@@ -44,7 +44,7 @@ interface Command extends Completable {
 }
 
 export type PageCommands = Record<
-  'vim' | 'open' | 'copy' | 'sleep' | 'clear' | 'cd' | 'startx' | 'rain',
+  'vim' | 'open' | 'copy' | 'sleep' | 'clear' | 'cd' | 'startx' | 'rain' | 'snow',
   Run
 >;
 
@@ -277,6 +277,7 @@ export const shellCommands = (site: TerminalData, page: PageCommands): Command[]
   },
   { names: ['emacs', 'nano'], run: otherEditor },
   { names: ['rain'], run: page.rain },
+  { names: ['snow'], run: page.snow },
 ];
 
 export function runCommand(input: Omit<Call, 'arg'>): Output | undefined {

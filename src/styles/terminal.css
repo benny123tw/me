@@ -41,6 +41,11 @@
   min-height: 520px;
   position: relative;
 }
+/* The snow that has landed on the window (src/scripts/snow.ts). */
+.snowbank {
+  position: absolute;
+  pointer-events: none;
+}
 /* Rim light: the edge of the window nearest the desk light catches it. */
 .live-desk .win::after {
   content: '';
