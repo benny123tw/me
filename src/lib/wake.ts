@@ -130,3 +130,93 @@ export function sampleWake(
     }
   });
 }
+
+const BOW = 70; // px from a side of the window to where its push has faded
+const SHOVE = 9; // px a dot beside it moves for each px/ms of the side…
+const SWELL = 0.8; // …and how much it rises
+const FASTEST = 2.2; // px/ms; a faster side pushes no harder
+const DRAG_MS = 90; // how long the water takes to follow the window
+
+/** The sides of a box, in the coordinates of the page: scrolling moves no window. */
+export interface Sides {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The window as a hull in the water: each side pushes the dots in front of it as it moves out, and
+ * draws them in as it moves back. So a drag has a bow wave, and a window that grows pushes all around.
+ * Behind it, each corner leaves the wake of a stroke.
+ */
+export function createHull() {
+  let last: (Sides & { t: number }) | undefined;
+  /** How fast each side moves outward, in px/ms, a little behind the window. */
+  const out: Sides = { left: 0, top: 0, right: 0, bottom: 0 };
+  let pens: Pen[] = [];
+
+  return {
+    /** Follows the window, and says whether the water beside it is moving. */
+    follow({ left, top, right, bottom }: Sides, now: number): boolean {
+      const dt = last ? now - last.t : 0;
+      if (last && dt > 0) {
+        const catchUp = 1 - Math.exp(-dt / DRAG_MS);
+        const ease = (side: keyof Sides, moved: number) => {
+          const speed = Math.max(-FASTEST, Math.min(FASTEST, moved / dt));
+          out[side] += (speed - out[side]) * catchUp;
+        };
+        ease('left', last.left - left);
+        ease('top', last.top - top);
+        ease('right', right - last.right);
+        ease('bottom', bottom - last.bottom);
+      }
+      last = { left, top, right, bottom, t: now };
+      const moving = Object.values(out).some((speed) => Math.abs(speed) > 0.01);
+      if (!moving) pens = [];
+      return moving;
+    },
+    /** The page was laid out again, which is not a move. */
+    rest() {
+      last = undefined;
+      pens = [];
+      out.left = out.top = out.right = out.bottom = 0;
+    },
+    /** Adds the wake of the corners to a stroke. `box` is the window in the stroke's coordinates. */
+    trail(points: WakePoint[], { left, top, right, bottom }: Sides, now: number) {
+      const corners = [left, right].flatMap((x) => [top, bottom].map((y) => ({ x, y, t: now })));
+      pens = corners.map((at, i) => {
+        const pen = pens.at(i);
+        return pen ? extendStroke(points, pen, at.x, at.y, now) : at;
+      });
+    },
+    /** Adds the push to the field. `box` is the window in the same coordinates as the dots. */
+    sample({ cols, rows, lift, pushX, pushY }: WakeField, box: Sides, gap: number) {
+      const c0 = Math.max(0, Math.ceil((box.left - BOW) / gap - 0.5));
+      const c1 = Math.min(cols - 1, Math.floor((box.right + BOW) / gap - 0.5));
+      const r0 = Math.max(0, Math.ceil((box.top - BOW) / gap - 0.5));
+      const r1 = Math.min(rows - 1, Math.floor((box.bottom + BOW) / gap - 0.5));
+      for (let r = r0; r <= r1; r++) {
+        const y = (r + 0.5) * gap;
+        const oy = y < box.top ? y - box.top : Math.max(0, y - box.bottom);
+        for (let c = c0; c <= c1; c++) {
+          const x = (c + 0.5) * gap;
+          const ox = x < box.left ? x - box.left : Math.max(0, x - box.right);
+          const away = Math.hypot(ox, oy);
+          // Behind the window, or out of reach.
+          if (!away || away >= BOW) continue;
+          const nx = ox / away;
+          const ny = oy / away;
+          const speed =
+            Math.abs(nx) * (nx < 0 ? out.left : out.right) +
+            Math.abs(ny) * (ny < 0 ? out.top : out.bottom);
+          const push = speed * (1 - away / BOW) ** 2;
+          const k = r * cols + c;
+          lift[k] += push * SWELL;
+          pushX[k] += nx * push * SHOVE;
+          pushY[k] += ny * push * SHOVE;
+        }
+      }
+    },
+  };
+}

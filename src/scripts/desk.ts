@@ -2,7 +2,8 @@
  * The desk behind the terminal: the dot grid swells like a sea, and a soft light
  * follows the pointer (or drifts on its own when the pointer is still). Moving the
  * pointer over the desk leaves a faint wake, any click drops a ripple, and dragging
- * parts the dots like a finger through water (src/lib/wake.ts). Without JavaScript,
+ * parts the dots like a finger through water (src/lib/wake.ts). The terminal's window
+ * pushes them too as it moves across the desk. Without JavaScript,
  * or with reduced motion (also when it is switched on later), the static CSS dot
  * grid stays as it is.
  *
@@ -12,6 +13,7 @@
 
 import {
   createField,
+  createHull,
   expire,
   extendStroke,
   sampleWake,
@@ -26,7 +28,7 @@ const RIPPLE_MS = 3500;
 const MAX_RIPPLES = 60;
 const WAKE_STEP = 22; // px of pointer travel between wake drops
 // The bare desk: a drag that starts on the window, text, a link or a button is not a stroke.
-const BARE = 'html, body, .desk, .top, footer';
+const BARE = 'html, body, .desk, .slot, .top, footer';
 
 /* A ripple spreads from a point at `speed` px/s, fading by `decay` per second. */
 interface Ripple {
@@ -100,6 +102,7 @@ export function startDesk() {
   let w = 0;
   let h = 0;
   let field = createField(0, 0);
+  const hull = createHull();
   const light = { x: 0, y: 0, tx: 0, ty: 0, moved: -Infinity };
   const ripples: Ripple[] = [];
   function drop(r: Partial<Ripple> & { x: number; y: number }, delay = 0) {
@@ -124,6 +127,7 @@ export function startDesk() {
     canvas.height = Math.round(h * dpr);
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     field = createField(Math.ceil(w / GAP + 0.5), Math.ceil(h / GAP + 0.5));
+    hull.rest();
   }
   resize();
   light.x = light.tx = w * 0.72;
@@ -262,8 +266,22 @@ export function startDesk() {
     }
 
     expire(stroke, now);
-    const parted = stroke.length > 0;
+    const box = win?.getBoundingClientRect();
+    const pushed =
+      !!box &&
+      hull.follow(
+        {
+          left: box.left + scrollX,
+          top: box.top + scrollY,
+          right: box.right + scrollX,
+          bottom: box.bottom + scrollY,
+        },
+        now,
+      );
+    if (pushed) hull.trail(stroke, box, now);
+    const parted = stroke.length > 0 || pushed;
     if (parted) sampleWake(field, stroke, now, GAP);
+    if (pushed) hull.sample(field, box, GAP);
 
     // The light eases toward the pointer, and wanders once the pointer has been still.
     if (now - light.moved > IDLE_MS) {
@@ -277,7 +295,6 @@ export function startDesk() {
     glow.style.setProperty('--ly', `${light.y}px`);
 
     // The window is opaque, so skip the dots behind it, and light its rim.
-    const box = win?.getBoundingClientRect();
     if (win && box) {
       win.style.setProperty('--rx', `${light.x - box.left}px`);
       win.style.setProperty('--ry', `${light.y - box.top}px`);
@@ -330,6 +347,7 @@ export function startDesk() {
     canvas.hidden = glow.hidden = !live;
     if (!live) {
       ripples.length = stroke.length = 0;
+      hull.rest();
       snowfall?.clear();
       pen = null;
       return;

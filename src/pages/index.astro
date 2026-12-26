@@ -50,14 +50,39 @@ const year = new Date().getFullYear();
         <SiteNav page="home" />
       </header>
 
-      <main class="win" aria-label="Benny's homepage as a terminal">
-        <div class="chrome" aria-hidden="true">
-          <i></i>
-          <i></i>
-          <i></i>
-          <span id="title">benny@bennyyen.com: ~</span>
+      {/* The window's place on the desk. It starts there, and can be dragged away. */}
+      <div class="slot" id="slot"></div>
+      <main class="win" id="win" aria-label="Benny's homepage as a terminal">
+        <div class="chrome" id="chrome">
+          {/* src/scripts/terminal/window.ts turns these on where there is a mouse. */}
+          <div class="lights" id="lights" inert>
+            <button type="button" id="wclose" aria-label="Close">
+              <i>
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="m3.5 3.5 5 5m0-5-5 5" />
+                </svg>
+              </i>
+            </button>
+            <button type="button" id="wroll" aria-label="Roll up the window" aria-pressed="false">
+              <i>
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2.8 6h6.4" />
+                </svg>
+              </i>
+            </button>
+            <button type="button" id="wzoom" aria-label="Fill the desk" aria-pressed="false">
+              <i>
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M6 2.8v6.4M2.8 6h6.4" />
+                </svg>
+              </i>
+            </button>
+          </div>
+          <span id="title" aria-hidden="true">
+            benny@bennyyen.com: ~
+          </span>
         </div>
-        <div class="screen">
+        <div class="screen" id="screen">
           <div class="sh" id="sh" aria-live="polite">
             <div id="hist">
               <div class="ssr">

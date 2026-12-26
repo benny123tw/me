@@ -179,6 +179,92 @@ describe('the terminal', () => {
   });
 });
 
+describe('the window', () => {
+  const box = async (page: Page, id: string) => {
+    const found = await page.locator(id).boundingBox();
+    if (!found) throw new Error(`${id} is not on the page`);
+    return found;
+  };
+  const drag = async (page: Page, x: number, y: number) => {
+    const bar = await box(page, '#chrome');
+    const from = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + x, from.y + y, { steps: 5 });
+    await page.mouse.up();
+  };
+  const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
+  it('follows its title bar, and keeps what is typed', async () => {
+    const page = await open('/');
+    const slot = await box(page, '#slot');
+    expect(await box(page, '#win')).toEqual(slot);
+    const height = await pageHeight(page);
+    await page.keyboard.type('ls wo');
+    await drag(page, 120, 90);
+    const { x, y, width } = await box(page, '#win');
+    expect([x - slot.x, y - slot.y, width]).toEqual([120, 90, slot.width]);
+    await page.keyboard.type('rk');
+    expect(await prompt(page).inputValue()).toBe('ls work');
+    // Dragged past the bottom, it can still be reached and the page is no longer.
+    await drag(page, 0, 2000);
+    expect((await box(page, '#chrome')).y).toBeLessThan(page.viewportSize()!.height - 30);
+    expect(await pageHeight(page)).toBe(height);
+  });
+
+  it('fills the desk below the header, and goes back to where it was', async () => {
+    const page = await open('/');
+    await drag(page, 60, 40);
+    const before = await box(page, '#win');
+    const zoom = page.getByRole('button', { name: 'Fill the desk' });
+    await zoom.click();
+    const { x, y, width } = await box(page, '#win');
+    const header = await box(page, '.top');
+    expect(y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(x + width + x).toBeCloseTo(page.viewportSize()!.width);
+    await zoom.click();
+    expect(await box(page, '#win')).toEqual(before);
+    await page.locator('#title').dblclick();
+    expect(await zoom.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('rolls up, and typing opens it again', async () => {
+    const page = await open('/');
+    const full = await box(page, '#win');
+    const roll = page.getByRole('button', { name: 'Roll up the window' });
+    await roll.focus();
+    await press(page, 'Space');
+    expect((await box(page, '#win')).height).toBeLessThan(60);
+    // Nothing that is out of sight takes the focus.
+    await press(page, 'Tab', 'Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#screen'))).toBe(false);
+    await page.keyboard.type('pwd');
+    expect(await box(page, '#win')).toEqual(full);
+    expect(await prompt(page).inputValue()).toBe('pwd');
+  });
+
+  it('closes vim, but not the shell', async () => {
+    const page = await open('/#about');
+    const close = page.getByRole('button', { name: 'Close', exact: true });
+    await close.click();
+    await prompt(page).waitFor();
+    expect(await editor(page).isVisible()).toBe(false);
+    await close.click();
+    await page.getByText('no leaving').waitFor();
+  });
+
+  it('stays in its slot on a phone', async () => {
+    const page = await open('/', {
+      viewport: { width: 390, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    expect(await page.locator('#lights').getAttribute('inert')).not.toBeNull();
+    await drag(page, 40, 90);
+    expect(await box(page, '#win')).toEqual(await box(page, '#slot'));
+  });
+});
+
 describe('the profile', () => {
   it('shows the work entry whose key is pressed', async () => {
     const page = await open('/profile');
