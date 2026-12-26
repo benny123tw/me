@@ -37,6 +37,7 @@ const PAGE: PageCommands = {
   cd: () => undefined,
   startx: () => undefined,
   rain: () => ({ html: 'RAIN' }),
+  snow: () => ({ html: 'SNOW' }),
 };
 
 function output(line: string, { cwd = '~', site = SITE, history = [] as string[] } = {}) {

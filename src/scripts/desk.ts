@@ -7,7 +7,7 @@
  * grid stays as it is.
  *
  * The hidden `rain` command in the terminal starts a shower through the
- * `desk:rain` window event.
+ * `desk:rain` window event. Around New Year it snows (snow.ts).
  */
 
 import {
@@ -18,6 +18,7 @@ import {
   type Pen,
   type WakePoint,
 } from '../lib/wake';
+import { createSnowfall, type SnowInk } from './snow';
 
 const GAP = 20;
 const IDLE_MS = 3500;
@@ -47,6 +48,7 @@ interface Palette {
   alpha: number;
   crest: Rgb;
   light: Rgb;
+  snow: SnowInk;
 }
 
 // Base dots match --dots in base.css for each colour scheme.
@@ -55,12 +57,15 @@ const DARK: Palette = {
   alpha: 0.07,
   crest: { r: 185, g: 165, b: 255 },
   light: { r: 255, g: 165, b: 195 },
+  snow: { flake: '226,218,255', bank: '226,218,255' },
 };
 const LIGHT: Palette = {
   base: { r: 70, g: 40, b: 170 },
   alpha: 0.16,
   crest: { r: 110, g: 70, b: 240 },
   light: { r: 220, g: 60, b: 130 },
+  // White would not show on the lilac desk.
+  snow: { flake: '139,112,236', bank: '250,248,255' },
 };
 
 /* Height of the sea at (x, y): three travelling waves with different directions
@@ -86,6 +91,8 @@ export function startDesk() {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const win = document.querySelector<HTMLElement>('.win');
+  // It snows only where there is a window for it to land on, not behind the notes or the résumé.
+  const snowfall = win && createSnowfall(win);
   const dark = matchMedia('(prefers-color-scheme: dark)');
   let palette = dark.matches ? DARK : LIGHT;
   dark.addEventListener('change', () => (palette = dark.matches ? DARK : LIGHT));
@@ -309,6 +316,7 @@ export function startDesk() {
         ctx.fill();
       }
     }
+    snowfall?.draw(ctx, w, h, dt, palette.snow);
     frame = requestAnimationFrame(draw);
   }
 
@@ -321,6 +329,7 @@ export function startDesk() {
     canvas.hidden = glow.hidden = !live;
     if (!live) {
       ripples.length = stroke.length = 0;
+      snowfall?.clear();
       pen = null;
       return;
     }

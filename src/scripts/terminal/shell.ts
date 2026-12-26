@@ -284,6 +284,12 @@ const COMMANDS = shellCommands(site, {
       html: `<span class="dim">${reduce() ? 'rain: reduced motion is on, so the desk stays calm.' : 'Rain on the desk. Look outside the window.'}</span>`,
     };
   },
+  snow() {
+    dispatchEvent(new Event('desk:snow'));
+    return {
+      html: `<span class="dim">${reduce() ? 'snow: reduced motion is on, so the desk stays calm.' : 'Snow on the desk. Watch the top of the window.'}</span>`,
+    };
+  },
 });
 const NAMES = COMMANDS.flatMap(({ names }) => names);
 
