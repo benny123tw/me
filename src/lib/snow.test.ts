@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { createSnow, DEEPEST, flakesFor, isOver, isSnowSeason, stepSnow } from './snow';
+import { createSnow, flakesFor, isOver, isSnowSeason, stepSnow, type Snow } from './snow';
+import { TALLEST } from './snowbank';
 
-const LEDGE = { left: 40, right: 1240, top: 80 };
-const SKY = { width: 1280, height: 800, count: 100, ledge: LEDGE };
+const WIN = { left: 40, right: 1240, top: 80, bottom: 730 };
+const SKY = { width: 1280, height: 800, count: 100, win: WIN, scrolled: { x: 0, y: 0 } };
 
 /* The same numbers on every run. */
 function seeded() {
@@ -42,7 +43,7 @@ describe('stepSnow', () => {
     const later = deepest(snowFor(120).bank);
     expect(early).toBeGreaterThan(0);
     expect(later).toBeGreaterThan(early);
-    expect(deepest(snowFor(1200).bank)).toBeLessThanOrEqual(DEEPEST);
+    expect(deepest(snowFor(1200).bank)).toBeLessThanOrEqual(TALLEST);
   });
 
   it('leaves the round corners of the window bare', () => {
@@ -53,7 +54,7 @@ describe('stepSnow', () => {
 
   it('drops no flake behind the window', () => {
     const behind = snowFor(60).flakes.filter(
-      (f) => f.x > LEDGE.left + 20 && f.x < LEDGE.right - 20 && f.y > LEDGE.top + 5,
+      (f) => f.x > WIN.left + 20 && f.x < WIN.right - 20 && f.y > WIN.top + 5,
     );
     // Only those that the first sky put there, or the wind blew in from the side.
     expect(behind.length).toBeLessThan(SKY.count / 10);
@@ -68,9 +69,73 @@ describe('stepSnow', () => {
   it('keeps the bank when the window is resized', () => {
     const snow = snowFor(120);
     const before = deepest(snow.bank);
-    stepSnow(snow, { ...SKY, ledge: { left: 10, right: 380, top: 100 } }, 0.05, 0, seeded());
+    stepSnow(
+      snow,
+      { ...SKY, win: { left: 10, right: 380, top: 100, bottom: 600 } },
+      0.05,
+      0,
+      seeded(),
+    );
     expect(snow.bank).toHaveLength(62);
     expect(deepest(snow.bank)).toBeGreaterThan(before / 2);
+  });
+});
+
+describe('moving the window', () => {
+  const FRAME = 1 / 60;
+  const total = ({ bank }: Snow) => bank.reduce((sum, deep) => sum + deep, 0);
+
+  /* Drags the window by (x, y) px in `seconds`, speeding up and slowing down like a hand, then
+     waits. No new snow falls. Returns the share of the bank that stayed on, and the most in the air. */
+  function drag(x: number, y: number, seconds: number, { scroll = false, from = 240 } = {}) {
+    const random = seeded();
+    const start = { ...WIN, top: from, bottom: from + 650 };
+    const snow = snowFor(120, { ...SKY, win: start });
+    snow.flakes.length = 0;
+    const before = total(snow);
+    let air = 0;
+    let first: Snow['loose'] = [];
+    for (let t = 0; t < seconds + 0.25; t += FRAME) {
+      const part = (1 - Math.cos(Math.PI * Math.min(1, t / seconds))) / 2;
+      const [dx, dy] = [x * part, y * part];
+      const win = {
+        left: start.left + dx,
+        right: start.right + dx,
+        top: start.top + dy,
+        bottom: start.bottom + dy,
+      };
+      const scrolled = scroll ? { x: -dx, y: -dy } : SKY.scrolled;
+      stepSnow(snow, { ...SKY, count: 0, win, scrolled }, FRAME, t, random);
+      if (snow.loose.length && !first.length) first = snow.loose.map((f) => ({ ...f }));
+      air = Math.max(air, snow.loose.length);
+    }
+    return { kept: total(snow) / before, air, first };
+  }
+
+  it('takes the snow along when it is slow', () => {
+    expect(drag(200, 80, 2)).toMatchObject({ air: 0 });
+    expect(drag(200, 80, 2).kept).toBeGreaterThan(0.85);
+  });
+
+  it('shakes snow off when it is jerked, more the harder it is', () => {
+    const firm = drag(300, 0, 0.4);
+    const hard = drag(500, 0, 0.25);
+    expect(firm.air).toBeGreaterThan(5);
+    expect(firm.kept).toBeLessThan(0.95);
+    expect(hard.air).toBeGreaterThan(firm.air);
+    expect(hard.kept).toBeLessThan(firm.kept);
+  });
+
+  it('drops away under the snow', () => {
+    expect(drag(0, 300, 0.25).air).toBeGreaterThan(20);
+  });
+
+  it('is not shaken by scrolling the page', () => {
+    expect(drag(0, -300, 0.2, { scroll: true, from: 400 }).air).toBe(0);
+  });
+
+  it('never throws more than a phone or an old laptop can draw', () => {
+    expect(drag(1000, 200, 0.12).air).toBeLessThanOrEqual(450);
   });
 });
 
