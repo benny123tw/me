@@ -24,8 +24,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/barlow-condensed':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/hanken-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
@@ -976,8 +976,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/barlow-condensed@5.3.1':
-    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
+  '@fontsource/barlow-condensed@6.0.1':
+    resolution: {integrity: sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA==}
 
   '@fontsource/barlow@5.3.1':
     resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
@@ -4455,7 +4455,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource/barlow-condensed@5.3.1': {}
+  '@fontsource/barlow-condensed@6.0.1': {}
 
   '@fontsource/barlow@5.3.1': {}
 
