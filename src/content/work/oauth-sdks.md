@@ -1,12 +1,13 @@
 ---
-order: 3
-title: OAuth SDKs
-role: Carried the SDK to five more languages
+order: 2
+title: OAuth service and SDKs
+role: Five SDKs, now API performance
 stack: [Go, Node.js, Python, Java, PHP, Rust, OAuth 2.0, Gitea]
 summary: >-
-  Client SDKs for our team’s OAuth service, the single sign-in for the company’s CLIs, web apps, and
-  AI tools, so any team in the company can get a working token from code. My manager wrote the Go
-  SDK; I carried its design to Node.js, Python, Java, PHP, and Rust.
+  Our team’s OAuth service is the single sign-in for the company’s CLIs, web apps, and AI tools. I
+  built the SDKs that let any team get a working token from code, and I’m now working on the
+  performance of the API behind them. My manager wrote the Go SDK; I carried its design to Node.js,
+  Python, Java, PHP, and Rust.
 lesson: >-
   Most SDKs on the market give users every option. Ours deliberately doesn’t, because our users are
   colleagues who just need a working token, and every option is one more thing to support. It taught
