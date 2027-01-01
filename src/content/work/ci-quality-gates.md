@@ -1,5 +1,5 @@
 ---
-order: 2
+order: 4
 title: CI and quality gates
 role: The team’s go-to for CI
 stack:

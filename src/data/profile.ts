@@ -16,7 +16,11 @@ export const email = 'hi@bennyyen.com';
 export const github = 'https://github.com/benny123tw';
 export const website = 'https://bennyyen.com';
 
+/** The introduction. Where there is room for one line only, it stops at the colon. */
 export const lede =
+  'I build the AI tools and platform a whole company works on: the CLI that sets up coding agents, the SDKs for its sign-in, and the gateway every AI request goes through. I started in QA, and I still love the builds and releases that keep a project healthy.';
+/** What I care about in my work, shown in Lore on /profile. */
+export const approach =
   'I build tools that meet real needs, for me, my team, and the people around us. Most of all, I like owning the infrastructure a project stands on: the builds, releases, and workflows that keep it healthy as it grows.';
 
 export interface Link {

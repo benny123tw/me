@@ -7,8 +7,9 @@ stat:
   label: Adoption
   value: Required install for every employee
 summary: >-
-  A command-line tool that installs AI coding agents like Claude Code and Codex with one command or
-  an interactive TUI, across all the network environments and platforms our people work on.
+  A command-line tool that installs AI coding agents like Claude Code and Codex and signs people in
+  to them, with one command or an interactive TUI, across all the network environments and platforms
+  our people work on.
 lesson: >-
   This was my first Go project, and it taught me that code is rarely the hard part. How you frame
   the problem, meet people’s needs, and communicate change matters far more.
@@ -37,9 +38,11 @@ far more care:
    Moved commands onto Cobra once people were ready. Most users never noticed the migration
    happened.
 
-I also built its sign-in flow, the first integration with our team’s OAuth service, and grouped the
-auth commands under one namespace so new ones slot in cleanly. The tool is now adopted across the
-whole company, which means every breaking change has to be earned.
+I also built its sign-in flow, the first integration with our team’s OAuth service. It opens the
+browser when there is one, switches to a device code on servers without one, keeps tokens in the
+system keychain, and refreshes them when they expire. I grouped the auth commands under one
+namespace so new ones slot in cleanly. The tool is now adopted across the whole company, which means
+every breaking change has to be earned.
 
 I own the project end to end: planning, review, and every merge. The tools it installs are now
 maintained by other teams, but their changes still come through my review. My team’s focus has
