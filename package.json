@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",
     "@fontsource/hanken-grotesk": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",

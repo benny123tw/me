@@ -21,8 +21,8 @@ importers:
         specifier: ^4.0.20
         version: 4.0.20
       '@fontsource/barlow':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/barlow-condensed':
         specifier: ^6.0.1
         version: 6.0.1
@@ -970,8 +970,8 @@ packages:
   '@fontsource/barlow-condensed@6.0.1':
     resolution: {integrity: sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA==}
 
-  '@fontsource/barlow@5.3.1':
-    resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
+  '@fontsource/barlow@6.0.1':
+    resolution: {integrity: sha512-R2Ny0DEvXBv+xsdVCIC9AtH9ywYKYxKXc1pVtFNfv/3WfkMsWTIfS7sb1+qGaJYBxSDDvFv9dbnGw9361CJxXg==}
 
   '@fontsource/hanken-grotesk@5.3.1':
     resolution: {integrity: sha512-y52alRCQgLPrl7ugQZd7COvLfp4oSzgKJtKE/7Gry3gGQa2dsK1yrsHPGQvI3n2aFS83AZSg/kLyhfg/TTZyhQ==}
@@ -4447,7 +4447,7 @@ snapshots:
 
   '@fontsource/barlow-condensed@6.0.1': {}
 
-  '@fontsource/barlow@5.3.1': {}
+  '@fontsource/barlow@6.0.1': {}
 
   '@fontsource/hanken-grotesk@5.3.1': {}
 
