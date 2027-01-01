@@ -154,7 +154,7 @@ export const views = ({ work, path }: Content): TerminalData['views'] => ({
     ),
   ),
   whoami: `<span class="big">${esc(name)}<i>.</i></span>${esc(role)}, based in ${esc(location)}.\n${esc(lede)}`,
-  who: `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split('. ')[0]}`,
+  who: `${name.toLowerCase()} · ${role.toLowerCase()}, ${location} · ${lede.split(/[:.] /)[0]}`,
   fetch: fetchView(work, path),
   neofetch: neofetchView(work, path),
   log: logView(path),

@@ -15,6 +15,7 @@ import RichText from '../components/RichText.astro';
 import SiteHead from '../components/SiteHead.astro';
 import WorkPreview from '../components/WorkPreview.astro';
 import {
+  approach,
   email,
   games,
   github,
@@ -246,7 +247,7 @@ const year = new Date().getFullYear();
         <div class="wrap">
           <div class="txt">
             <h2 id="lore-h">Lore</h2>
-            <p>{lede}</p>
+            <p>{approach}</p>
             <p>
               {talk.before}
               {talk.links.map((l, j) => (
