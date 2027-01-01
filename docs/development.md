@@ -55,7 +55,7 @@ Fonts are self-hosted through Fontsource: JetBrains Mono and Space Grotesk, Hank
 
 ## Toolchain
 
-Vite+ bundles Vite, Oxlint, Oxfmt and Vitest. Lint, format and test settings live in `vite.config.ts`; Astro settings stay in `astro.config.ts`. The pnpm catalog and Vite override in `pnpm-workspace.yaml` keep Astro and Vite+ on the same Vite, so update the Vite+ version and its matching Vite alias together.
+Vite+ bundles Vite, Oxlint, Oxfmt and Vitest. Lint, format and test settings live in `vite.config.ts`; Astro settings stay in `astro.config.ts`. The pnpm catalog and Vite override in `pnpm-workspace.yaml` keep Astro and Vite+ on the same Vite, so update the Vite+ version and its matching Vite alias together. Dependabot updates only the first; `pnpm test` then fails and names the Vite alias to use.
 
 ```sh
 pnpm lint:fix
@@ -64,7 +64,7 @@ pnpm test
 pnpm build && pnpm test:browser
 ```
 
-Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`*.test.ts` next to the code), which cover the logic in `src/lib/`, the check of the résumé's PDF and our own lint rules. They also check that the commands, paths and links in these docs lead somewhere. `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error or when `/notes` or `/resume` load too many styles. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
+Oxlint fails on warnings and checks script sections in `.astro` files, but not their templates; `pnpm check` still type-checks those. Oxfmt formats `.astro` too (through `@astrojs/compiler-rs`). `pnpm test` runs the Vitest unit tests (`*.test.ts` next to the code), which cover the logic in `src/lib/`, the check of the résumé's PDF and our own lint rules. They also check that the commands, paths and links in these docs lead somewhere, and that Vite matches Vite+. `pnpm test:browser` opens the last build in a local Chrome (`tests/site.test.ts`): it uses the shell, vim and `/profile`, follows every internal link, and fails on any script error or when `/notes` or `/resume` load too many styles. The scripts in `scripts/` are TypeScript that Node runs directly by removing the types, so they can use only syntax it can remove (`erasableSyntaxOnly` checks this), and their imports of each other end in `.ts`. `pnpm exec vp toolchain` shows the bundled tool versions.
 
 `vite.config.ts` also has lint rules that keep the code in its present shape. `scripts/lint-rules.ts` has the ones that Oxlint doesn't come with.
 
