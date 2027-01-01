@@ -29,8 +29,8 @@
     "@fontsource/hanken-grotesk": "^6.0.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "astro": "^7.5.2",
-    "shiki": "^4.7.0",
+    "astro": "^7.5.4",
+    "shiki": "^4.8.3",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
